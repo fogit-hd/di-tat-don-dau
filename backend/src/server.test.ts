@@ -107,3 +107,17 @@ function socketMessages(url: string) {
     })
   } }
 }
+
+describe('Render health check with the factory paused', () => {
+  it('answers /health so the deploy passes its health check', async () => {
+    vi.stubEnv('DUCK_REDIS_URL', '')
+    const backend = createBackend({ factory: false })
+    await backend.start(0, '127.0.0.1')
+    try {
+      const base = `http://127.0.0.1:${(backend.server.address() as AddressInfo).port}`
+      const res = await fetch(base + '/health')
+      expect(res.status).toBe(200)
+      expect(await res.json()).toMatchObject({ ok: true })
+    } finally { await backend.close(); vi.unstubAllEnvs() }
+  })
+})

@@ -13,6 +13,9 @@ export function createBackend(options: { factory?: boolean } = {}) {
   const factory = (options.factory ?? factoryGameEnabled()) ? createFactoryGame(server) : undefined
   const duck = createDuckGame(server)
 
+  // Render's health check probes /health; the factory owns it only while it is enabled.
+  if (!factory) app.get(['/health', '/api/health'], (_req, res) => { res.json({ ok: true }) })
+
   // Preserve the full path and keep body limits, errors and state game-local.
   // Duck also mounts the shared /api/auth router, so sign-in works with the factory paused.
   app.use((req, res, next) => {
