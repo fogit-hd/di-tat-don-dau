@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { EventFX } from '../experience-contracts';
-import { WIND_IMPACT_MS, SWAP_MS } from '../score-motion';
+import { WIND_IMPACT_MS } from '../score-motion';
 import { LIGHTNING_MS, boltGeometry } from './race-fx-layout';
 type Effect = {
     key: string;
@@ -25,9 +25,10 @@ export class RaceEffects {
     private anchors = new Map<string, {
         x: number;
         y: number;
+        scale: number;
     }>();
     static preload(scene: Phaser.Scene) {
-        for (const kind of ['lightning', 'wind', 'shield', 'rain', 'dust-air', 'swap'])
+        for (const kind of ['lightning', 'wind', 'shield', 'rain', 'dust-air'])
             for (let frame = 0; frame < 6; frame++) {
                 scene.load.image(`racefx-${kind}-${frame}`, `${ROOT}fx/${kind}/${frame}.webp`);
             }
@@ -40,7 +41,8 @@ export class RaceEffects {
             scene.textures.get(`racefx-rain-${frame}`).add('splash', 0, 0, 394, 512, 82);
         }
     }
-    follow(id: string, x: number, y: number) { this.anchors.set(id, { x, y }); }
+    hide(id:string) { this.anchors.delete(id);this.active=this.active.filter(effect=>effect.target!==id) }
+    follow(id: string, x: number, y: number, scale = 1) { this.anchors.set(id, { x, y, scale }); }
     trigger(key: string, kind: EventFX, at: number, x: number, y: number, delta: number, target = '') {
         const identity = (kind === 'rain' || kind === 'dust' ? `${kind}:${at}` : key);
         if (this.used.has(identity))
@@ -61,24 +63,15 @@ export class RaceEffects {
     ], camera = 0) {
         this.cursor = 0;
         this.camera = camera;
-        this.active = this.active.filter(effect => now - effect.at < (effect.kind === 'swap' ? SWAP_MS : effect.kind === 'lightning' ? 700 : 3900));
+        this.active = this.active.filter(effect => now - effect.at < (effect.kind === 'lightning' ? 700 : 3900));
         for (const effect of this.active) {
             const age = Math.max(0, now - effect.at);
             const target = this.anchors.get(effect.target) || effect;
-            if (effect.kind === 'swap') {
-                const phase = reduced ? .5 : age / SWAP_MS;
-                const tint = effect.direction > 0 ? 0xffce60 : 0x68ecff;
-                const origin = effect.x + effect.camera - camera;
-                const alpha = reduced ? .45 : Math.min(1, age / 100, (SWAP_MS - age) / 160);
-                const size = width < 600 ? 210 : 270;
-                this.frames('swap', phase, origin, effect.y, size, size, alpha, .5, .72, undefined, false, tint);
-                this.frames('swap', phase, target.x, target.y, size, size, alpha * .65, .5, .72, undefined, false, tint);
-            }
-            else if (effect.kind === 'lightning') {
+            if (effect.kind === 'lightning') {
                 const visibleMs = reduced ? 700 : LIGHTNING_MS;
                 if (age >= visibleMs)
                     continue;
-                const rect = boltGeometry(target.x, target.y, height, width < 600 ? 2.15 : 2.7);
+                const rect = boltGeometry(target.x, target.y, height, 'scale' in target ? target.scale : 1);
                 const phase = reduced ? .4 : age < 16 ? .2 : .2 + clamp((age - 16) / 164) * .8;
                 const alpha = reduced ? .25 : age < 48 ? 1 : clamp((LIGHTNING_MS - age) / (LIGHTNING_MS - 48)) ** 2;
                 this.frames('lightning', phase, rect.x, rect.y, rect.width, rect.height, alpha, 0, 0, 'bolt');

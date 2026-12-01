@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { DUCK_COLORS, type RacerView } from '../contracts'
+import { DUCK_COLORS, type QuizRacerView as RacerView } from '../contracts'
 import { HEAD_COSMETICS, BODY_COSMETICS, OUTFIT_COSMETICS, selectCosmetic, type Cosmetics } from '../experience-contracts'
 import { PhaserView } from './PhaserView'
 import { Glyph } from './ui'

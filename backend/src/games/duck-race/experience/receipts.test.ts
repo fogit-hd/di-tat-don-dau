@@ -1,119 +1,135 @@
-import { describe, expect, it } from 'vitest'
-import { DUCK_QUESTIONS as QUESTIONS } from './questions'
-import { createExperience,joinExperience,startExperience,tickExperience,changePoints,openQuestion,submitAnswer,chooseChest,chooseTarget,snapshotExperience } from './engine'
-import { CHEST_EVENTS, type ChestEvent } from './events'
+import { describe,expect,it } from 'vitest'
+import { fixture,choiceTurn,view,score } from './v2-fixture'
+import { chooseChoice,chooseTarget,tickExperience,endExperience,snapshotExperience } from './engine'
 import { EXPERIENCE_RULES as R } from '../experience-contracts'
+describe('v2 choices, neighbours and recipient receipts',()=>{
+ it('validates phase and choice once, allows changing an uncommitted target choice',()=>{
+  const r=fixture(),p=r.players[0]
+  expect(()=>chooseChoice(r,p,'self',4000)).toThrow()
+  choiceTurn(r);expect(()=>chooseChoice(r,p,'chest',4000)).toThrow()
+  chooseChoice(r,p,'help',4000);expect(view(r).experience!.quiz!.phase).toBe('target')
+  chooseChoice(r,p,'self',4000);expect(view(r).experience!.quiz!.phase).toBe('wait')
+  expect(()=>chooseChoice(r,p,'self',4000)).toThrow()
+ })
+ it('slices three immediate neighbours before filtering limits, exposes disabled rows without backfilling',()=>{
+  const r=fixture(),p=choiceTurn(r)
+  r.experienceState.turns[r.players[1].id].helpReceived=1
+  chooseChoice(r,p,'help',4000)
+  expect(view(r).experience!.candidates!.map(c=>c.id)).toEqual(r.players.slice(1,4).map(p=>p.id))
+  expect(view(r).experience!.candidates![0].blocked).toBe('limit')
+  expect(()=>chooseTarget(r,p,r.players[1].id,4000)).toThrow()
+  expect(()=>chooseTarget(r,p,r.players[4].id,4000)).toThrow()
+  expect(()=>chooseTarget(r,p,p.id,4000)).toThrow()
+  for(const q of r.players.slice(1,4))r.experienceState.turns[q.id].helpReceived=1
+  expect(view(r).experience!.choices!.help.available).toBe(false)
+  chooseChoice(r,p,'self',4000)
+ })
+ it.each([1,2,3,4,5,6,7])('uses exact lower-half threshold with %i players',n=>{
+  const r=fixture(n)
+  r.players.forEach((p,i)=>{choiceTurn(r,i);expect(view(r,i).experience!.choices!.request.available).toBe(i>=n/2)})
+ })
+ it('revalidates the current rank and limits if they change after the list was shown',()=>{
+  const r=fixture(),p=choiceTurn(r,4);chooseChoice(r,p,'request',4000)
+  score(r,4,20000)
+  expect(()=>chooseTarget(r,p,r.players[3].id,4000)).toThrow()
+  expect(view(r,4).experience!.choices!.request.available).toBe(false)
+ })
+ it('gives both help receipts, contributes only for the helper and persists owes without replay',()=>{
+  const r=fixture(),p=choiceTurn(r),receiver=r.players[1],before=[p.points,receiver.points]
+  chooseChoice(r,p,'help',4000);chooseTarget(r,p,receiver.id,4000)
+  expect(p.points-before[0]).toBeGreaterThanOrEqual(35);expect(p.points-before[0]).toBeLessThanOrEqual(45)
+  expect(receiver.points-before[1]).toBeGreaterThanOrEqual(25);expect(receiver.points-before[1]).toBeLessThanOrEqual(40)
+  expect(view(r).experience).toMatchObject({unity:{bar:3},myContributions:1})
+  expect(view(r,1).experience).toMatchObject({myContributions:0,owes:true})
+  expect(view(r,1).experience!.notices!.at(-1)!.text).toContain(p.name)
+  expect(view(r,2).experience!.notices??[]).toHaveLength(0)
+  expect(()=>chooseTarget(r,p,receiver.id,4000)).toThrow()
+  const saved:typeof r=JSON.parse(JSON.stringify(r));tickExperience(saved,4001)
+  expect(saved.players.map(p=>p.points)).toEqual(r.players.map(p=>p.points))
+  expect(view(saved,1).experience!.owes).toBe(true)
+ })
+ it('counts a blocked request toward the limit, consumes one shield and never mints points',()=>{
+  const r=fixture(),p=choiceTurn(r,6),target=r.players[3],t=r.experienceState.turns[target.id];target.shield=1
+  chooseChoice(r,p,'request',4000)
+  expect(view(r,6).experience!.candidates!.find(c=>c.id===target.id)!.shield).toBe(true)
+  const before=r.players.map(p=>p.points);chooseTarget(r,p,target.id,4000)
+  expect(r.players.map(p=>p.points)).toEqual(before);expect(target.shield).toBe(0);expect(t.requestsReceived).toBe(1)
+  expect(view(r,3).experience!.notices!.at(-1)!.text).toContain('Bảo hộ đã chặn')
+  choiceTurn(r,6);chooseChoice(r,p,'request',4000);chooseTarget(r,p,target.id,4000)
+  expect(t.requestsReceived).toBe(2)
+  choiceTurn(r,6);chooseChoice(r,p,'request',4000)
+  expect(view(r,6).experience!.candidates!.find(c=>c.id===target.id)!.blocked).toBe('limit')
+  expect(()=>chooseTarget(r,p,target.id,4000)).toThrow()
+  expect(view(r,6).me!.contributions).toBe(0)
+ })
+ it('unavailable solo options explain why; snapshots contain no hidden turn or answer keys',()=>{
+  const r=fixture(1);choiceTurn(r)
+  expect(view(r).experience!.choices).toMatchObject({self:{available:true},help:{available:false},request:{available:false}})
+  expect(view(r).experience!.choices!.help.reason).not.toBe('')
+  for(const s of [view(r),snapshotExperience(r)]){
+   const json=JSON.stringify(s);for(const key of ['correctOptionId','deck','bonusIndex','token','chest','grant'])expect(json).not.toContain('"'+key+'"')
+  }
+ })
+ it('does not settle an unfinished stage or a pending choice on host end',()=>{
+  const r=fixture(),p=choiceTurn(r);chooseChoice(r,p,'help',4000)
+  const before=r.players.map(p=>p.points);r.experienceState.bar=12
+  endExperience(r,'host',5000);endExperience(r,'host',5001)
+  expect(r.players.map(p=>p.points)).toEqual(before);expect(r.experienceState.outcomes).toEqual([])
+ })
+ it('settles all five boundaries once before ranking, including the final tailwind tiers',()=>{
+  const r=fixture(4)
+  for(let i=0;i<4;i++)score(r,i,1000+i*10)
+  for(let stage=1;stage<=5;stage++){
+   r.experienceState.bar=18
+   r.players.forEach((p,i)=>r.experienceState.turns[p.id].contributions=i)
+   const before=r.players.map(p=>p.points)
+   tickExperience(r,4000+stage*R.eraMs)
+   expect(r.players.map((p,i)=>p.points-before[i])).toEqual(stage===5?[0,60,100,110]:[0,40,70,80])
+   expect(r.experienceState.outcomes).toHaveLength(stage)
+  }
+  expect(r.phase).toBe('finished');expect(r.winnerId).toBe(r.players[3].id)
+  expect(view(r).experience!.unity.outcomes).toEqual([true,true,true,true,true])
+  const before=r.players.map(p=>p.points);tickExperience(r,999999);expect(r.players.map(p=>p.points)).toEqual(before)
+ })
+ it('applies deterministic truncated storm tiers, consumes shield only for a positive loss, resets stage counters',()=>{
+  const r=fixture(7);r.experienceState.bar=16
+  r.players.forEach((p,i)=>{score(r,i,1000);const t=r.experienceState.turns[p.id];t.contributions=[0,1,2,3,0,1,2][i];t.helpReceived=1;t.requestsReceived=2;t.streak=2;t.owes=true})
+  r.players[4].shield=r.players[5].shield=r.players[6].shield=1
+  tickExperience(r,64000)
+  expect(r.players.map(p=>p.points)).toEqual([800,900,1000,1000,1000,1000,1000])
+  expect(r.players.map(p=>p.shield)).toEqual([0,0,0,0,0,0,1])
+  expect(view(r,4).experience!.notices!.at(-1)!.text).toBe('Bảo hộ đã chặn bão')
+  for(const t of Object.values(r.experienceState.turns))expect(t).toMatchObject({contributions:0,helpReceived:0,requestsReceived:0,streak:2,owes:true})
+  expect(view(r).me!.scoreEvents!.at(-1)!.fx).toBe('lightning')
+  expect(r.experienceState.outcomes[0]).toEqual({stage:1,bar:16,target:32,full:false})
+  score(r,0,1000);r.experienceState.bar=20;tickExperience(r,124000)
+  expect(r.players[0].points).toBe(850)
+ })
+ it('a long tick replays stage outcomes in game time, with no 30 second grant',()=>{
+  const r=fixture(1);score(r,0,1000);tickExperience(r,34000);expect(r.players[0].points).toBe(1000)
+  tickExperience(r,304000);expect(r.experienceState.outcomes).toHaveLength(5)
+  expect(r.players[0].points).toBe(78) // trunc losses on each successive balance
+  expect(r.experienceState.turns[r.players[0].id].events.slice(-5).map(e=>e.at)).toEqual([60000,120000,180000,240000,300000])
+ })
+ it('server awards Kéo đoàn by total contributions with rank as the tie break',()=>{
+  const r=fixture(3)
+  r.experienceState.turns[r.players[1].id].totalContributions=7
+  r.experienceState.turns[r.players[2].id].totalContributions=7
+  expect(view(r).experience!.puller).toBeUndefined()
+  endExperience(r,'host',4000)
+  expect(view(r).experience!.puller).toEqual({id:r.players[1].id,name:r.players[1].name,contributions:7})
+  expect(view(r).winnerId).toBe(r.players[0].id)
+ })
+ it('caps tailwind after three contributions and preserves total contributions across a stage reset',()=>{
+  const r=fixture(1),t=r.experienceState.turns[r.players[0].id];t.contributions=t.totalContributions=9;r.experienceState.bar=5
+  tickExperience(r,64000)
+  expect(r.players[0].points).toBe(1080);expect(view(r).me!.contributions).toBe(9);expect(t.contributions).toBe(0)
+  expect(view(r).me!.scoreEvents!.at(-1)!.fx).toBe('wind')
+ })
+ it('does not consume a storm shield when truncation gives zero loss',()=>{
+  const r=fixture(1);score(r,0,1);r.players[0].shield=1;r.experienceState.bar=4
+  tickExperience(r,64000)
+  expect(r.players[0].shield).toBe(1);expect(r.players[0].points).toBe(1)
+ })
 
-function fixture(event:ChestEvent,count=7){
- const room=createExperience(1000)
- for(let i=0;i<count;i++){const p=joinExperience(room,`Nhóm ${i+1}`,'green',1000);changePoints(room,p,500,'fixture',0)}
- startExperience(room,1000);tickExperience(room,4000)
- const p=room.players[0];openQuestion(room,p,4000)
- const question=snapshotExperience(room,p.id).question!,q=QUESTIONS.find(q=>question.id.startsWith(q.id+':'))!
- submitAnswer(room,p,question.id,q.correctOptionId,4000);chooseChest(room,p,'explosive',4000)
- room.experienceState.turns[p.id].chest!.event=event
- return {room,p}
-}
-const notice=(f:ReturnType<typeof fixture>,i:number)=>snapshotExperience(f.room,f.room.players[i].id).experience!.notices||[]
-
-describe('recipient-specific chest receipts and semantic FX',()=>{
- it('swaps exact scores atomically, reports both recipients and settles once after persistence',()=>{
-  const f=fixture(CHEST_EVENTS.explosive.find(e=>e.id==='position-swap')!),other=f.room.players[1]
-  changePoints(f.room,f.p,1200-f.p.points,'setup',0);changePoints(f.room,other,800-other.points,'setup',0)
-  tickExperience(f.room,4000+R.chestDoneMs)
-  expect(()=>chooseTarget(f.room,f.p,f.p.id,4000+R.chestDoneMs)).toThrow()
-  chooseTarget(f.room,f.p,other.id,4000+R.chestDoneMs)
-  expect([f.p.points,other.points]).toEqual([800,1200])
-  const view=snapshotExperience(f.room)
-  expect(view.players.find(p=>p.id===f.p.id)).toMatchObject({x:800*R.pixelsPerPoint,y:1})
-  expect(view.players.find(p=>p.id===other.id)).toMatchObject({x:1200*R.pixelsPerPoint,y:0})
-  expect(notice(f,0)[0]).toMatchObject({delta:-400,fx:'swap'});expect(notice(f,1)[0].text).toContain('Nhóm 1')
-  expect(notice(f,2)).toEqual([])
-  const events=[f.p,other].map(p=>snapshotExperience(f.room,p.id).me!.scoreEvents!.at(-1)!)
-  expect(events[0].swapId).toBe(events[1].swapId);expect(events[0].peerId).toBe(other.id)
-  const room:typeof f.room=JSON.parse(JSON.stringify(f.room));tickExperience(room,4000+R.chestDoneMs+10)
-  expect(room.players.slice(0,2).map(p=>p.points)).toEqual([800,1200])
-  expect(snapshotExperience(room,f.p.id).me!.y).toBe(1)
-  expect(snapshotExperience(room,other.id).me!.y).toBe(0)
-  expect(snapshotExperience(room).logs.some(log=>log.text.includes('Hoán đổi vị trí'))).toBe(true)
- })
- it('exchanges ground positions even for equal scores and rooms saved before depth was stored',()=>{
-  const f=fixture(CHEST_EVENTS.explosive.find(e=>e.id==='position-swap')!),other=f.room.players[1]
-  changePoints(f.room,f.p,500-f.p.points,'setup',0)
-  delete f.room.experienceState.turns[f.p.id].raceDepth
-  delete f.room.experienceState.turns[other.id].raceDepth
-  tickExperience(f.room,4000+R.chestDoneMs);chooseTarget(f.room,f.p,other.id,4000+R.chestDoneMs)
-  expect(snapshotExperience(f.room,f.p.id).me).toMatchObject({points:500,y:1})
-  expect(snapshotExperience(f.room,other.id).me).toMatchObject({points:500,y:0})
- })
- it('cancels both halves of a swap when the losing group has protection',()=>{
-  const f=fixture(CHEST_EVENTS.explosive.find(e=>e.id==='position-swap')!),other=f.room.players[1]
-  changePoints(f.room,other,1000-other.points,'setup',0);other.shield=1
-  const before=[f.p.points,other.points];tickExperience(f.room,4000+R.chestDoneMs)
-  chooseTarget(f.room,f.p,other.id,4000+R.chestDoneMs)
-  expect([f.p.points,other.points]).toEqual(before);expect(other.shield).toBe(0)
-  expect(snapshotExperience(f.room,f.p.id).me!.y).toBe(0)
-  expect(snapshotExperience(f.room,other.id).me!.y).toBe(1)
-  expect(notice(f,0)[0].fx).toBeUndefined();expect(notice(f,1)[0].text).toContain('Bảo hộ')
- })
- it('handles a swap in a solo room without changing points',()=>{
-  const f=fixture(CHEST_EVENTS.explosive.find(e=>e.id==='position-swap')!,1),before=f.p.points
-  tickExperience(f.room,4000+R.chestDoneMs)
-  expect(f.p.points).toBe(before);expect(notice(f,0)[0].text).toContain('Chưa có nhóm khác')
- })
- it('notifies each actual victim with actor, percentage and exact conserved amount only at reveal',()=>{
-  const event=CHEST_EVENTS.explosive.find(e=>e.id==='all-percent-tax')!,f=fixture(event),before=f.room.players.map(p=>p.points)
-  expect(notice(f,1)).toEqual([])
-  tickExperience(f.room,4000+R.chestRevealMs)
-  for(let i=1;i<7;i++){
-   const [n]=notice(f,i);expect(n).toMatchObject({actorId:f.p.id,actorName:'Nhóm 1',eventId:event.id})
-   expect(n.delta).toBeLessThanOrEqual(-5);expect(n.delta).toBeGreaterThanOrEqual(-25)
-   expect(n.text).toContain(`Nhóm 1 đã lấy ${-n.delta} điểm của bạn`);expect(n.text).toMatch(/[1-5]%/);expect(n.text).not.toContain('Nhóm 3:')
-   expect(f.room.players[i].points).toBe(before[i]+n.delta)
-  }
-  const received=-f.room.players.slice(1).reduce((sum,p,i)=>sum+p.points-before[i+1],0)
-  expect(notice(f,0)[0].delta).toBe(received);expect(f.p.points).toBe(before[0]+received)
-  expect(f.room.players.reduce((n,p)=>n+p.points,0)).toBe(before.reduce((a,b)=>a+b,0))
-  expect(snapshotExperience(f.room).experience?.notices).toBeUndefined()
-  tickExperience(f.room,4000+R.chestDoneMs);expect(notice(f,1)).toHaveLength(1)
- })
- it('only notifies opener and affected chosen group; a name does not leak somebody else’s private receipt',()=>{
-  const event=CHEST_EVENTS.explosive.find(e=>e.id==='chosen-steal')!,f=fixture(event)
-  tickExperience(f.room,4000+R.chestDoneMs);expect(notice(f,1)).toEqual([])
-  chooseTarget(f.room,f.p,f.room.players[1].id,4000+R.chestDoneMs)
-  expect(notice(f,0)).toHaveLength(1);expect(notice(f,1)).toHaveLength(1);expect(notice(f,2)).toEqual([])
-  expect(notice(f,1)[0].delta).toBe(-notice(f,0)[0].delta)
- })
- it('reports shield blocks without a false loss, gain, or damage animation',()=>{
-  const f=fixture(CHEST_EVENTS.explosive.find(e=>e.id==='storm-chosen')!)
-  f.room.players[1].shield=1;tickExperience(f.room,4000+R.chestDoneMs)
-  chooseTarget(f.room,f.p,f.room.players[1].id,4000+R.chestDoneMs)
-  const n=notice(f,1)[0];expect(n.delta).toBe(0);expect(n.text).toContain('Bảo hộ');expect(n.fx).toBeUndefined()
-  expect(snapshotExperience(f.room,f.room.players[1].id).me!.scoreEvents!.at(-1)!.fx).toBeUndefined()
- })
- it('sends sét/gió frame codes for authored weather events and never for economic transfers',()=>{
-  for(const id of ['storm-all','gust-all']){
-   const event=CHEST_EVENTS.explosive.find(e=>e.id===id)!,f=fixture(event)
-   tickExperience(f.room,4000+R.chestRevealMs)
-   for(let i=0;i<7;i++){
-    expect(notice(f,i)[0].fx).toBe(event.fx)
-    const e=snapshotExperience(f.room,f.room.players[i].id).me!.scoreEvents!.at(-1)!
-    expect(e.fx).toBe(event.fx);expect(e.delta).toBeLessThan(0)
-   }
-  }
-  const f=fixture(CHEST_EVENTS.explosive.find(e=>e.id==='crowd-collection')!);tickExperience(f.room,4000+R.chestRevealMs)
-  expect(notice(f,1)[0].fx).toBeUndefined()
- })
- it('sends gifts, next-question bonuses and protection to the affected recipient too',()=>{
-  for(const id of ['chosen-percent-gift','chosen-coach','chosen-shield']){
-   const f=fixture(CHEST_EVENTS.explosive.find(e=>e.id===id)!);tickExperience(f.room,4000+R.chestDoneMs)
-   chooseTarget(f.room,f.p,f.room.players[2].id,4000+R.chestDoneMs)
-   expect(notice(f,2)[0].actorName).toBe('Nhóm 1');expect(notice(f,2)[0].text).toMatch(/bạn/);expect(notice(f,1)).toEqual([])
-  }
- })
- it('survives JSON room persistence without repeating settled notices',()=>{
-  const f=fixture(CHEST_EVENTS.explosive.find(e=>e.id==='all-percent-tax')!);tickExperience(f.room,4000+R.chestRevealMs)
-  const room=JSON.parse(JSON.stringify(f.room));tickExperience(room,4000+R.chestDoneMs)
-  expect(snapshotExperience(room,room.players[1].id).experience!.notices).toHaveLength(1)
- })
 })

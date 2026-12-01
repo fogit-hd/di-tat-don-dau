@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type Phaser from 'phaser'
-import type { RaceLog, RaceSnapshot } from '../../contracts'
+import type { RaceLog, ExperienceSnapshot as RaceSnapshot } from '../../contracts'
 import { awardPad, resultPlayers, type ResultPlayer } from './motion'
 import type { AwardsFrame, AwardsInput } from './createAwardsGame'
 import './results.css'
 import { WardrobePortrait } from '../WardrobePortrait'
 import { GroupName } from '../GroupName'
+import { UnityResults } from '../UnityResults'
 
 const points = (value: number) => value.toLocaleString('vi-VN') + ' điểm'
 
@@ -131,7 +132,7 @@ export function HostResults({ snapshot, reduced }: { snapshot: RaceSnapshot; red
           {showFocus ? <>
             <h1><GroupName name={focus.name} /></h1>
             <div className="q4-awards-heading-score">{points(focus.points)}</div>
-          </> : <h1>{players.length ? 'Một cuộc đua. Ba vị trí dẫn đầu.' : 'Chưa có nhóm tham gia'}</h1>}
+          </> : <h1>{players.length ? 'Một cuộc đua. Ba vị trí dẫn đầu.' : 'Chưa có người chơi tham gia'}</h1>}
         </div>
         {!ready && !error && <p className="q4-awards-loading" role="status">Đang mở lễ trao giải…</p>}
         {error && (
@@ -162,14 +163,14 @@ export function HostResults({ snapshot, reduced }: { snapshot: RaceSnapshot; red
         })}
       </div>
       <div className="q4-awards-remaining">
-        <h2>Các nhóm còn lại</h2>
+        <UnityResults snapshot={snapshot}/><h2>Các người chơi còn lại</h2>
         <ol>{players.filter(player => player.rank > 3).map(player => (
           <li key={player.id}>
             <b>{player.rank}</b><Portrait player={player} />
             <div><strong><GroupName name={player.name} /></strong><span>{points(player.points)}</span></div>
           </li>
         ))}</ol>
-        {!players.some(player => player.rank > 3) && <p>{players.length} nhóm tham gia</p>}
+        {!players.some(player => player.rank > 3) && <p>{players.length} người chơi tham gia</p>}
       </div>
       <div className="q4-awards-actions">
         <button className="q4-action q4-forest" disabled={!ready} onClick={() => {

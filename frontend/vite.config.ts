@@ -1,6 +1,22 @@
 import react from '@vitejs/plugin-react'
 import JavaScriptObfuscator from 'javascript-obfuscator'
 import { defineConfig, type Plugin } from 'vite'
+import { rmSync } from 'node:fs'
+import { resolve } from 'node:path'
+import pausedFactoryAssets from './deploy-excluded-assets.json' with { type: 'json' }
+
+/** Đi Tắt Đón Đầu is paused: its art stays in public/ for local dev but leaves the build output. */
+function dropPausedFactoryAssets(): Plugin {
+  let outDir = 'dist'
+  return {
+    name: 'drop-paused-factory-assets',
+    apply: 'build',
+    configResolved(config) { outDir = resolve(config.root, config.build.outDir) },
+    closeBundle() {
+      for (const dir of pausedFactoryAssets) rmSync(resolve(outDir, 'assets', dir), { recursive: true, force: true })
+    },
+  }
+}
 
 /** Build-time only: keep dev/HMR readable and avoid transforming third-party libraries. */
 function moderateObfuscation(): Plugin {
@@ -66,7 +82,7 @@ function moderateObfuscation(): Plugin {
 export default defineConfig(({ mode }) => {
  const target = process.env.API_PROXY || (mode === 'duck' ? 'http://127.0.0.1:4608' : 'http://127.0.0.1:4607')
  return ({
-  plugins: [react(), moderateObfuscation()],
+  plugins: [react(), moderateObfuscation(), dropPausedFactoryAssets()],
   build: {
     sourcemap: false,
     minify: true,

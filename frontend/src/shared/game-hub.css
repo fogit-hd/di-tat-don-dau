@@ -4,3 +4,5 @@
 @media(prefers-reduced-motion:reduce){.portal-game{transition:none}.portal-game:hover{transform:none}}
 .portal-game{background:#fff0d0 url('/assets/duck-race/materials-v4/parchment.svg') center/560px repeat}
 .game-portal header h1 .dq-lettering-image{width:clamp(290px,48vw,540px);margin:auto}
+
+.portal-paused{cursor:not-allowed}.portal-paused:hover{transform:none}.portal-paused .portal-scene{filter:grayscale(.55) brightness(.92)}.portal-paused .portal-enter{filter:grayscale(1);opacity:.75}

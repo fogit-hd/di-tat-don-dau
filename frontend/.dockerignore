@@ -5,3 +5,16 @@ dist
 **/.tmp*
 *.log
 **/*.log
+# Đi Tắt Đón Đầu is paused: keep its art local, never ship it. Same list as deploy-excluded-assets.json.
+public/assets/avatars
+public/assets/industries
+public/assets/investments
+public/assets/landing
+public/assets/living-hero-v1
+public/assets/living-hero-v2
+public/assets/living-hero-v3
+public/assets/living-hero-v4
+public/assets/living-hero-v6
+public/assets/session-v1
+public/assets/session-v2
+public/assets/ui

@@ -1,1084 +1,1086 @@
-// Duck Race course bank. Answer keys stay on the server. Original bonus IDs are stable.
+// Duck Race course bank: Tư tưởng Hồ Chí Minh về đại đoàn kết toàn dân tộc
+// (Giáo trình Tư tưởng Hồ Chí Minh, NXB Chính trị quốc gia Sự thật 2021, Chương V).
+// Answer keys stay on the server. IDs are stable: main deck first, the 5 bonus challenges (31–35) last.
 export const DUCK_QUESTIONS = [
   {
     "id": "duck-course-01",
-    "prompt": "\"Đi tắt, đón đầu\" nghĩa là:",
+    "prompt": "Theo Hồ Chí Minh, đại đoàn kết toàn dân tộc có ý nghĩa gì đối với cách mạng Việt Nam?",
     "options": [
       {
         "id": "a",
-        "text": "Tự nghiên cứu mọi công nghệ từ đầu"
+        "text": "Một sách lược tạm thời trong kháng chiến"
       },
       {
         "id": "b",
-        "text": "Tiếp thu thành tựu công nghệ có sẵn, tập trung vào lĩnh vực phù hợp với mình"
+        "text": "Vấn đề chiến lược, quyết định thành công của cách mạng"
       },
       {
         "id": "c",
-        "text": "Chỉ mua sản phẩm công nghệ từ nước ngoài"
+        "text": "Thủ đoạn chính trị dùng trong từng giai đoạn"
       },
       {
         "id": "d",
-        "text": "Phát triển tuần tự từng ngành một"
+        "text": "Nhiệm vụ riêng của các đoàn thể quần chúng"
       }
     ],
     "correctOptionId": "b",
-    "explanation": "Tiếp thu thành tựu công nghệ có sẵn, tập trung vào lĩnh vực phù hợp với mình."
+    "explanation": "Đại đoàn kết toàn dân tộc là vấn đề có ý nghĩa chiến lược, quyết định thành công của cách mạng."
   },
   {
     "id": "duck-course-02",
-    "prompt": "Ngành bán dẫn là chuỗi giá trị toàn cầu, nghĩa là:",
+    "prompt": "Câu nói nào của Hồ Chí Minh khẳng định trực tiếp vai trò của đoàn kết?",
     "options": [
       {
         "id": "a",
-        "text": "Chỉ một nước làm được chip"
+        "text": "“Đoàn kết là sức mạnh, đoàn kết là thắng lợi”"
       },
       {
         "id": "b",
-        "text": "Mỗi nước phải tự làm toàn bộ con chip"
+        "text": "“Không có gì quý hơn độc lập, tự do”"
       },
       {
         "id": "c",
-        "text": "Mỗi quốc gia có thể chuyên môn hóa ở một công đoạn khác nhau"
+        "text": "“Vì lợi ích mười năm thì phải trồng cây”"
       },
       {
         "id": "d",
-        "text": "Chip chỉ được bán trong nước"
+        "text": "“Học, học nữa, học mãi”"
       }
     ],
-    "correctOptionId": "c",
-    "explanation": "Mỗi quốc gia có thể chuyên môn hóa ở một công đoạn khác nhau."
+    "correctOptionId": "a",
+    "explanation": "“Đoàn kết là sức mạnh, đoàn kết là thắng lợi.”"
   },
   {
     "id": "duck-course-03",
-    "prompt": "\"Tư duy duy ý chí\" là:",
+    "prompt": "Hoàn thành câu nói của Hồ Chí Minh: “Đoàn kết, đoàn kết, đại đoàn kết. Thành công, thành công, …”",
     "options": [
       {
         "id": "a",
-        "text": "Tôn trọng quy luật khách quan"
+        "text": "thắng lợi hoàn toàn"
       },
       {
         "id": "b",
-        "text": "Chờ đủ điều kiện mới làm"
+        "text": "độc lập, tự do"
       },
       {
         "id": "c",
-        "text": "Kết hợp mong muốn với thực tế"
+        "text": "đại thành công"
       },
       {
         "id": "d",
-        "text": "Đề cao ý chí chủ quan, xem nhẹ điều kiện thực tế"
+        "text": "mãi mãi thành công"
       }
     ],
-    "correctOptionId": "d",
-    "explanation": "Đề cao ý chí chủ quan, xem nhẹ điều kiện thực tế."
+    "correctOptionId": "c",
+    "explanation": "“Đoàn kết, đoàn kết, đại đoàn kết. Thành công, thành công, đại thành công.”"
   },
   {
     "id": "duck-course-04",
-    "prompt": "Để tạo ra chip, yếu tố cốt lõi là:",
+    "prompt": "Theo Hồ Chí Minh, trong từng thời kỳ cách mạng, điều gì có thể được điều chỉnh cho phù hợp?",
     "options": [
       {
         "id": "a",
-        "text": "Con người (nguồn nhân lực chất lượng cao)"
+        "text": "Chủ trương đại đoàn kết toàn dân tộc"
       },
       {
         "id": "b",
-        "text": "Máy móc hiện đại"
+        "text": "Chính sách và phương pháp tập hợp lực lượng"
       },
       {
         "id": "c",
-        "text": "Tài nguyên thiên nhiên"
+        "text": "Mục tiêu độc lập dân tộc"
       },
       {
         "id": "d",
-        "text": "Đất đai"
+        "text": "Vai trò quyết định của nhân dân"
       }
     ],
-    "correctOptionId": "a",
-    "explanation": "Con người (nguồn nhân lực chất lượng cao)."
+    "correctOptionId": "b",
+    "explanation": "Chính sách, phương pháp tập hợp có thể điều chỉnh theo từng thời kỳ, nhưng chủ trương đại đoàn kết thì không thay đổi."
   },
   {
     "id": "duck-course-05",
-    "prompt": "Vì sao công nghiệp hóa ngày nay có thể rút ngắn hơn thế kỷ XIX?",
+    "prompt": "Hồ Chí Minh ví đoàn kết là “điểm mẹ” vì:",
     "options": [
       {
         "id": "a",
-        "text": "Vì không cần lao động nữa"
+        "text": "Đoàn kết chỉ cần trong gia đình"
       },
       {
         "id": "b",
-        "text": "Vì không cần nhà nước định hướng"
+        "text": "Đoàn kết thay thế được mọi nhiệm vụ khác"
       },
       {
         "id": "c",
-        "text": "Vì tri thức, công nghệ đã có sẵn để nước đi sau tiếp thu"
+        "text": "Đoàn kết chỉ dành cho phụ nữ và trẻ em"
       },
       {
         "id": "d",
-        "text": "Vì không còn cạnh tranh"
+        "text": "Làm tốt điểm này thì “đẻ ra con cháu đều tốt”"
       }
     ],
-    "correctOptionId": "c",
-    "explanation": "Vì tri thức, công nghệ đã có sẵn để nước đi sau tiếp thu."
+    "correctOptionId": "d",
+    "explanation": "“Đoàn kết là điểm mẹ. Điểm này mà thực hiện tốt thì đẻ ra con cháu đều tốt.”"
   },
   {
     "id": "duck-course-06",
-    "prompt": "Cách mạng công nghiệp lần thứ nhất gắn với:",
+    "prompt": "“Đoàn kết là một lực lượng vô địch của chúng ta để …”",
     "options": [
       {
         "id": "a",
-        "text": "Internet"
+        "text": "khắc phục khó khăn, giành lấy thắng lợi"
       },
       {
         "id": "b",
-        "text": "Điện"
+        "text": "mở rộng quan hệ với nước ngoài"
       },
       {
         "id": "c",
-        "text": "Trí tuệ nhân tạo"
+        "text": "phát triển kinh tế thị trường"
       },
       {
         "id": "d",
-        "text": "Máy hơi nước"
+        "text": "xây dựng bộ máy nhà nước"
       }
     ],
-    "correctOptionId": "d",
-    "explanation": "Máy hơi nước."
+    "correctOptionId": "a",
+    "explanation": "“Đoàn kết là một lực lượng vô địch của chúng ta để khắc phục khó khăn, giành lấy thắng lợi.”"
   },
   {
     "id": "duck-course-07",
-    "prompt": "Cách mạng công nghiệp lần thứ hai gắn với:",
+    "prompt": "Vì sao đại đoàn kết không phải là thủ đoạn chính trị nhất thời?",
     "options": [
       {
         "id": "a",
-        "text": "Điện và dây chuyền sản xuất"
+        "text": "Vì chỉ áp dụng khi có chiến tranh"
       },
       {
         "id": "b",
-        "text": "Máy hơi nước"
+        "text": "Vì do Mặt trận tự quyết định"
       },
       {
         "id": "c",
-        "text": "Máy tính"
+        "text": "Vì là chiến lược nhất quán, xuyên suốt tiến trình cách mạng"
       },
       {
         "id": "d",
-        "text": "Dữ liệu lớn"
+        "text": "Vì chỉ dành cho một giai cấp"
       }
     ],
-    "correctOptionId": "a",
-    "explanation": "Điện và dây chuyền sản xuất."
+    "correctOptionId": "c",
+    "explanation": "Đại đoàn kết là chiến lược lâu dài, nhất quán, xuyên suốt tiến trình cách mạng Việt Nam."
   },
   {
     "id": "duck-course-08",
-    "prompt": "Cách mạng công nghiệp lần thứ ba gắn với:",
+    "prompt": "Hoàn thành lời căn dặn: “Đoàn kết thì sống, …”",
     "options": [
       {
         "id": "a",
-        "text": "Máy hơi nước"
+        "text": "tự lực thì thắng"
       },
       {
         "id": "b",
-        "text": "Máy tính, Internet, tự động hóa"
+        "text": "chia rẽ thì chết"
       },
       {
         "id": "c",
-        "text": "Sức kéo của trâu bò"
+        "text": "hợp tác thì giàu"
       },
       {
         "id": "d",
-        "text": "Điện"
+        "text": "đấu tranh thì còn"
       }
     ],
     "correctOptionId": "b",
-    "explanation": "Máy tính, Internet, tự động hóa."
+    "explanation": "“Đoàn kết thì sống, chia rẽ thì chết.”"
   },
   {
     "id": "duck-course-09",
-    "prompt": "Cách mạng công nghiệp lần thứ tư (4.0) gắn với:",
+    "prompt": "Theo Hồ Chí Minh, cách mạng là sự nghiệp của ai?",
     "options": [
       {
         "id": "a",
-        "text": "Máy dệt thủ công"
+        "text": "Của riêng những người lãnh đạo"
       },
       {
         "id": "b",
-        "text": "Đầu máy xe lửa"
+        "text": "Của tầng lớp trí thức"
       },
       {
         "id": "c",
-        "text": "AI, IoT, dữ liệu lớn"
+        "text": "Của các nước bạn giúp đỡ"
       },
       {
         "id": "d",
-        "text": "Bóng đèn điện"
+        "text": "Của quần chúng nhân dân"
       }
     ],
-    "correctOptionId": "c",
-    "explanation": "AI, IoT, dữ liệu lớn."
+    "correctOptionId": "d",
+    "explanation": "Cách mạng là sự nghiệp của quần chúng; sức mạnh của cách mạng nằm ở khối đại đoàn kết toàn dân."
   },
   {
     "id": "duck-course-10",
-    "prompt": "Thứ tự đúng của các cuộc cách mạng công nghiệp là:",
+    "prompt": "Sức mạnh to lớn nhất để cách mạng Việt Nam giành thắng lợi, theo Hồ Chí Minh, đến từ:",
     "options": [
       {
         "id": "a",
-        "text": "Hơi nước → Điện → Máy tính → AI"
+        "text": "Khối đại đoàn kết toàn dân tộc"
       },
       {
         "id": "b",
-        "text": "Điện → Hơi nước → AI → Máy tính"
+        "text": "Vũ khí hiện đại"
       },
       {
         "id": "c",
-        "text": "Máy tính → Điện → Hơi nước → AI"
+        "text": "Sự viện trợ từ bên ngoài"
       },
       {
         "id": "d",
-        "text": "AI → Máy tính → Điện → Hơi nước"
+        "text": "Tài nguyên thiên nhiên"
       }
     ],
     "correctOptionId": "a",
-    "explanation": "Hơi nước → Điện → Máy tính → AI."
+    "explanation": "Khối đại đoàn kết toàn dân tộc là cội nguồn sức mạnh quyết định thắng lợi."
   },
   {
     "id": "duck-course-11",
-    "prompt": "Cách mạng công nghiệp có vai trò:",
+    "prompt": "Mục đích của Đảng Lao động Việt Nam “có thể gồm trong 8 chữ” là:",
     "options": [
       {
         "id": "a",
-        "text": "Xóa bỏ thị trường"
+        "text": "Độc lập dân tộc, chủ nghĩa xã hội"
       },
       {
         "id": "b",
-        "text": "Làm giảm năng suất lao động"
+        "text": "Dân giàu nước mạnh, công bằng"
       },
       {
         "id": "c",
-        "text": "Hạn chế sản xuất"
+        "text": "Đoàn kết toàn dân, phụng sự Tổ quốc"
       },
       {
         "id": "d",
-        "text": "Thúc đẩy phát triển lực lượng sản xuất"
+        "text": "Tự lực cánh sinh, kháng chiến"
       }
     ],
-    "correctOptionId": "d",
-    "explanation": "Thúc đẩy phát triển lực lượng sản xuất."
+    "correctOptionId": "c",
+    "explanation": "“Mục đích của Đảng Lao động Việt Nam có thể gồm trong 8 chữ là: Đoàn kết toàn dân, phụng sự Tổ quốc.”"
   },
   {
     "id": "duck-course-12",
-    "prompt": "Công nghiệp hóa là quá trình chuyển từ:",
+    "prompt": "Theo Hồ Chí Minh, đại đoàn kết toàn dân tộc là:",
     "options": [
       {
         "id": "a",
-        "text": "Máy móc sang lao động thủ công"
+        "text": "Nhiệm vụ phụ sau khi giành độc lập"
       },
       {
         "id": "b",
-        "text": "Lao động thủ công sang lao động dùng máy móc, công nghệ hiện đại"
+        "text": "Mục tiêu, nhiệm vụ hàng đầu của Đảng và dân tộc"
       },
       {
         "id": "c",
-        "text": "Công nghiệp sang nông nghiệp"
+        "text": "Công việc riêng của Chính phủ"
       },
       {
         "id": "d",
-        "text": "Thành thị về nông thôn"
+        "text": "Phong trào mang tính thời vụ"
       }
     ],
     "correctOptionId": "b",
-    "explanation": "Lao động thủ công sang lao động dùng máy móc, công nghệ hiện đại."
+    "explanation": "Đại đoàn kết toàn dân tộc là mục tiêu, nhiệm vụ hàng đầu của Đảng, của dân tộc."
   },
   {
     "id": "duck-course-13",
-    "prompt": "Mục tiêu của công nghiệp hóa, hiện đại hóa là tạo ra:",
+    "prompt": "Đại đoàn kết toàn dân tộc xuất phát từ đâu?",
     "options": [
       {
         "id": "a",
-        "text": "Nhiều lao động thủ công hơn"
+        "text": "Ý muốn chủ quan của lãnh tụ"
       },
       {
         "id": "b",
-        "text": "Ít sản phẩm hơn"
+        "text": "Yêu cầu của các nước đồng minh"
       },
       {
         "id": "c",
-        "text": "Năng suất lao động xã hội cao"
+        "text": "Quy định của pháp luật"
       },
       {
         "id": "d",
-        "text": "Giá cả cao hơn"
+        "text": "Đòi hỏi khách quan của quần chúng nhân dân"
       }
     ],
-    "correctOptionId": "c",
-    "explanation": "Năng suất lao động xã hội cao."
+    "correctOptionId": "d",
+    "explanation": "Đại đoàn kết là đòi hỏi khách quan của chính quần chúng nhân dân trong cuộc đấu tranh tự giải phóng."
   },
   {
     "id": "duck-course-14",
-    "prompt": "Mô hình công nghiệp hóa cổ điển (nước Anh) bắt đầu từ:",
+    "prompt": "Đối với đòi hỏi đoàn kết của quần chúng, Đảng có sứ mệnh gì?",
     "options": [
       {
         "id": "a",
-        "text": "Công nghiệp nhẹ (dệt may)"
+        "text": "Thức tỉnh, tập hợp, chuyển đòi hỏi tự phát thành tự giác"
       },
       {
         "id": "b",
-        "text": "Công nghiệp nặng"
+        "text": "Để quần chúng tự phát đấu tranh"
       },
       {
         "id": "c",
-        "text": "Công nghệ thông tin"
+        "text": "Chỉ tuyên truyền ở thành thị"
       },
       {
         "id": "d",
-        "text": "Dịch vụ du lịch"
+        "text": "Giao toàn bộ cho các tổ chức quốc tế"
       }
     ],
     "correctOptionId": "a",
-    "explanation": "Công nghiệp nhẹ (dệt may)."
+    "explanation": "Đảng thức tỉnh, tập hợp, hướng dẫn quần chúng, chuyển đòi hỏi khách quan, tự phát thành tự giác, thành sức mạnh vô địch."
   },
   {
     "id": "duck-course-15",
-    "prompt": "Mô hình công nghiệp hóa của Liên Xô (cũ) ưu tiên:",
+    "prompt": "Tư tưởng đại đoàn kết phải được quán triệt ở đâu?",
     "options": [
       {
         "id": "a",
-        "text": "Du lịch"
+        "text": "Chỉ trong văn kiện của Mặt trận"
       },
       {
         "id": "b",
-        "text": "Công nghiệp nặng"
+        "text": "Chỉ trong lĩnh vực quân sự"
       },
       {
         "id": "c",
-        "text": "Công nghiệp nhẹ"
+        "text": "Trong mọi đường lối, chủ trương, chính sách của Đảng"
       },
       {
         "id": "d",
-        "text": "Thương mại"
+        "text": "Chỉ trong ngày lễ lớn"
       }
     ],
-    "correctOptionId": "b",
-    "explanation": "Công nghiệp nặng."
+    "correctOptionId": "c",
+    "explanation": "Đại đoàn kết phải được quán triệt trong mọi đường lối, chủ trương, chính sách của Đảng."
   },
   {
     "id": "duck-course-16",
-    "prompt": "Nhật Bản và các nước công nghiệp mới (NICs) công nghiệp hóa nhanh nhờ:",
+    "prompt": "Đại đoàn kết là nhiệm vụ hàng đầu trong giai đoạn cách mạng nào?",
     "options": [
       {
         "id": "a",
-        "text": "Đóng cửa với thế giới"
+        "text": "Chỉ trong kháng chiến chống Pháp"
       },
       {
         "id": "b",
-        "text": "Chỉ làm nông nghiệp"
+        "text": "Trong mọi giai đoạn cách mạng"
       },
       {
         "id": "c",
-        "text": "Tự nghiên cứu mọi thứ từ đầu"
+        "text": "Chỉ khi xây dựng chủ nghĩa xã hội"
       },
       {
         "id": "d",
-        "text": "Đi tắt đón đầu, tiếp nhận chuyển giao công nghệ"
+        "text": "Chỉ trước Cách mạng Tháng Tám"
       }
     ],
-    "correctOptionId": "d",
-    "explanation": "Đi tắt đón đầu, tiếp nhận chuyển giao công nghệ."
+    "correctOptionId": "b",
+    "explanation": "Đại đoàn kết là nhiệm vụ hàng đầu xuyên suốt mọi giai đoạn cách mạng."
   },
   {
     "id": "duck-course-17",
-    "prompt": "Công nghiệp hóa, hiện đại hóa ở Việt Nam theo định hướng:",
+    "prompt": "“Ta đoàn kết để đấu tranh cho thống nhất và độc lập của Tổ quốc; ta còn phải đoàn kết để …”",
     "options": [
       {
         "id": "a",
-        "text": "Tư bản chủ nghĩa"
+        "text": "mở rộng lãnh thổ"
       },
       {
         "id": "b",
-        "text": "Tự phát"
+        "text": "giữ gìn phong tục"
       },
       {
         "id": "c",
-        "text": "Xã hội chủ nghĩa"
+        "text": "chống lại mọi đổi mới"
       },
       {
         "id": "d",
-        "text": "Không có định hướng"
+        "text": "xây dựng nước nhà"
       }
     ],
-    "correctOptionId": "c",
-    "explanation": "Xã hội chủ nghĩa."
+    "correctOptionId": "d",
+    "explanation": "“…ta còn phải đoàn kết để xây dựng nước nhà.”"
   },
   {
     "id": "duck-course-18",
-    "prompt": "Công nghiệp hóa, hiện đại hóa ở Việt Nam gắn với phát triển:",
+    "prompt": "Theo Hồ Chí Minh, “đoàn kết thật sự” nghĩa là:",
     "options": [
       {
         "id": "a",
-        "text": "Kinh tế tri thức"
+        "text": "Mục đích và lập trường phải nhất trí"
       },
       {
         "id": "b",
-        "text": "Kinh tế tự cung tự cấp"
+        "text": "Mọi người phải giống hệt nhau"
       },
       {
         "id": "c",
-        "text": "Kinh tế bao cấp"
+        "text": "Không bao giờ được phê bình nhau"
       },
       {
         "id": "d",
-        "text": "Kinh tế khép kín"
+        "text": "Chỉ đoàn kết khi có lợi ích riêng"
       }
     ],
     "correctOptionId": "a",
-    "explanation": "Kinh tế tri thức."
+    "explanation": "“Đoàn kết thật sự nghĩa là mục đích phải nhất trí và lập trường cũng phải nhất trí.”"
   },
   {
     "id": "duck-course-19",
-    "prompt": "Công nghiệp hóa, hiện đại hóa ở Việt Nam diễn ra trong điều kiện:",
+    "prompt": "Chủ thể của khối đại đoàn kết dân tộc theo Hồ Chí Minh là:",
     "options": [
       {
         "id": "a",
-        "text": "Kế hoạch hóa tập trung"
+        "text": "Giai cấp công nhân"
       },
       {
         "id": "b",
-        "text": "Kinh tế thị trường và hội nhập quốc tế"
+        "text": "Toàn thể nhân dân Việt Nam"
       },
       {
         "id": "c",
-        "text": "Đóng cửa nền kinh tế"
+        "text": "Đảng viên và cán bộ"
       },
       {
         "id": "d",
-        "text": "Không có thị trường"
+        "text": "Người dân thành thị"
       }
     ],
     "correctOptionId": "b",
-    "explanation": "Kinh tế thị trường và hội nhập quốc tế."
+    "explanation": "Chủ thể của khối đại đoàn kết dân tộc là toàn thể nhân dân."
   },
   {
     "id": "duck-course-20",
-    "prompt": "Để thích ứng với CMCN 4.0, Việt Nam cần:",
+    "prompt": "Khái niệm “dân”, “nhân dân” trong tư tưởng Hồ Chí Minh được hiểu là:",
     "options": [
       {
         "id": "a",
-        "text": "Hạn chế dùng công nghệ mới"
+        "text": "Chỉ người có tài sản"
       },
       {
         "id": "b",
-        "text": "Giảm đầu tư cho giáo dục"
+        "text": "Chỉ người dân tộc Kinh"
       },
       {
         "id": "c",
-        "text": "Đóng cửa thị trường"
+        "text": "Vừa là mỗi người Việt Nam cụ thể, vừa là cả cộng đồng"
       },
       {
         "id": "d",
-        "text": "Phát triển nguồn nhân lực chất lượng cao"
+        "text": "Chỉ người đủ 18 tuổi"
       }
     ],
-    "correctOptionId": "d",
-    "explanation": "Phát triển nguồn nhân lực chất lượng cao."
+    "correctOptionId": "c",
+    "explanation": "“Dân”, “nhân dân” vừa là mỗi con người Việt Nam cụ thể, vừa là tập hợp đông đảo quần chúng nhân dân."
   },
   {
     "id": "duck-course-21",
-    "prompt": "Dùng drone phun thuốc và làm nông nghiệp công nghệ cao là ví dụ của:",
+    "prompt": "“Ai có tài, có đức, có sức, có lòng phụng sự Tổ quốc và phục vụ nhân dân thì …”",
     "options": [
       {
         "id": "a",
-        "text": "Hội nhập kinh tế quốc tế"
+        "text": "ta đoàn kết với họ"
       },
       {
         "id": "b",
-        "text": "Độc quyền nhà nước"
+        "text": "ta giao chức vụ cho họ"
       },
       {
         "id": "c",
-        "text": "Công nghiệp hóa, hiện đại hóa nông nghiệp, nông thôn"
+        "text": "ta khen thưởng họ"
       },
       {
         "id": "d",
-        "text": "Xuất khẩu tư bản"
+        "text": "ta mời họ vào Đảng"
       }
     ],
-    "correctOptionId": "c",
-    "explanation": "Công nghiệp hóa, hiện đại hóa nông nghiệp, nông thôn."
+    "correctOptionId": "a",
+    "explanation": "“…thì ta đoàn kết với họ.”"
   },
   {
     "id": "duck-course-22",
-    "prompt": "Hội nhập kinh tế quốc tế là:",
+    "prompt": "Với người trước đây chống lại cách mạng nhưng nay thật thà tán thành hòa bình, thống nhất, độc lập, dân chủ, Hồ Chí Minh chủ trương:",
     "options": [
       {
         "id": "a",
-        "text": "Phụ thuộc hoàn toàn vào nước ngoài"
+        "text": "Loại họ ra khỏi cộng đồng"
       },
       {
         "id": "b",
-        "text": "Gắn kết nền kinh tế trong nước với thế giới, cùng chia sẻ lợi ích"
+        "text": "Chỉ cho họ tham gia sau 10 năm"
       },
       {
         "id": "c",
-        "text": "Đóng cửa để tự sản xuất"
+        "text": "Theo dõi nhưng không hợp tác"
       },
       {
         "id": "d",
-        "text": "Chỉ nhập khẩu hàng hóa"
+        "text": "Thật thà đoàn kết với họ"
       }
     ],
-    "correctOptionId": "b",
-    "explanation": "Gắn kết nền kinh tế trong nước với thế giới, cùng chia sẻ lợi ích."
+    "correctOptionId": "d",
+    "explanation": "“…dù những người đó trước đây chống chúng ta, bây giờ chúng ta cũng thật thà đoàn kết với họ.”"
   },
   {
     "id": "duck-course-23",
-    "prompt": "Hội nhập kinh tế quốc tế là tất yếu vì:",
+    "prompt": "“Đồng bào Kinh hay Thổ, Mường hay Mán, Gia Rai hay Ê Đê, Xê Đăng hay Ba Na… đều là …”",
     "options": [
       {
         "id": "a",
-        "text": "Toàn cầu hóa là xu thế khách quan"
+        "text": "người dân một vùng đất"
       },
       {
         "id": "b",
-        "text": "Một nước lớn bắt buộc"
+        "text": "con cháu Việt Nam, đều là anh em ruột thịt"
       },
       {
         "id": "c",
-        "text": "Để không phải sản xuất trong nước"
+        "text": "thành viên của Mặt trận"
       },
       {
         "id": "d",
-        "text": "Để xóa bỏ biên giới quốc gia"
+        "text": "lực lượng nòng cốt của cách mạng"
       }
     ],
-    "correctOptionId": "a",
-    "explanation": "Toàn cầu hóa là xu thế khách quan."
+    "correctOptionId": "b",
+    "explanation": "“…đều là con cháu Việt Nam, đều là anh em ruột thịt.”"
   },
   {
     "id": "duck-course-24",
-    "prompt": "Một lợi ích của hội nhập kinh tế quốc tế là:",
+    "prompt": "“Năm ngón tay cũng có ngón vắn ngón dài. Nhưng vắn dài đều hợp nhau lại nơi …”",
     "options": [
       {
         "id": "a",
-        "text": "Giảm xuất khẩu"
+        "text": "nắm đấm"
       },
       {
         "id": "b",
-        "text": "Hạn chế đầu tư nước ngoài"
+        "text": "cánh tay"
       },
       {
         "id": "c",
-        "text": "Thu hẹp thị trường"
+        "text": "bàn tay"
       },
       {
         "id": "d",
-        "text": "Mở rộng thị trường, thu hút vốn và công nghệ"
+        "text": "trái tim"
       }
     ],
-    "correctOptionId": "d",
-    "explanation": "Mở rộng thị trường, thu hút vốn và công nghệ."
+    "correctOptionId": "c",
+    "explanation": "“…vắn dài đều hợp nhau lại nơi bàn tay”, ý nói đoàn kết mọi người dù khác nhau."
   },
   {
     "id": "duck-course-25",
-    "prompt": "Một thách thức khi hội nhập kinh tế quốc tế là:",
+    "prompt": "Để xây dựng khối đại đoàn kết, Hồ Chí Minh yêu cầu đứng vững trên lập trường của giai cấp nào?",
     "options": [
       {
         "id": "a",
-        "text": "Có thêm thị trường"
+        "text": "Giai cấp công nhân"
       },
       {
         "id": "b",
-        "text": "Có thêm vốn đầu tư"
+        "text": "Giai cấp nông dân"
       },
       {
         "id": "c",
-        "text": "Cạnh tranh gay gắt hơn, doanh nghiệp yếu dễ phá sản"
+        "text": "Tầng lớp trí thức"
       },
       {
         "id": "d",
-        "text": "Tiếp cận công nghệ mới"
+        "text": "Tầng lớp tiểu thương"
       }
     ],
-    "correctOptionId": "c",
-    "explanation": "Cạnh tranh gay gắt hơn, doanh nghiệp yếu dễ phá sản."
+    "correctOptionId": "a",
+    "explanation": "Phải đứng vững trên lập trường giai cấp công nhân, giải quyết hài hòa quan hệ giai cấp – dân tộc."
   },
   {
     "id": "duck-course-26",
-    "prompt": "Khu vực mậu dịch tự do (FTA) chủ yếu nhằm:",
+    "prompt": "Xây dựng khối đại đoàn kết đòi hỏi giải quyết hài hòa mối quan hệ nào?",
     "options": [
       {
         "id": "a",
-        "text": "Tăng thuế nhập khẩu"
+        "text": "Thành thị – nông thôn"
       },
       {
         "id": "b",
-        "text": "Giảm hoặc xóa bỏ thuế quan giữa các nước thành viên"
+        "text": "Trong nước – ngoài nước"
       },
       {
         "id": "c",
-        "text": "Cấm buôn bán giữa các nước"
+        "text": "Cá nhân – gia đình"
       },
       {
         "id": "d",
-        "text": "Dùng chung một đồng tiền"
+        "text": "Giai cấp – dân tộc"
       }
     ],
-    "correctOptionId": "b",
-    "explanation": "Giảm hoặc xóa bỏ thuế quan giữa các nước thành viên."
+    "correctOptionId": "d",
+    "explanation": "Giải quyết hài hòa mối quan hệ giữa giai cấp và dân tộc để tập hợp lực lượng."
   },
   {
     "id": "duck-course-27",
-    "prompt": "Khi hội nhập, Việt Nam phải giữ vững:",
+    "prompt": "Chủ trương đoàn kết “lương – giáo” của Hồ Chí Minh có nghĩa là:",
     "options": [
       {
         "id": "a",
-        "text": "Nền kinh tế độc lập, tự chủ"
+        "text": "Chỉ đoàn kết người theo một tôn giáo"
       },
       {
         "id": "b",
-        "text": "Sự phụ thuộc vào nước ngoài"
+        "text": "Đoàn kết người theo và không theo tôn giáo vì mục tiêu chung"
       },
       {
         "id": "c",
-        "text": "Chính sách đóng cửa"
+        "text": "Tách tôn giáo khỏi khối đoàn kết"
       },
       {
         "id": "d",
-        "text": "Cơ chế bao cấp"
+        "text": "Yêu cầu mọi người theo cùng một đạo"
       }
     ],
-    "correctOptionId": "a",
-    "explanation": "Nền kinh tế độc lập, tự chủ."
+    "correctOptionId": "b",
+    "explanation": "Đồng bào theo tôn giáo và không theo tôn giáo đều đoàn kết trong khối đại đoàn kết toàn dân tộc."
   },
   {
     "id": "duck-course-28",
-    "prompt": "Để hội nhập hiệu quả, doanh nghiệp Việt Nam cần:",
+    "prompt": "“Lực lượng chủ yếu trong khối đoàn kết dân tộc là công nông, cho nên liên minh công nông là …”",
     "options": [
       {
         "id": "a",
-        "text": "Giữ nguyên cách làm cũ"
+        "text": "nền tảng của Mặt trận dân tộc thống nhất"
       },
       {
         "id": "b",
-        "text": "Tránh hợp tác quốc tế"
+        "text": "lực lượng duy nhất của cách mạng"
       },
       {
         "id": "c",
-        "text": "Chỉ bán hàng trong nước"
+        "text": "đối tượng vận động của Mặt trận"
       },
       {
         "id": "d",
-        "text": "Nâng cao năng lực cạnh tranh"
+        "text": "tổ chức lãnh đạo cách mạng"
       }
     ],
-    "correctOptionId": "d",
-    "explanation": "Nâng cao năng lực cạnh tranh."
+    "correctOptionId": "a",
+    "explanation": "“…liên minh công nông là nền tảng của Mặt trận dân tộc thống nhất.”"
   },
   {
     "id": "duck-course-29",
-    "prompt": "Một tập đoàn nước ngoài xây nhà máy tại Việt Nam là ví dụ của:",
+    "prompt": "Nền tảng của khối đại đoàn kết toàn dân tộc theo Hồ Chí Minh gồm:",
     "options": [
       {
         "id": "a",
-        "text": "Xuất khẩu hàng hóa"
+        "text": "Công nhân, tiểu thương, địa chủ"
       },
       {
         "id": "b",
-        "text": "Thu hút vốn đầu tư trực tiếp nước ngoài (FDI)"
+        "text": "Nông dân, binh lính, thương nhân"
       },
       {
         "id": "c",
-        "text": "Viện trợ không hoàn lại"
+        "text": "Công nhân, nông dân và trí thức"
       },
       {
         "id": "d",
-        "text": "Độc quyền nhà nước"
+        "text": "Trí thức, doanh nhân, kiều bào"
       }
     ],
-    "correctOptionId": "b",
-    "explanation": "Thu hút vốn đầu tư trực tiếp nước ngoài (FDI)."
+    "correctOptionId": "c",
+    "explanation": "Nền tảng là liên minh công nhân, nông dân và trí thức."
   },
   {
     "id": "duck-course-30",
-    "prompt": "Hoàn thiện luật pháp cho phù hợp với cam kết quốc tế là:",
+    "prompt": "Vì sao công nhân và nông dân là lực lượng chủ yếu của khối đại đoàn kết?",
     "options": [
       {
         "id": "a",
-        "text": "Một thách thức của hội nhập"
+        "text": "Vì họ có nhiều tài sản nhất"
       },
       {
         "id": "b",
-        "text": "Một biểu hiện của độc quyền"
+        "text": "Vì họ sống tập trung ở đô thị"
       },
       {
         "id": "c",
-        "text": "Một phương hướng nâng cao hiệu quả hội nhập"
+        "text": "Vì họ được nước ngoài ủng hộ"
       },
       {
         "id": "d",
-        "text": "Một hình thức xuất khẩu tư bản"
+        "text": "Vì họ đông đảo nhất, bị áp bức nặng nề nhất"
       }
     ],
-    "correctOptionId": "c",
-    "explanation": "Một phương hướng nâng cao hiệu quả hội nhập."
+    "correctOptionId": "d",
+    "explanation": "Công nhân, nông dân là lực lượng đông đảo nhất, bị áp bức, bóc lột nặng nề nhất nên có tinh thần cách mạng cao."
   },
   {
     "id": "duck-course-36",
-    "prompt": "Muốn tham gia ngành chip khi cơ khí còn yếu, cách tiếp cận phù hợp là:",
+    "prompt": "Nền tảng công – nông – trí càng được củng cố thì khối đại đoàn kết:",
     "options": [
       {
         "id": "a",
-        "text": "Bỏ qua mọi hạn chế hiện có"
+        "text": "Càng thu hẹp lại"
       },
       {
         "id": "b",
-        "text": "Chọn công đoạn phù hợp, phát triển nhân lực và liên kết chuỗi cung ứng"
+        "text": "Càng được mở rộng và vững chắc"
       },
       {
         "id": "c",
-        "text": "Chỉ nhập máy móc rồi chờ tự vận hành"
+        "text": "Càng phụ thuộc bên ngoài"
       },
       {
         "id": "d",
-        "text": "Dừng mọi ngành khác để làm chip"
+        "text": "Không bị ảnh hưởng gì"
       }
     ],
     "correctOptionId": "b",
-    "explanation": "Đi tắt đón đầu cần dựa trên năng lực thực tế, nhân lực và liên kết; không đồng nghĩa bỏ qua điều kiện khách quan."
+    "explanation": "Nền tảng càng được củng cố thì khối đại đoàn kết toàn dân tộc càng được mở rộng."
   },
   {
     "id": "duck-course-37",
-    "prompt": "Nhập thiết bị hiện đại nhưng thiếu người vận hành và cải tiến cho thấy:",
+    "prompt": "Lực lượng lãnh đạo khối đại đoàn kết toàn dân tộc là:",
     "options": [
       {
         "id": "a",
-        "text": "Doanh nghiệp đã hoàn tất hiện đại hóa"
+        "text": "Đảng Cộng sản Việt Nam"
       },
       {
         "id": "b",
-        "text": "Con người không còn quan trọng"
+        "text": "Quân đội nhân dân"
       },
       {
         "id": "c",
-        "text": "Có thiết bị chưa đồng nghĩa làm chủ công nghệ"
+        "text": "Hội đồng nhân dân các cấp"
       },
       {
         "id": "d",
-        "text": "Không cần đào tạo thêm"
+        "text": "Các tổ chức tôn giáo"
       }
     ],
-    "correctOptionId": "c",
-    "explanation": "Làm chủ công nghệ đòi hỏi con người có khả năng vận hành, xử lý lỗi và cải tiến quy trình."
+    "correctOptionId": "a",
+    "explanation": "Đảng Cộng sản Việt Nam vừa là thành viên, vừa là lực lượng lãnh đạo khối đại đoàn kết."
   },
   {
     "id": "duck-course-38",
-    "prompt": "Một doanh nghiệp chuyên thiết kế chip và thuê đối tác chế tạo là ví dụ của:",
+    "prompt": "Hồ Chí Minh coi trọng trí thức trong nền tảng đại đoàn kết vì:",
     "options": [
       {
         "id": "a",
-        "text": "Chuyên môn hóa trong chuỗi giá trị toàn cầu"
+        "text": "Trí thức đông đảo hơn nông dân"
       },
       {
         "id": "b",
-        "text": "Tự cung tự cấp hoàn toàn"
+        "text": "Trí thức thay thế được công nhân"
       },
       {
         "id": "c",
-        "text": "Đóng cửa thị trường"
+        "text": "Trí thức có vai trò quan trọng, nhất là khi xây dựng đất nước"
       },
       {
         "id": "d",
-        "text": "Xóa bỏ hợp tác quốc tế"
+        "text": "Trí thức không cần đoàn kết với ai"
       }
     ],
-    "correctOptionId": "a",
-    "explanation": "Các công đoạn thiết kế, chế tạo và đóng gói có thể do các doanh nghiệp hoặc quốc gia khác nhau đảm nhiệm."
+    "correctOptionId": "c",
+    "explanation": "Trí thức có vai trò quan trọng trong cách mạng, đặc biệt trong sự nghiệp xây dựng đất nước."
   },
   {
     "id": "duck-course-39",
-    "prompt": "Để tiếp nhận chuyển giao công nghệ có hiệu quả, cần ưu tiên:",
+    "prompt": "Hình thức tổ chức của khối đại đoàn kết toàn dân tộc là:",
     "options": [
       {
         "id": "a",
-        "text": "Chỉ tăng số lượng máy nhập khẩu"
+        "text": "Quốc hội"
       },
       {
         "id": "b",
-        "text": "Giảm đào tạo nhân lực"
+        "text": "Công đoàn"
       },
       {
         "id": "c",
-        "text": "Sao chép quy trình mà không hiểu nguyên lý"
+        "text": "Hợp tác xã"
       },
       {
         "id": "d",
-        "text": "Năng lực tiếp thu và làm chủ công nghệ của người lao động"
+        "text": "Mặt trận dân tộc thống nhất"
       }
     ],
     "correctOptionId": "d",
-    "explanation": "Nhân lực chất lượng cao giúp tiếp thu, vận hành và cải tiến công nghệ được chuyển giao."
+    "explanation": "Khối đại đoàn kết toàn dân tộc được tổ chức trong Mặt trận dân tộc thống nhất."
   },
   {
     "id": "duck-course-40",
-    "prompt": "Kinh tế tri thức coi nguồn lực nào có vai trò nổi bật?",
+    "prompt": "Mặt trận Việt Minh (Việt Nam độc lập đồng minh) được thành lập năm nào?",
     "options": [
       {
         "id": "a",
-        "text": "Chỉ diện tích đất"
+        "text": "1936"
       },
       {
         "id": "b",
-        "text": "Tri thức, khoa học và công nghệ"
+        "text": "1941"
       },
       {
         "id": "c",
-        "text": "Chỉ lao động thủ công"
+        "text": "1946"
       },
       {
         "id": "d",
-        "text": "Chỉ tài nguyên thô"
+        "text": "1951"
       }
     ],
     "correctOptionId": "b",
-    "explanation": "Tri thức, khoa học và công nghệ trở thành nguồn lực quan trọng đối với năng suất và tăng trưởng."
+    "explanation": "Mặt trận Việt Minh được thành lập ngày 19/5/1941."
   },
   {
     "id": "duck-course-41",
-    "prompt": "Nhà máy kết nối cảm biến với hệ thống phân tích dữ liệu thể hiện đặc trưng nào của CMCN 4.0?",
+    "prompt": "Nguyên tắc hoạt động của Mặt trận dân tộc thống nhất là:",
     "options": [
       {
         "id": "a",
-        "text": "Chỉ sử dụng sức người"
+        "text": "Hiệp thương dân chủ"
       },
       {
         "id": "b",
-        "text": "Quay về sản xuất thủ công"
+        "text": "Mệnh lệnh hành chính"
       },
       {
         "id": "c",
-        "text": "Kết nối số và xử lý dữ liệu để hỗ trợ sản xuất"
+        "text": "Thiểu số phục tùng đa số tuyệt đối"
       },
       {
         "id": "d",
-        "text": "Loại bỏ mọi nhu cầu quản lý"
+        "text": "Tự do không ràng buộc"
       }
     ],
-    "correctOptionId": "c",
-    "explanation": "IoT và phân tích dữ liệu hỗ trợ theo dõi và tối ưu hoạt động sản xuất."
+    "correctOptionId": "a",
+    "explanation": "Mặt trận hoạt động theo nguyên tắc hiệp thương dân chủ, bàn bạc để đi đến nhất trí."
   },
   {
     "id": "duck-course-42",
-    "prompt": "Giữ vững độc lập, tự chủ khi hội nhập có nghĩa là:",
+    "prompt": "Phương châm “cầu đồng tồn dị” trong xây dựng khối đại đoàn kết nghĩa là:",
     "options": [
       {
         "id": "a",
-        "text": "Nâng cao nội lực đồng thời chủ động hợp tác quốc tế"
+        "text": "Xóa bỏ mọi khác biệt"
       },
       {
         "id": "b",
-        "text": "Không trao đổi với nước ngoài"
+        "text": "Chỉ đoàn kết người giống mình"
       },
       {
         "id": "c",
-        "text": "Từ chối mọi công nghệ mới"
+        "text": "Tìm điểm chung, tôn trọng điểm khác biệt"
       },
       {
         "id": "d",
-        "text": "Phụ thuộc hoàn toàn vào một đối tác"
+        "text": "Giữ khác biệt, không cần điểm chung"
       }
     ],
-    "correctOptionId": "a",
-    "explanation": "Độc lập, tự chủ gắn với nội lực và khả năng lựa chọn hợp tác, không đồng nghĩa đóng cửa."
+    "correctOptionId": "c",
+    "explanation": "“Cầu đồng tồn dị”: lấy cái chung để hạn chế cái riêng, tôn trọng những điểm khác biệt chính đáng."
   },
   {
     "id": "duck-course-43",
-    "prompt": "Khi hàng rào thuế quan giảm nhờ FTA, doanh nghiệp cần làm gì để tận dụng cơ hội?",
+    "prompt": "Mặt trận Tổ quốc Việt Nam được thành lập năm nào?",
     "options": [
       {
         "id": "a",
-        "text": "Chỉ chờ thị trường tự mở rộng"
+        "text": "1945"
       },
       {
         "id": "b",
-        "text": "Ngừng cải tiến sản phẩm"
+        "text": "1951"
       },
       {
         "id": "c",
-        "text": "Bỏ qua tiêu chuẩn xuất khẩu"
+        "text": "1960"
       },
       {
         "id": "d",
-        "text": "Nâng chất lượng, năng suất và đáp ứng quy tắc của thị trường"
+        "text": "1955"
       }
     ],
     "correctOptionId": "d",
-    "explanation": "Cơ hội tiếp cận thị trường cần đi cùng năng lực cạnh tranh và đáp ứng điều kiện của thị trường đó."
+    "explanation": "Mặt trận Tổ quốc Việt Nam được thành lập ngày 10/9/1955."
   },
   {
     "id": "duck-course-44",
-    "prompt": "Kết hợp phát triển tuần tự với đi tắt đón đầu được hiểu là:",
+    "prompt": "Điều nào KHÔNG phải điều kiện để xây dựng khối đại đoàn kết theo Hồ Chí Minh?",
     "options": [
       {
         "id": "a",
-        "text": "Mọi ngành đều phải nhảy thẳng lên công nghệ cao nhất"
+        "text": "Kế thừa truyền thống yêu nước – nhân nghĩa – đoàn kết"
       },
       {
         "id": "b",
-        "text": "Vừa củng cố nền tảng, vừa chọn lĩnh vực có điều kiện để bứt phá"
+        "text": "Chỉ đoàn kết với người cùng giai cấp"
       },
       {
         "id": "c",
-        "text": "Chỉ phát triển công nghiệp nhẹ mãi mãi"
+        "text": "Có lòng khoan dung, độ lượng với con người"
       },
       {
         "id": "d",
-        "text": "Bỏ toàn bộ công nghiệp phụ trợ"
+        "text": "Có niềm tin vào nhân dân"
       }
     ],
     "correctOptionId": "b",
-    "explanation": "Lựa chọn bước đi cần phù hợp điều kiện cụ thể, vừa xây nền tảng vừa tận dụng thành tựu công nghệ mới."
+    "explanation": "Hồ Chí Minh chủ trương đoàn kết rộng rãi, không hẹp hòi trong một giai cấp."
   },
   {
     "id": "duck-course-45",
-    "prompt": "Mục tiêu đào tạo kỹ sư bán dẫn cần gắn với điều gì để phát huy hiệu quả?",
+    "prompt": "Câu “Dễ trăm lần không dân cũng chịu, khó vạn lần dân liệu cũng xong” thể hiện:",
     "options": [
       {
         "id": "a",
-        "text": "Chỉ số lượng bằng cấp"
+        "text": "Niềm tin vào sức mạnh của nhân dân"
       },
       {
         "id": "b",
-        "text": "Chỉ mua thêm đất xây nhà máy"
+        "text": "Sự coi nhẹ khó khăn"
       },
       {
         "id": "c",
-        "text": "Nhu cầu doanh nghiệp, thực hành và năng lực nghiên cứu ứng dụng"
+        "text": "Vai trò của cán bộ lãnh đạo"
       },
       {
         "id": "d",
-        "text": "Ngừng hợp tác với các cơ sở đào tạo khác"
-      }
-    ],
-    "correctOptionId": "c",
-    "explanation": "Đào tạo phải gắn với nhu cầu và thực tiễn sản xuất để tạo năng lực làm chủ công nghệ."
-  },
-  {
-    "id": "duck-course-31",
-    "prompt": "“Những thời đại kinh tế khác nhau không phải ở chỗ chúng sản xuất ra cái gì, mà là ở chỗ chúng sản xuất bằng cách nào, với những tư liệu lao động nào.” Đây là câu nói của:",
-    "options": [
-      {
-        "id": "a",
-        "text": "V.I.Lênin"
-      },
-      {
-        "id": "b",
-        "text": "Adam Smith"
-      },
-      {
-        "id": "c",
-        "text": "Hồ Chí Minh"
-      },
-      {
-        "id": "d",
-        "text": "C.Mác"
-      }
-    ],
-    "correctOptionId": "d",
-    "explanation": "C.Mác."
-  },
-  {
-    "id": "duck-course-32",
-    "prompt": "Lênin nói: “Chủ nghĩa cộng sản là chính quyền Xô viết cộng với điện khí hóa toàn quốc.” Câu này nhấn mạnh vai trò của:",
-    "options": [
-      {
-        "id": "a",
-        "text": "Thương mại quốc tế"
-      },
-      {
-        "id": "b",
-        "text": "Công nghiệp hóa, hiện đại hóa"
-      },
-      {
-        "id": "c",
-        "text": "Nông nghiệp tự cung tự cấp"
-      },
-      {
-        "id": "d",
-        "text": "Quân đội"
-      }
-    ],
-    "correctOptionId": "b",
-    "explanation": "Công nghiệp hóa, hiện đại hóa."
-  },
-  {
-    "id": "duck-course-33",
-    "prompt": "“Cơ sở vật chất duy nhất có thể có được của chủ nghĩa xã hội là đại cơ khí có khả năng cải tạo cả nông nghiệp.” Đây là câu nói của:",
-    "options": [
-      {
-        "id": "a",
-        "text": "V.I.Lênin"
-      },
-      {
-        "id": "b",
-        "text": "C.Mác"
-      },
-      {
-        "id": "c",
-        "text": "Ph.Ăngghen"
-      },
-      {
-        "id": "d",
-        "text": "Adam Smith"
+        "text": "Kinh nghiệm sản xuất nông nghiệp"
       }
     ],
     "correctOptionId": "a",
-    "explanation": "V.I.Lênin."
+    "explanation": "Câu thơ thể hiện niềm tin sâu sắc của Hồ Chí Minh vào sức mạnh của nhân dân."
   },
   {
-    "id": "duck-course-34",
-    "prompt": "Lênin cho rằng: “Năng suất lao động, xét đến cùng, là cái quan trọng nhất, chủ yếu nhất cho thắng lợi của trật tự xã hội mới.” Câu này gắn với mục tiêu nào của công nghiệp hóa?",
+    "id": "duck-course-31",
+    "prompt": "Tổ chức Mặt trận đầu tiên do Đảng thành lập năm 1930 là:",
     "options": [
       {
         "id": "a",
-        "text": "Tăng số lượng lao động thủ công"
+        "text": "Mặt trận Dân chủ Đông Dương"
       },
       {
         "id": "b",
-        "text": "Giảm đầu tư vào máy móc"
+        "text": "Hội Liên Việt"
       },
       {
         "id": "c",
-        "text": "Tạo ra năng suất lao động xã hội cao"
+        "text": "Hội Phản đế đồng minh"
       },
       {
         "id": "d",
-        "text": "Đóng cửa nền kinh tế"
+        "text": "Mặt trận Việt Minh"
       }
     ],
     "correctOptionId": "c",
-    "explanation": "Tạo ra năng suất lao động xã hội cao."
+    "explanation": "Hội Phản đế đồng minh được thành lập ngày 18/11/1930."
   },
   {
-    "id": "duck-course-35",
-    "prompt": "“Sức lao động là toàn bộ những năng lực thể chất và tinh thần tồn tại trong một con người đang sống, được người đó đem ra vận dụng khi sản xuất.” Câu nói này của ai, và dùng để khẳng định điều gì trong ngành chip?",
+    "id": "duck-course-32",
+    "prompt": "Mặt trận Liên Việt (1951) được hình thành từ việc hợp nhất:",
     "options": [
       {
         "id": "a",
-        "text": "Lênin – máy móc là yếu tố quyết định"
+        "text": "Hội Phản đế và Mặt trận Dân chủ"
       },
       {
         "id": "b",
-        "text": "C.Mác – con người là yếu tố cốt lõi"
+        "text": "Mặt trận Việt Minh và Hội Liên Việt"
       },
       {
         "id": "c",
-        "text": "Adam Smith – thị trường tự điều tiết"
+        "text": "Hội Liên Việt và Mặt trận Tổ quốc"
       },
       {
         "id": "d",
-        "text": "Ăngghen – tài nguyên là yếu tố quyết định"
+        "text": "Việt Minh và Mặt trận Dân chủ"
       }
     ],
     "correctOptionId": "b",
-    "explanation": "C.Mác – con người là yếu tố cốt lõi."
+    "explanation": "Năm 1951, Mặt trận Việt Minh và Hội Liên Việt hợp nhất thành Mặt trận Liên Việt."
+  },
+  {
+    "id": "duck-course-33",
+    "prompt": "Mặt trận Dân tộc giải phóng miền Nam Việt Nam ra đời năm nào?",
+    "options": [
+      {
+        "id": "a",
+        "text": "1954"
+      },
+      {
+        "id": "b",
+        "text": "1955"
+      },
+      {
+        "id": "c",
+        "text": "1975"
+      },
+      {
+        "id": "d",
+        "text": "1960"
+      }
+    ],
+    "correctOptionId": "d",
+    "explanation": "Mặt trận Dân tộc giải phóng miền Nam Việt Nam ra đời ngày 20/12/1960."
+  },
+  {
+    "id": "duck-course-34",
+    "prompt": "Theo Hồ Chí Minh, đoàn kết trong Mặt trận phải là đoàn kết:",
+    "options": [
+      {
+        "id": "a",
+        "text": "Lâu dài, chặt chẽ, thật sự, chân thành, giúp nhau cùng tiến bộ"
+      },
+      {
+        "id": "b",
+        "text": "Tạm thời cho đến khi giành thắng lợi"
+      },
+      {
+        "id": "c",
+        "text": "Hình thức để tranh thủ lực lượng"
+      },
+      {
+        "id": "d",
+        "text": "Chỉ trong nội bộ những người cùng chí hướng"
+      }
+    ],
+    "correctOptionId": "a",
+    "explanation": "Đoàn kết lâu dài, chặt chẽ, thật sự, chân thành, thân ái, giúp đỡ nhau cùng tiến bộ."
+  },
+  {
+    "id": "duck-course-35",
+    "prompt": "Phương thức xây dựng khối đại đoàn kết theo Hồ Chí Minh là:",
+    "options": [
+      {
+        "id": "a",
+        "text": "Ban hành mệnh lệnh bắt buộc tham gia"
+      },
+      {
+        "id": "b",
+        "text": "Chỉ tuyên truyền qua báo chí"
+      },
+      {
+        "id": "c",
+        "text": "Làm tốt dân vận, lập đoàn thể, tập hợp vào Mặt trận"
+      },
+      {
+        "id": "d",
+        "text": "Giao toàn bộ cho chính quyền địa phương"
+      }
+    ],
+    "correctOptionId": "c",
+    "explanation": "Làm tốt công tác vận động quần chúng, thành lập đoàn thể phù hợp từng giới và tập hợp các đoàn thể vào Mặt trận."
   }
 ]
 export const MAIN_QUESTIONS = DUCK_QUESTIONS.slice(0, 40)

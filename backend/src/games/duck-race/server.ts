@@ -37,7 +37,11 @@ app.use('/api/duck-race', (req, res, next) => {
   if (bucket.count > 900) return res.status(429).json({ error: 'Thao tác quá nhanh. Vui lòng thử lại sau.' })
   next()
 })
-async function save(room: RaceRoom) { if (redis) await redis.set(key(room.code), JSON.stringify(room), 'EX', 7200) }
+type Delivery = { dirty:boolean; persist:boolean; at:number; private:Map<string,string> }
+const delivery=new WeakMap<RaceRoom,Delivery>()
+function status(room:RaceRoom){let d=delivery.get(room);if(!d){d={dirty:true,persist:true,at:0,private:new Map()};delivery.set(room,d)}return d}
+function changed(room:RaceRoom){room.revision=(room.revision||0)+1;const d=status(room);d.dirty=d.persist=true}
+async function save(room: RaceRoom) { const d=status(room);if(!d.persist)return;if(redis)await redis.set(key(room.code), JSON.stringify(room), 'EX', 7200);d.persist=false }
 async function find(code: string) {
   code = code.toUpperCase()
   if (!/^D[0-9A-F]{6}$/.test(code)) throw new RaceError('Mã phòng đua cần dạng D và 6 ký tự.', 404)
@@ -54,15 +58,33 @@ function viewer(room: RaceRoom, token: string) {
 }
 async function serial<T>(code: string, fn: () => Promise<T> | T): Promise<T> {
   const task = (locks.get(code) || Promise.resolve()).catch(() => {}).then(() => {
-    const room = rooms.get(code); if (room) room.revision = (room.revision || 0) + 1
     return fn()
   }); locks.set(code, task)
   try { return await task } finally { if (locks.get(code) === task) locks.delete(code) }
 }
-function publish(room: RaceRoom) {
-  for (const socket of ns.sockets.values()) if (socket.data.code === room.code) socket.emit('race:snapshot', roomSnapshot(room, socket.data.playerId))
+function flush(room:RaceRoom,now=Date.now()){
+ if(!experience.isExperience(room)){
+  for(const socket of ns.sockets.values())if(socket.data.code===room.code)socket.emit('race:snapshot',roomSnapshot(room,socket.data.playerId))
+  return
+ }
+ const d=status(room)
+ if(now-d.at<(d.dirty?250:2000))return
+ room.revision=(room.revision||0)+1
+ const build=experience.experienceSnapshotContext(room,now)
+ ns.to(room.code).emit('race:shared',build.shared)
+ for(const id of [undefined,...room.players.map(p=>p.id)]){
+  const data=build.privatePart(id,true),encoded=JSON.stringify(data),key=id??'host'
+  if(d.private.get(key)!==encoded){d.private.set(key,encoded);ns.to(`${room.code}:${key}`).emit('race:private',{revision:room.revision,data})}
+ }
+ d.dirty=false;d.at=now
 }
-const tickRoom=(room:RaceRoom,now=Date.now())=>experience.isExperience(room)?experience.tickExperience(room,now):tickRace(room,now)
+function publish(room:RaceRoom){changed(room);flush(room)}
+// Clock-only elapsed/lastTick changes do not require a publish or Redis write.
+const tickRoom=(room:RaceRoom,now=Date.now())=>{
+ if(!experience.isExperience(room)){tickRace(room,now);changed(room);return}
+ const key=()=>`${room.phase}:${room.experienceState.settledStages}:`+room.players.map(p=>{const t=room.experienceState.turns[p.id];return `${t.phase}:${t.until}:${t.seq}`}).join('|')
+ const before=key();experience.tickExperience(room,now);if(key()!==before)changed(room)
+}
 const roomSnapshot=(room:RaceRoom,id?:string)=>experience.isExperience(room)?experience.snapshotExperience(room,id):snapshot(room,id)
 const route = (fn: (req: express.Request, res: express.Response) => Promise<unknown> | unknown): express.RequestHandler => (req, res, next) => { Promise.resolve().then(() => fn(req, res)).catch(next) }
 app.get('/api/duck-race/health', (_req, res) => res.json({ ok: true, game: 'duck-race', storage: redis ? 'redis' : 'memory' }))
@@ -76,7 +98,7 @@ app.post('/api/duck-race/rooms', route(async (req, res) => {
 app.post('/api/duck-race/rooms/:code/join', route(async (req, res) => {
   const body = z.object({ name: z.string(), color: z.string().max(16), model: z.enum(['duckee', 'ducky']), joinId:z.string().uuid().optional() }).parse(req.body)
   const code = String(req.params.code).toUpperCase()
-  await serial(code, async () => { const room = await find(code); const p = experience.isExperience(room)?experience.joinExperience(room,body.name,body.color,Date.now(),body.joinId):joinRace(room, body.name, body.color, body.model); await save(room); publish(room); res.json({ code, token: p.token, id: p.id }) })
+  await serial(code, async () => { const room = await find(code); const p = experience.isExperience(room)?experience.joinExperience(room,body.name,body.color,Date.now(),body.joinId):joinRace(room, body.name, body.color, body.model); publish(room); await save(room); res.json({ code, token: p.token, id: p.id }) })
 }))
 app.get('/api/duck-race/rooms/:code/entry',route(async(req,res)=>{
  const room=await find(String(req.params.code));res.json(experience.roomEntry(room))
@@ -86,7 +108,7 @@ app.get('/api/duck-race/rooms/:code', route(async (req, res) => {
   await serial(code,async()=>{const room=await find(code),p=viewer(room,req.header('x-duck-token')||'');tickRoom(room);res.json(roomSnapshot(room,p?.id))})
 }))
 app.post('/api/duck-race/rooms/:code/action', route(async (req, res) => {
-  const body = z.object({ type: z.enum(['start', 'end', 'pause','resume','question','chest','target','answer', 'buy', 'star', 'card', 'jump', 'attack', 'customize']), color:z.string().max(16).optional(),model:z.string().max(16).optional(),glasses:z.string().max(16).optional(),scarf:z.string().max(16).optional(),outfit:z.string().max(16).optional(),targetId:z.string().max(80).optional(),gearHead:z.string().max(16).optional(),gearBody:z.string().max(16).optional(), questionId: z.string().max(80).optional(), choice: z.string().max(16).optional(), kind: z.string().max(16).optional(), index: z.number().int().min(0).max(2).optional() }).parse(req.body)
+  const body = z.object({ type: z.enum(['start', 'end', 'pause','resume','question','choice','target','answer', 'buy', 'star', 'card', 'jump', 'attack', 'customize']), color:z.string().max(16).optional(),model:z.string().max(16).optional(),glasses:z.string().max(16).optional(),scarf:z.string().max(16).optional(),outfit:z.string().max(16).optional(),targetId:z.string().max(80).optional(),gearHead:z.string().max(16).optional(),gearBody:z.string().max(16).optional(), questionId: z.string().max(80).optional(), choice: z.string().max(16).optional(), kind: z.string().max(16).optional(), index: z.number().int().min(0).max(2).optional() }).parse(req.body)
   const code = String(req.params.code).toUpperCase()
   await serial(code, async () => {
     const room = await find(code), p = viewer(room, req.header('x-duck-token') || '')
@@ -103,13 +125,13 @@ app.post('/api/duck-race/rooms/:code/action', route(async (req, res) => {
           case 'question':experience.openQuestion(room,p);break
           case 'answer':experience.submitAnswer(room,p,body.questionId||'',body.choice||'');break
           case 'star':experience.armHope(room,p);break
-          case 'chest':experience.chooseChest(room,p,body.kind||'');break
+          case 'choice':experience.chooseChoice(room,p,body.choice||'');break
           case 'target':experience.chooseTarget(room,p,body.targetId||'');break
           case 'customize':experience.customizeExperience(room,p,body);break
           default:throw new RaceError('Phòng này dùng điểm để xếp vị trí, không còn điều khiển hoặc mua quãng đường.')
         }
       }
-      await save(room);publish(room);res.json(roomSnapshot(room,p?.id));return
+      publish(room);await save(room);res.json(roomSnapshot(room,p?.id));return
     }
     if (body.type === 'start' || body.type === 'end') {
       if (p) throw new RaceError('Chỉ chủ phòng được điều khiển ván đua.', 403)
@@ -124,7 +146,7 @@ app.post('/api/duck-race/rooms/:code/action', route(async (req, res) => {
       if (body.type === 'jump') jumpRace(room, p)
       if (body.type === 'attack') attackRace(room, p)
     }
-    await save(room); publish(room); res.json(roomSnapshot(room, p?.id))
+    publish(room); await save(room); res.json(roomSnapshot(room, p?.id))
   })
 }))
 ns.use(async (socket, next) => {
@@ -136,7 +158,13 @@ ns.use(async (socket, next) => {
 })
 ns.on('connection', socket => {
   const room = rooms.get(socket.data.code)!, p = room.players.find(p => p.id === socket.data.playerId)
-  if (p) p.connected = true; publish(room)
+  void socket.join(room.code);void socket.join(`${room.code}:${p?.id??'host'}`)
+  if(p)p.connected=true
+  publish(room)
+  if(experience.isExperience(room)){
+   const build=experience.experienceSnapshotContext(room)
+   socket.emit('race:shared',build.shared);socket.emit('race:private',{revision:room.revision||0,data:build.privatePart(p?.id,true)})
+  }
   let lastInput = 0, lastDirections = ''
   socket.on('race:input', (input: unknown) => {
     const now = Date.now(); if (!p||experience.isExperience(room)) return
@@ -169,7 +197,7 @@ async function start() {
     const now = Date.now(); count++
     for (const [code, room] of rooms) {
       if (now - room.createdAt > 7200_000) { rooms.delete(code); continue }
-      void serial(code, async () => { tickRoom(room, now); if (count % 2 === 0) publish(room); if (count % 20 === 0) await save(room) }).catch(e => console.error('[duck-race tick]', e))
+      void serial(code, async () => { tickRoom(room, now); if(experience.isExperience(room)||count%2===0)flush(room,now); if (count % 20 === 0) await save(room) }).catch(e => console.error('[duck-race tick]', e))
     }
   }, RULES.tickMs)
 }

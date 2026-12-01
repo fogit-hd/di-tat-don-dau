@@ -4,7 +4,7 @@ import type { RaceSnapshot, RacerView } from '../contracts'
 // Dev-only fixture using the live renderer and original dressed duck frames.
 if (import.meta.env.DEV) {
   const started = performance.now()
-  const button = document.querySelector<HTMLButtonElement>('#swap')!
+  const button = document.querySelector<HTMLButtonElement>('#weather')!
   const status = document.querySelector<HTMLDivElement>('#state')!
   const players: RacerView[] = [
     { id: 'a', name: 'Nhóm A', points: 1200, color: 'green', y: 2 },
@@ -16,25 +16,22 @@ if (import.meta.env.DEV) {
   const snapshot: RaceSnapshot = {
     code: 'SWAPTEST', mode: 'quiz-v4', phase: 'racing', duration: 480000,
     serverTime: 0, startedAt: 0, endsAt: 480000, players, hazards: [], logs: [], questionCount: 30,
-    experience: { elapsed: 0, paused: false, era: 0, capacity: 7 }, storage: 'memory',
+    experience: { elapsed: 0, paused: false, era: 0, capacity: 7, unity:{stage:1,bar:9,target:9,outcomes:[]} }, storage: 'memory',
   }
   createExperienceGame(document.querySelector<HTMLDivElement>('#race')!, 'race', () => ({
     snapshot, now: performance.now() - started, host: true, reduced: false,
   }), {
     ready: () => { button.disabled = false; status.textContent = 'Nhóm A 1.200 điểm · Nhóm B 800 điểm' },
     error: text => { status.textContent = text },
-    chest: () => {},
   })
   button.onclick = () => {
-    const [a, b] = players, at = performance.now() - started, swapId = crypto.randomUUID()
+    const [a, b] = players, at = performance.now() - started
     const before = [a.points, b.points]
-    const depths = [a.y, b.y]
     for (const [i, p] of players.entries()) {
-      const after = before[1 - i]
+      const after = before[i] + (i ? -100 : 70)
       p.points = after
-      p.y = depths[1 - i]
       p.scoreEvents = [{ seq: (p.scoreEvents?.at(-1)?.seq ?? 0) + 1, at, before: before[i], after,
-        delta: after - before[i], reason: 'Hoán đổi vị trí', fx: 'swap', peerId: players[1 - i].id, swapId, fromY: depths[i], toY: p.y }]
+        delta: after - before[i], reason: i ? 'Bão chia rẽ' : 'Gió xuôi', fx: i ? 'lightning' : 'wind' }]
     }
     snapshot.players = [...players].sort((x, y) => y.points - x.points)
     snapshot.players.forEach((p, i) => { p.rank = i + 1 })

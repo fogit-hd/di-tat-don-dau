@@ -18,9 +18,9 @@ describe('one Render service for both games', () => {
       return user
     })
     auth.revokeHostSession.mockImplementation(async () => { sessionActive = false })
-    backend = createBackend()
+    backend = createBackend({ factory: true })
     // Only DB bootstrap is excluded; actual Express handlers and both Socket.IO servers run.
-    vi.spyOn(backend.factory, 'start').mockResolvedValue()
+    vi.spyOn(backend.factory!, 'start').mockResolvedValue()
     await backend.start(0, '127.0.0.1')
     base = `http://127.0.0.1:${(backend.server.address() as AddressInfo).port}`
   })
@@ -77,7 +77,7 @@ describe('one Render service for both games', () => {
       duck.ws.send('40/duck-race,' + JSON.stringify({ code: room.code, token: player.token }))
       await factory.next(text => text.startsWith('40'))
       await duck.next(text => text.startsWith('40/duck-race,'))
-      expect(await duck.next(text => text.startsWith('42/duck-race,'))).toContain('race:snapshot')
+      expect(await duck.next(text => text.startsWith('42/duck-race,'))).toContain('race:shared')
       factory.ws.send('42' + JSON.stringify(['hello', { code: 'ZZZZZ', role: 'host', token: 'invalid' }]))
       expect(await factory.next(text => text.startsWith('42'))).toContain('problem')
       expect(factory.ws.readyState).toBe(WebSocket.OPEN)

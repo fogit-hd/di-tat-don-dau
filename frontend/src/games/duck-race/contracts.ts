@@ -36,7 +36,7 @@ export const OBSTACLE_RULES = {
   catcher: { title: 'Người bắt vịt', hint: 'Né tầm lưới · bị bắt sẽ chốt điểm và kết thúc lượt', height: 180 },
 } as const
 export type RacerView = {
-  cosmetics?: Cosmetics; scoreEvents?: ScoreEvent[];
+  cosmetics?: Cosmetics; scoreEvents?: ScoreEvent[]; contributions?: number;
   id: string; name: string; color: DuckColor; model: 'duckee' | 'ducky'; points: number;
   progress: number; target: number; x: number; y: number; lateral: number; facingX: number; facingY: number; rank: number; connected: boolean; correct: number; answered: number;
   gearHead?:GearId;gearBody?:GearId;mode?:'ground'|'water'|'mud';jumpCount?:number;jumpStartedAt?:number;jumpDuration?:number;jumpFrom?:number;airSpeed?:number;guardHeld?:boolean;guardUntil?:number;parryUntil?:number;attackStyle?:'idle'|'run'|'air';recoveryUntil?:number;knockUntil?:number;
@@ -49,12 +49,29 @@ export type WindGust = { id: string; direction: -1 | 1; startedAt: number; endsA
 export type HazardView = { id: string; position: number; offset: number; worldX?:number;worldY?:number;rowId?:string;lane?:0|1|2;freeLane?:0|1|2;category?: 'obstacle' | 'environment'; kind: keyof typeof OBSTACLE_RULES | 'rock' | 'whirlwind' | 'gate' | 'hurdle' | 'beam' | 'boulder' | 'rain' | 'tailwind' | 'headwind'; spanY?:number; thicknessX?:number; heightZ?:number; alertedAt?:number; caughtAt?:number; caughtRacerId?:string; width?:number; moving?:boolean; phase?:number; expiresAt: number }
 export type QuestionView = { id: string; prompt: string; options: { id: string; text: string }[]; deadline: number; number: number }
 export type AnswerView = { selected: string | null; correct: string; explanation: string; reward: number; stake: number; nextAt: number }
-export type RaceSnapshot = {
+export type RaceSnapshot<T = RacerView> = {
   mode?: 'quiz-v4'; experience?: ExperienceView;
   code: string; phase: RacePhase; serverTime: number; revision?: number; startedAt: number; endsAt: number; duration: number;
-  players: RacerView[]; hazards: HazardView[]; me?: RacerView; question?: QuestionView; answer?: AnswerView;
+  players: T[]; hazards: HazardView[]; me?: T; question?: QuestionView; answer?: AnswerView;
   wind?: WindGust;
   starArmed?: boolean; starUsed?: boolean; stake?: number; logs: RaceLog[]; cards?: CardKind[];
   questionCount: number; winnerId?: string; finishReason?: 'finish' | 'time' | 'host'; storage: 'memory' | 'redis'
 }
-import type { Cosmetics, ExperienceView, ScoreEvent } from './experience-contracts'
+import type { Cosmetics, ExperienceView, ScoreEvent, EventFX } from './experience-contracts'
+
+/** Quiz DTO excludes the legacy movement simulation. */
+export type QuizRacerView = Pick<RacerView, 'id'|'name'|'color'|'points'|'rank'|'y'|'shield'|'connected'|'correct'|'answered'|'cosmetics'|'contributions'> & { scoreEvents?: Pick<ScoreEvent, 'seq'|'at'|'delta'|'fx'>[] }
+export type ExperienceSnapshot = RaceSnapshot<QuizRacerView>
+export type ExperiencePrivate = Pick<ExperienceSnapshot, 'question'|'answer'|'starArmed'|'starUsed'|'logs'> & {
+ playerId?: string; experience: Pick<ExperienceView, 'quiz'|'choices'|'choice'|'candidates'|'notices'|'myContributions'|'streak'|'owes'>
+}
+// Positional tuples remove repeated keys from the 50-player broadcast.
+export type QuizPlayerWire = [string, string, DuckColor, number, number, number, boolean, number, number, [number, number, number], number, [number, number, number, EventFX?][]]
+export type ExperienceShared = Omit<ExperienceSnapshot, 'players'|'me'|'question'|'answer'|'starArmed'|'starUsed'|'logs'> & { players: QuizPlayerWire[] }
+export type ExperiencePrivatePacket = { revision: number; data: ExperiencePrivate }
+export function mergeExperience(shared: ExperienceShared, own: ExperiencePrivate): ExperienceSnapshot {
+ const players = shared.players.map(([id,name,color,points,y,shield,connected,correct,answered,cosmetics,contributions,events],i)=>({id,name,color,points,y,shield,connected,correct,answered,cosmetics:{glasses:HEAD_COSMETICS[cosmetics[0]],scarf:BODY_COSMETICS[cosmetics[1]],...(cosmetics[2]?{outfit:OUTFIT_COSMETICS[cosmetics[2]]}:{})},contributions,rank:i+1,scoreEvents:events.map(([seq,at,delta,fx])=>({seq,at,delta,fx}))}))
+ return {...shared,...own,players,me:players.find(p=>p.id===own.playerId),experience:{...shared.experience!,...own.experience}}
+}
+
+import { HEAD_COSMETICS, BODY_COSMETICS, OUTFIT_COSMETICS } from './experience-contracts'

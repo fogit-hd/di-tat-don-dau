@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { ChestNotice } from '../experience-contracts'
-import type { RaceSnapshot } from '../contracts'
+import type { ExperienceNotice } from '../experience-contracts'
+import type { ExperienceSnapshot as RaceSnapshot } from '../contracts'
 import { elapsedTime } from './motion'
 import './event-notices.css'
 
-type VisibleNotice = ChestNotice & { appearedAt: number }
+type VisibleNotice = ExperienceNotice & { appearedAt: number }
 const NOTICE_MS = 3000
 
 function NoticeLine({notice,index,reduced}:{notice:VisibleNotice;index:number;reduced:boolean}) {
@@ -27,7 +27,7 @@ function NoticeLine({notice,index,reduced}:{notice:VisibleNotice;index:number;re
   },Math.max(0,notice.appearedAt+NOTICE_MS-200-performance.now()))
   return()=>clearTimeout(timer)
  },[notice.appearedAt,reduced])
- const kind=notice.eventId==='knowledge-challenge'?'challenge':notice.fx|| (notice.delta<0?'loss':notice.delta>0?'gain':'shield')
+ const kind=notice.eventId==='knowledge-challenge'?'challenge':notice.fx|| (notice.delta<0?'loss':notice.delta>0||notice.title==='Chuỗi đúng'||notice.title==='Đáp nghĩa'||notice.title==='Tương trợ'?'gain':'shield')
  return <div ref={element} className="q6-notice-line" role="status">
   <img src={`/assets/duck-race/experience-v6/icons/${kind}.svg`} alt=""/>
   <div><p>{notice.text}</p><small>{notice.title} · {notice.actorName}</small></div>

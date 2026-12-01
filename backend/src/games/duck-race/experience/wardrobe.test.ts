@@ -7,7 +7,8 @@ describe('approved wardrobe slots and exclusive outfits',()=>{
   const room=createExperience(),p=joinExperience(room,'Thử đồ','green')
   for(const glasses of HEAD_COSMETICS)for(const scarf of BODY_COSMETICS){
    customizeExperience(room,p,{color:'purple',glasses,scarf})
-   expect(snapshotExperience(room,p.id).me).toMatchObject({color:'purple',model:'duckee',points:0,cosmetics:{glasses,scarf}})
+   expect(snapshotExperience(room,p.id).me).toMatchObject({color:'purple',points:0,cosmetics:{glasses,scarf}})
+   expect(p.model).toBe('duckee')
   }
  })
  it('removes all separate items when a set is selected and removes the set for glasses',()=>{

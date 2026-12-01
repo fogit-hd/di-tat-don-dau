@@ -118,3 +118,26 @@ it replaces a hat for the coronation rather than stacking on the hat.
 ## 2026-11-09 — winner party V1
 
 User approved “Duyệt để áp dụng” for hat stowing and three native-frame winner dances. Integrate after coronation, retain glasses and outfits, keep bronze/silver choreography and remove visible motion-description captions as requested.
+
+## 2026-11-30 — "Đoàn kết về đích" rules v2
+
+User approved with "Duyệt canvas" after reviewing the interactive rules canvas
+`design-preview/duck-race-hcm-rules-v1/` (v2) and `docs/duck-race/HCM-GAMEPLAY-RULES.md` (v2).
+Approved: after each correct answer choose Tự lực / Tương trợ / Yêu cầu hỗ trợ (targets limited to the
+3 players ranked just below / above); the Khối đoàn kết bar per stage with target ceil(4.5 × players)
+and four sources (Tương trợ +3, every 3rd consecutive correct answer +2, correct Thử thách +3,
+Đáp nghĩa +2), each counted as one personal contribution; stage-end Gió xuôi tiers 0/40/70/80
+(stage 5: 0/60/100/110) and Bão chia rẽ = 40% × points × missing fraction × 1 / 0.5 / 0 by
+contributions 0 / 1 / 2+, no randomness, Bảo hộ blocks one storm; Kéo đoàn title; class result line.
+This replaces the three chests, their 125 events, the score/position swap (2026-11-08) and the 30 s
+shared grant. Wind and lightning FX are reused. All scoring stays server-authoritative.
+Raising room capacity from 7 to 50 is a separate milestone; the canvas's 40-duck view is a
+reference for it, not an approval to change capacity in this change.
+
+## 2026-12-01 — 50-player capacity and performance
+
+User asked to "tối giản, tối ưu hóa phần để mượt hơn với 50 người chơi" and then "Bắt đầu tối ưu".
+This authorizes raising the quiz-v4 room capacity from 7 to 50 (one student = one duck) and the
+performance work it needs: smaller/less frequent realtime snapshots, and a race view with 50 ducks at
+integer scale ×1 where only the top 5 and the viewer's own duck are labelled, as shown in the approved
+rules canvas `design-preview/duck-race-hcm-rules-v1/` (40-duck view). Rules, scores and timings are unchanged.
