@@ -1,0 +1,117 @@
+// Production TS/TSX seams, no browser or extra dependencies required.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict')
+const ts=require('typescript'),React=require('react'),{renderToStaticMarkup}=require('react-dom/server')
+const root=path.resolve(__dirname,'..'),base=path.join(root,'frontend/src/games/duck-race/experience')
+const cache=new Map()
+function load(file){
+ file=path.resolve(file)
+ if(cache.has(file))return cache.get(file)
+ const exports={};cache.set(file,exports)
+ let source=fs.readFileSync(file,'utf8')
+ if(file.endsWith('DuckExperience.tsx'))source+='\nexport { UnityHUD, Standing };'
+ if(file.endsWith('createExperienceGame.ts'))source+='\nexport { ExperienceScene };'
+ const localRequire=name=>{
+  if(name==='phaser')return {Scene:class {}}
+  if(!name.startsWith('.'))return require(name)
+  if(name.endsWith('.css'))return {}
+  const target=path.resolve(path.dirname(file),name)
+  if(file.endsWith('DuckExperience.tsx')&&!['./WardrobePortrait','./motion','../experience-contracts'].includes(name))return new Proxy({}, {get:(_,key)=>key==='GroupName'?({name})=>React.createElement('span',null,name):()=>null})
+  const next=['.ts','.tsx'].map(ext=>target+ext).find(p=>fs.existsSync(p))
+  return load(next)
+ }
+ vm.runInNewContext(ts.transpile(source,{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,target:ts.ScriptTarget.ES2022}),{exports,require:localRequire,console,Set,Map,Math},{filename:file})
+ return exports
+}
+const {RenderClock}=load(path.join(base,'render-clock.ts')),{ScoreMotion}=load(path.join(base,'motion.ts'))
+const players=Array.from({length:50},(_,i)=>({id:String(i),rank:i+1,name:'Player '+i,color:'green',points:0,y:i%6,shield:1,scoreEvents:[],cosmetics:{}}))
+const snapshot=(overrides={})=>({mode:'quiz-v4',phase:'racing',serverTime:1000,duration:300000,players,experience:{elapsed:1000,paused:false,unity:{bar:175,target:225,outcomes:[]}},...overrides})
+{
+ const clock=new RenderClock(),motion=new ScoreMotion(),s=snapshot(),xs=[]
+ for(let i=0;i<12;i++){const elapsed=clock.update(s,1000+Math.floor(i*16/80)*80,16);motion.update(players,elapsed,'0',1280,1);xs.push(motion.actors.get('0').worldX)}
+ assert.ok(xs.slice(1).every((v,i)=>v>xs[i]),'every rendered frame advances, even between 80ms React ticks')
+ let previous=clock.update(s,1160,16),packet=snapshot({serverTime:1200,experience:{...s.experience,elapsed:1150}})
+ for(let i=0;i<30;i++){const value=clock.update(packet,1200,16);assert.ok(value>previous&&value-previous<25,'packet correction must not snap/backtrack');previous=value}
+ packet=snapshot({experience:{...s.experience,elapsed:200}})
+ assert.ok(clock.update(packet,1000,16)>=previous,'late reconnect packet must not rewind presentation time')
+ const paused=snapshot({experience:{...s.experience,elapsed:1400,paused:true}})
+ assert.equal(clock.update(paused,1600,16),1400);assert.equal(clock.update(paused,1680,16),1400)
+ console.log('PASS 50-player frame clock, packet correction and pause')
+}
+{
+ const m=new ScoreMotion(),p={...players[0]};m.update([p],0,p.id,1280,1);p.points=100;m.update([p],16,p.id,1280,1)
+ assert.equal(m.actors.get(p.id).offset,0,'packet does not jump x')
+ m.update([p],180,p.id,1280,1);const before=m.actors.get(p.id).offset;p.points=200;m.update([p],180,p.id,1280,1)
+ assert.equal(m.actors.get(p.id).offset,before,'in-flight target retargeting stays continuous')
+ m.update([p],530,p.id,1280,1)
+ const {EXPERIENCE_RULES}=load(path.resolve(base,'../experience-contracts.ts'))
+ assert.equal(m.actors.get(p.id).offset,200*EXPERIENCE_RULES.pixelsPerPoint)
+ const rival={...p,id:'rival',points:1000};m.update([p,rival],546,p.id,1280,1)
+ const camera=m.camera;m.update([rival,p],562,rival.id,1280,1)
+ const desired=Math.max(0,m.actors.get(rival.id).worldX-1280*.38)
+ assert.ok(m.camera>camera&&m.camera<desired,'leader switch keeps the existing camera smoothing')
+ console.log('PASS continuous 350ms score targets, interrupted gains and smoothed camera')
+}
+let allocations=0,colorCalls=0
+// Explicit fluent stand-in: records the real scene's allocations and text raster calls.
+function graphic(style={}){
+ allocations++
+ const data={x:0,y:0,scaleX:1,scaleY:1,displayOriginX:32,displayOriginY:32,style:{...style}}
+ const proxy=new Proxy(data,{get:(o,k)=>k in o?o[k]:(...args)=>{
+  if(k==='setOrigin'){o.displayOriginX=args[0]*64;o.displayOriginY=(args[1]??args[0])*64}
+  if(k==='setPosition')[o.x,o.y]=args
+  if(k==='setScale'){o.scaleX=args[0];o.scaleY=args[1]??args[0]}
+  if(k==='setColor'){colorCalls++;o.style.color=args[0]}
+  return proxy
+ }})
+ return proxy
+}
+{
+ const {ExperienceScene}=load(path.join(base,'createExperienceGame.ts'))
+ for(const [count,host,own] of [[50,true,false],[50,false,true],[7,true,false]]){
+  const s=snapshot({players:players.slice(0,count),me:own?players[0]:undefined}),shields=[]
+  let now=1000
+  const scene=new ExperienceScene('race',()=>({snapshot:s,now,host,reduced:false}),{})
+  scene.scale={width:1280,height:600};scene.game={canvas:{dataset:{}}};scene.add={image:()=>graphic(),text:(_x,_y,_t,style)=>graphic(style)}
+  scene.scenery=()=>[.4,.65];scene.registration=JSON.parse(fs.readFileSync(path.join(root,'frontend/public/assets/duck-race/experience-v4/registration.json')))
+  scene.raceEffects={begin(){},end(){},follow(){},hide(){},shield(...args){shields.push(args)}}
+  scene.update(0,16);const allocated=allocations,colors=colorCalls
+  for(let i=1;i<=20;i++){now=1000+Math.floor(i*16/80)*80;scene.update(i*16,16)}
+  assert.equal(allocations,allocated,'no new Text/Image after actors are pooled')
+  assert.equal(colorCalls,colors,'unchanged/hidden gain text is not rasterized per frame')
+  const actor=scene.actors.get('0'),runner=scene.motion.actors.get('0'),socket=scene.registration[`${runner.pose}/${runner.frame}`].neck,ring=shields.at(-count)
+  assert.equal(ring[0],actor.body.x+(socket[0]-actor.body.displayOriginX)*actor.body.scaleX)
+  assert.equal(ring[1],actor.body.y+(socket[1]-actor.body.displayOriginY)*actor.body.scaleY)
+  assert.ok(Number.isInteger(actor.body.scaleX));assert.equal(actor.body.scaleX,own?2:count>7?1:3)
+ }
+ const {RaceEffects}=load(path.join(base,'RaceEffects.ts'));let call
+ const effect=Object.create(RaceEffects.prototype);effect.frames=(...args)=>call=args;effect.shield(100,200,.35,1000,false)
+ assert.equal(call[2],100);assert.equal(call[3],200);assert.equal(call[7],.5);assert.equal(call[8],.5)
+ console.log('PASS real race update: registered shield at x1/x2/x3, bounded actors, no redundant text raster')
+}
+{
+ const {UnityHUD,Standing}=load(path.join(base,'DuckExperience.tsx'))
+ for(const host of [true,false])for(const [bar,text,value] of [[175,'78%',175/225],[225,'100% · Đã đủ',1],[280,'100% · Đã đủ',1]]){
+  const s=snapshot();s.experience.unity.bar=bar
+  const html=renderToStaticMarkup(React.createElement(UnityHUD,{snapshot:s,host}))
+  assert.ok(html.includes(text),html);assert.ok(html.includes(`value="${value}"`));assert.ok(html.includes(`${bar} trên 225 điểm góp`))
+ }
+ const a={p:players[0],me:false,lobby:false},b={...a,p:{...players[0],cosmetics:{},shield:2}}
+ assert.equal(Standing.compare(a,b),true);assert.equal(Standing.compare(a,{...b,p:{...b.p,points:1}}),false)
+ const {WardrobePortrait}=load(path.join(base,'WardrobePortrait.tsx'))
+ assert.equal(WardrobePortrait.compare({player:a.p},{player:b.p}),true)
+ console.log('PASS host/player unity percentage, full/overflow aria counts and row/portrait memoization')
+}
+{
+ const {awardLayout,awardPad}=load(path.join(base,'results/motion.ts'))
+ for(const [w,h] of [[1280,720],[1587,841],[1600,900],[1920,1080]]){
+  const stageHeight=h-80-80-58,l=awardLayout(w,stageHeight),pads=[1,2,3].map(rank=>awardPad(rank,l))
+  assert.ok(Number.isInteger(l.scale),'native awards bodies keep integer scale')
+  for(const p of pads){assert.ok(p.labelY>=l.iy+l.ih+15,'labels below trophy artwork');assert.ok(p.labelY+84<=stageHeight,'label reserve above bottom strip')}
+  const sorted=[...pads].sort((a,b)=>a.x-b.x)
+  for(let i=1;i<3;i++)assert.ok(sorted[i-1].x+sorted[i-1].labelWidth/2<sorted[i].x-sorted[i].labelWidth/2)
+ }
+ const {HostResults}=load(path.join(base,'results/HostResults.tsx'))
+ const s=snapshot({phase:'finished'}),{MemoryRouter}=require('react-router-dom'),html=renderToStaticMarkup(React.createElement(MemoryRouter,null,React.createElement(HostResults,{snapshot:s,reduced:true})))
+ assert.ok(!html.includes('Player 3'));assert.ok(html.includes('Player 2'));assert.ok(!html.includes('q4-awards-remaining'))
+ console.log('PASS 4 podium viewport geometry checks and host top-3-only markup')
+}

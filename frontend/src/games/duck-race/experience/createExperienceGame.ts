@@ -3,6 +3,8 @@ import type { SceneInput } from './PhaserView'
 import type { QuizRacerView as RacerView } from '../contracts'
 import { ScoreMotion } from './motion'
 import { RenderClock } from './render-clock'
+import { StageSweep } from './StageSweep'
+import { fieldCamera, roadGroundY } from './stage-layout'
 import { RaceEffects } from './RaceEffects'
 import { EXPERIENCE_RULES, cosmeticItems } from '../experience-contracts'
 import { APPAREL_ROOT, newApparel } from './wardrobe-art'
@@ -12,8 +14,8 @@ const ROOT='/assets/duck-race/',ART=ROOT+'experience-v4/'
 type Hooks={ready:()=>void;error:(message:string)=>void}
 type Mode='race'|'portrait'|'landing'|'field'
 type Panorama=EraPainting
-/** Painted era scenes on disk; the live procedural stages of step 3 replace them. */
-const PAINTINGS=4
+/** One approved HCM painting per server-timed stage. */
+const PAINTINGS=5
 type Actor={body:Phaser.GameObjects.Image;shadow:Phaser.GameObjects.Image;head:Phaser.GameObjects.Image;scarf:Phaser.GameObjects.Image;marker:Phaser.GameObjects.Image;name:Phaser.GameObjects.Text;gain:Phaser.GameObjects.Text;beat:number;fxSeq?:number;wardrobe?:string;items?:string[]}
 type Puff={image:Phaser.GameObjects.Image;at:number;life:number;x:number;y:number;size:number;screen:boolean}
 
@@ -21,7 +23,8 @@ class ExperienceScene extends Phaser.Scene{
  private read:()=>SceneInput;private hooks:Hooks;private mode:Mode;private failed=false
  private actorPool:Actor[]=[]
  private motion=new ScoreMotion();private actors=new Map<string,Actor>();private background:Phaser.GameObjects.Image[]=[];private dust:Puff[]=[]
- private eras:Panorama[]=[];private era=0;private transition?:{from:number;to:number;at:number};private tileKeys=new Set<string>()
+ private panoramaLayers:Phaser.GameObjects.Container[]=[];private sweep?:StageSweep
+ private eras:Panorama[]=[];private era=-1;private transition?:{from:number;to:number;at:number};private tileKeys=new Set<string>()
  private ambientTime=0
  private renderClock=new RenderClock()
  private registration:Record<string,{neck:[number,number]}>= {}
@@ -41,8 +44,9 @@ class ExperienceScene extends Phaser.Scene{
    if(this.mode==='race'){
     this.load.json('duckee-registration',ART+'registration.json')
     RaceEffects.preload(this)
-    this.load.json('eras',ROOT+'experience-v6/eras/manifest.json')
-    for(let era=0;era<PAINTINGS;era++)this.load.image(`scene-${era}`,`${ROOT}experience-v6/eras/era-${era+1}.webp`)
+    StageSweep.preload(this)
+    this.load.json('eras',ROOT+'host-v1/eras/manifest.json')
+    for(let era=0;era<PAINTINGS;era++)this.load.image(`scene-${era}`,`${ROOT}host-v1/eras/stage-${era+1}.webp`)
    }
  }
  create(){
@@ -57,10 +61,15 @@ class ExperienceScene extends Phaser.Scene{
   for(let i=0;i<48;i++)this.dust.push({image:this.add.image(0,0,'painted-dust-0').setVisible(false).setDepth(9000),at:0,life:0,x:0,y:0,size:0,screen:false})
   if(this.mode==='race')this.raceEffects=new RaceEffects(this)
   if(this.mode==='race')this.registration=this.cache.json.get('duckee-registration')
-  if(this.mode==='race'){this.eras=this.cache.json.get('eras').eras;for(let i=0;i<16;i++)this.background.push(this.add.image(0,0,'scene-0').setOrigin(0).setScrollFactor(0).setDepth(-100))}
+  if(this.mode==='race'){
+   this.eras=this.cache.json.get('eras').eras
+   this.panoramaLayers=[this.add.container(0,0).setDepth(-100),this.add.container(0,0).setDepth(-99)]
+   this.sweep=new StageSweep(this,this.panoramaLayers[1])
+   this.game.canvas.dataset.eraTransition='idle'
+  }
   if(this.mode==='landing')this.background.push(this.add.image(0,0,'landing').setOrigin(0).setDepth(-100))
   this.game.canvas.setAttribute('aria-hidden','true');this.game.canvas.dataset.engine='phaser-4.2.1';this.hooks.ready()
-  this.events.once('shutdown',()=>{this.raceEffects?.destroy();this.actors.clear();this.actorPool=[];this.tileKeys.clear();this.dust=[]})
+  this.events.once('shutdown',()=>{this.sweep?.destroy();this.raceEffects?.destroy();this.actors.clear();this.actorPool=[];this.tileKeys.clear();this.dust=[]})
  }
  private tile(era:number){
   const key=`panorama-${era}`
@@ -73,14 +82,18 @@ class ExperienceScene extends Phaser.Scene{
   return key
  }
  private scenery(era:number,camera:number,zoom:number,now:number,reduced:boolean):[number,number]{
+  // Joining/reconnecting to a later stage starts directly on its current painting.
+  if(this.era<0)this.era=era
+  if(reduced){this.era=era;this.transition=undefined;this.sweep?.stop()}
   if(era!==this.era&&!this.transition){
-   if(reduced)this.era=era
-   else this.transition={from:this.era,to:era,at:now}
+   this.transition={from:this.era,to:era,at:now};this.sweep?.start(now)
   }
+  if(this.transition&&!this.sweep?.update(now)){this.era=this.transition.to;this.transition=undefined}
   const transition=this.transition
-  const progress=transition?Math.max(0,Math.min(1,(now-transition.at)/1250)):0
-  const mix=progress*progress*(3-2*progress)
-  const views=transition?[{era:transition.from,alpha:1},{era:transition.to,alpha:mix}]:[{era:this.era,alpha:1}]
+  const progress=transition?Math.max(0,Math.min(1,(now-transition.at)/2600)):0
+  const mix=.5-.5*Math.cos(progress*Math.PI)
+  const views=transition?[{era:transition.from,layer:0},{era:transition.to,layer:1}]:[{era:this.era,layer:0}]
+  this.game.canvas.dataset.eraTransition=transition?'sweep':'idle'
   let slot=0
   for(const view of views){
    const key=this.tile(view.era)
@@ -88,13 +101,13 @@ class ExperienceScene extends Phaser.Scene{
    for(const part of panoramaTiles(camera,this.scale.width,this.scale.height,zoom,source.width,source.height)){
     let sprite=this.background[slot++]
     if(!sprite){sprite=this.add.image(0,0,key).setOrigin(0).setScrollFactor(0).setDepth(-100);this.background.push(sprite)}
-    sprite.setTexture(key).setPosition(part.x,0).setDisplaySize(part.width,part.height).setAlpha(view.alpha).setVisible(true)
+    if(sprite.parentContainer!==this.panoramaLayers[view.layer])this.panoramaLayers[view.layer].add(sprite)
+    sprite.setTexture(key).setPosition(part.x,0).setDisplaySize(part.width,part.height).setAlpha(1).setVisible(true)
    }
   }
   for(;slot<this.background.length;slot++)this.background[slot].setVisible(false)
   const from=this.eras[transition?.from??this.era].road,to=this.eras[transition?.to??this.era].road
   const road:[number,number]=[from[0]+(to[0]-from[0])*mix,from[1]+(to[1]-from[1])*mix]
-  if(transition&&progress>=1){this.era=transition.to;this.transition=undefined}
   this.game.canvas.dataset.era=String(era+1)
   return road
  }
@@ -145,6 +158,7 @@ class ExperienceScene extends Phaser.Scene{
   const s=input.snapshot;if(!s?.experience)return
   const elapsed=this.renderClock.update(s,input.now,delta),active=s.phase==='racing'&&!s.experience.paused,zoom=w<600?.66:w<900?.85:1
   this.motion.update(s.players,elapsed,input.host?s.players[0]?.id:s.me?.id,w,zoom,reduced)
+  if(input.host){const framed=fieldCamera([...this.motion.actors.values()].map(a=>a.worldX),w,zoom);if(framed!==undefined)this.motion.camera=framed}
   const road=this.scenery(Math.min(PAINTINGS-1,EXPERIENCE_RULES.eraCount-1,Math.floor(elapsed/EXPERIENCE_RULES.eraMs)),this.motion.camera,zoom,clock,reduced)
   const keep=this.keep,crowded=s.players.length>7
   keep.clear()
@@ -156,7 +170,8 @@ class ExperienceScene extends Phaser.Scene{
    if(x < -160 || x > w+160){for(const object of [a.body,a.shadow,a.head,a.scarf,a.marker,a.name,a.gain])object.setVisible(false);this.actors.delete(id);this.actorPool.push(a);this.raceEffects?.hide(id)}
   }
   this.raceEffects?.begin(elapsed,w,h,reduced,road,this.motion.camera*zoom)
-  for(const p of s.players){const runner=this.motion.actors.get(p.id)!;const x=(runner.worldX-this.motion.camera)*zoom,y=h*(road[0]+(road[1]-road[0])*(.12+runner.groundY/6*.76)),size=crowded?(p.id===s.me?.id&&!input.host?2:input.host&&p.rank<=5&&w>=1000&&road[1]-road[0]>.3?2:1):(w<600?2:3)
+  for(const p of s.players){const runner=this.motion.actors.get(p.id)!;const x=(runner.worldX-this.motion.camera)*zoom,size=crowded?(p.id===s.me?.id&&!input.host?2:input.host&&p.rank<=5&&w>=1000&&road[1]-road[0]>.3?2:1):(w<600?2:3)
+   const y=roadGroundY(h,road,runner.groundY,size)
    if(x < -160 || x > w+160)continue
    const me=p.id===s.me?.id&&!input.host,label=p.rank<=5,showFX=label||me||involved.has(p.id)
    const pose=active?runner.pose:'idle',frame=active?runner.frame:0,z=active?runner.z:0
