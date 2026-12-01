@@ -141,3 +141,19 @@ This authorizes raising the quiz-v4 room capacity from 7 to 50 (one student = on
 performance work it needs: smaller/less frequent realtime snapshots, and a race view with 50 ducks at
 integer scale ×1 where only the top 5 and the viewer's own duck are labelled, as shown in the approved
 rules canvas `design-preview/duck-race-hcm-rules-v1/` (40-duck view). Rules, scores and timings are unchanged.
+
+## 2026-12-01 — host screen canvas v3 ("áp dụng vào bản ở local")
+
+After reviewing `design-preview/duck-race-host-v1/` the user asked to apply it to the local game
+and selected all four parts: the wind-sweep stage transition, the five new HCM stage paintings,
+Bác's archival portrait + handwritten story board per stage, and the whole host layout (compact
+HUD, 50-player leaderboard, top-5 labels, minimap, results). Approved details:
+- Stage change: a wavy, randomly phased wind front sweeps left→right; the new painting is revealed
+  exactly behind it; mist puffs hide the seam; wind cels (`experience-v6/fx/wind`) and leaves
+  (`wind-v1`) run ahead; the wind leaves the right edge before dissolving. No road wind, storm or
+  lightning in the transition — those stay in-race events only. Reduced motion: instant swap.
+- Ducks never stand on the grass verge: the road band starts below painting row 567.
+- Per stage: portrait appears after the transition, then the story board (Playwrite VN title,
+  Pangolin body/closing; title and closing on one line). Stage-4 photo licence is doubtful
+  (CC BY-SA "own work"); the user chose to keep it.
+Assets: `frontend/public/assets/duck-race/host-v1/`. Scores stay server-authoritative.

@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { lazy, Suspense, useEffect } from 'react'
 import { GameHub } from './shared/GameHub.tsx'
 const DuckRace = lazy(() => import('./games/duck-race/experience/DuckExperience.tsx').then(m => ({ default: m.DuckExperience })))
+const HostPreview = lazy(() => import('./games/duck-race/experience/HostPreview.tsx').then(m => ({ default: m.HostPreview })))
 const PhaserPreview = lazy(() => import('./games/duck-race/phaser/PhaserPreview.tsx').then(m => ({ default: m.PhaserPreview })))
 
 function RoutePresentation() {
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/duck-race" element={<Suspense fallback={<p>Đang tải đường đua…</p>}><DuckRace /></Suspense>} />
         <Route path="/duck-race/join/:code" element={<DuckRace />} />
         <Route path="/duck-race/preview/phaser" element={<PhaserPreview />} />
+        {import.meta.env.DEV && <Route path="/duck-race/preview/host" element={<HostPreview />} />}
         <Route path="/duck-race/host/:code" element={<Suspense fallback={<p>Đang tải đường đua…</p>}><DuckRace /></Suspense>} />
         <Route path="/duck-race/play/:code" element={<Suspense fallback={<p>Đang tải đường đua…</p>}><DuckRace /></Suspense>} />
         <Route path="/" element={<GameHub />} />
