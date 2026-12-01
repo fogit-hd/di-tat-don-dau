@@ -56,12 +56,12 @@ export function phaseAt(time: number, s: Schedule): AwardPhase {
     return time < s.crowned ? 'wear' : 'final';
 }
 export function awardLayout(w: number, h: number) {
-    const mobile = w < 769, iw = Math.max(1, Math.min(w * (mobile ? .98 : .88), Math.max(80, h - 205) * 1.5)), ih = iw / 1.5;
-    return { iw, ih, ix: (w - iw) / 2, iy: mobile ? Math.max(105, (h - ih) * .48) : h - 80 - ih, scale: clamp(iw / 190, mobile ? 2.7 : 3.3, 5.8) };
+    const mobile = w < 769, iw = Math.max(1, Math.min(w * (mobile ? .98 : .88), Math.max(80, h - 240) * 1.5)), ih = iw / 1.5;
+    return { iw, ih, ix: (w - iw) / 2, iy: mobile ? Math.max(105, (h - ih) * .48) : h - 110 - ih, scale: Math.floor(clamp(iw / 190, mobile ? 2.7 : 3.3, 5.8)) };
 }
 export function awardPad(rank: number, l: ReturnType<typeof awardLayout>) {
     const anchor = rank === 1 ? .5 : rank === 2 ? .179 : .817, pad = rank === 1 ? .303 : rank === 2 ? .43 : .49;
-    return { x: l.ix + l.iw * anchor, y: l.iy + l.ih * pad, labelY: l.iy + l.ih * .98 + 8, labelWidth: Math.max(95, l.iw * .28) };
+    return { x: l.ix + l.iw * anchor, y: l.iy + l.ih * pad, labelY: l.iy + l.ih + 16, labelWidth: Math.max(95, l.iw * .28) };
 }
 export function actorPose(rank: number, time: number, s: Schedule) {
     const start = s.starts[rank], age = time - (start ?? Infinity);

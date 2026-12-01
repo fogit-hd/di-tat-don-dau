@@ -2,18 +2,13 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 import { Link } from 'react-router-dom'
 import type Phaser from 'phaser'
 import type { RaceLog, ExperienceSnapshot as RaceSnapshot } from '../../contracts'
-import { awardPad, resultPlayers, type ResultPlayer } from './motion'
+import { awardPad, resultPlayers } from './motion'
 import type { AwardsFrame, AwardsInput } from './createAwardsGame'
 import './results.css'
-import { WardrobePortrait } from '../WardrobePortrait'
 import { GroupName } from '../GroupName'
 import { UnityResults } from '../UnityResults'
 
 const points = (value: number) => value.toLocaleString('vi-VN') + ' điểm'
-
-function Portrait({ player }: { player: ResultPlayer }) {
-  return <WardrobePortrait player={player} />
-}
 
 function ResultsHistory({ logs, onClose }: { logs: RaceLog[]; onClose: () => void }) {
   const [page, setPage] = useState(0)
@@ -66,7 +61,7 @@ function ResultsHistory({ logs, onClose }: { logs: RaceLog[]; onClose: () => voi
 
 export function HostResults({ snapshot, reduced }: { snapshot: RaceSnapshot; reduced: boolean }) {
   // Capture terminal standings once so socket heartbeats cannot restart the ceremony.
-  const [players] = useState(() => resultPlayers(snapshot.players))
+  const [players] = useState(() => resultPlayers(snapshot.players).filter(player => player.rank <= 3))
   const [history, setHistory] = useState(false)
   const [paused, setPaused] = useState(false)
   const [replay, setReplay] = useState(0)
@@ -113,26 +108,17 @@ export function HostResults({ snapshot, reduced }: { snapshot: RaceSnapshot; red
   }, [attempt])
 
   const phase = frame?.phase ?? 'intro'
-  const focusRank = phase === 'third' ? 3 : phase === 'second' ? 2 : 1
-  const focus = players.find(player => player.rank === focusRank)
   const closeHistory = useCallback(() => {
     setHistory(false)
     historyTrigger.current?.focus()
   }, [])
-
-  const showFocus = players.length > 0 && phase !== 'intro' && focus
-
   return (
     <section className="q4-host-results" aria-label="Tổng kết cuộc đua"
       data-results-phase={phase} data-results-ready={ready}>
       <div className="q4-awards-stage" data-award-phase={phase}>
         <div ref={mount} className="q4-awards-mount" />
         <div className="q4-awards-heading" role="status">
-
-          {showFocus ? <>
-            <h1><GroupName name={focus.name} /></h1>
-            <div className="q4-awards-heading-score">{points(focus.points)}</div>
-          </> : <h1>{players.length ? 'Một cuộc đua. Ba vị trí dẫn đầu.' : 'Chưa có người chơi tham gia'}</h1>}
+          <h1>{players.length ? 'Một cuộc đua. Ba vị trí dẫn đầu.' : 'Chưa có người chơi tham gia'}</h1>
         </div>
         {!ready && !error && <p className="q4-awards-loading" role="status">Đang mở lễ trao giải…</p>}
         {error && (
@@ -162,16 +148,7 @@ export function HostResults({ snapshot, reduced }: { snapshot: RaceSnapshot; red
           )
         })}
       </div>
-      <div className="q4-awards-remaining">
-        <UnityResults snapshot={snapshot}/><h2>Các người chơi còn lại</h2>
-        <ol>{players.filter(player => player.rank > 3).map(player => (
-          <li key={player.id}>
-            <b>{player.rank}</b><Portrait player={player} />
-            <div><strong><GroupName name={player.name} /></strong><span>{points(player.points)}</span></div>
-          </li>
-        ))}</ol>
-        {!players.some(player => player.rank > 3) && <p>{players.length} người chơi tham gia</p>}
-      </div>
+      <div className="q4-awards-class"><UnityResults snapshot={snapshot}/></div>
       <div className="q4-awards-actions">
         <button className="q4-action q4-forest" disabled={!ready} onClick={() => {
           setPaused(false)

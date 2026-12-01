@@ -42,7 +42,11 @@ export class RaceEffects {
         }
     }
     hide(id:string) { this.anchors.delete(id);this.active=this.active.filter(effect=>effect.target!==id) }
-    follow(id: string, x: number, y: number, scale = 1) { this.anchors.set(id, { x, y, scale }); }
+    follow(id: string, x: number, y: number, scale = 1) {
+        const anchor = this.anchors.get(id);
+        if (anchor) { anchor.x = x; anchor.y = y; anchor.scale = scale; }
+        else this.anchors.set(id, { x, y, scale });
+    }
     trigger(key: string, kind: EventFX, at: number, x: number, y: number, delta: number, target = '') {
         const identity = (kind === 'rain' || kind === 'dust' ? `${kind}:${at}` : key);
         if (this.used.has(identity))
@@ -102,7 +106,7 @@ export class RaceEffects {
     }
     shield(x: number, y: number, scale: number, now: number, reduced: boolean) {
         const size = scale * 69;
-        this.frames('shield', reduced ? .5 : (now % 2800) / 2800, x, y - scale * 3, size, size, .8);
+        this.frames('shield', reduced ? .5 : (now % 2800) / 2800, x, y, size, size, .8, .5, .5);
     }
     end() { for (let i = this.cursor; i < this.pool.length; i++)
         this.pool[i].setVisible(false); }

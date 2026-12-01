@@ -1,7 +1,8 @@
 import Phaser from 'phaser'
 import type { SceneInput } from './PhaserView'
 import type { QuizRacerView as RacerView } from '../contracts'
-import { ScoreMotion, elapsedTime } from './motion'
+import { ScoreMotion } from './motion'
+import { RenderClock } from './render-clock'
 import { RaceEffects } from './RaceEffects'
 import { EXPERIENCE_RULES, cosmeticItems } from '../experience-contracts'
 import { APPAREL_ROOT, newApparel } from './wardrobe-art'
@@ -13,7 +14,7 @@ type Mode='race'|'portrait'|'landing'|'field'
 type Panorama=EraPainting
 /** Painted era scenes on disk; the live procedural stages of step 3 replace them. */
 const PAINTINGS=4
-type Actor={body:Phaser.GameObjects.Image;shadow:Phaser.GameObjects.Image;head:Phaser.GameObjects.Image;scarf:Phaser.GameObjects.Image;marker:Phaser.GameObjects.Image;name:Phaser.GameObjects.Text;gain:Phaser.GameObjects.Text;beat:number;fxSeq?:number}
+type Actor={body:Phaser.GameObjects.Image;shadow:Phaser.GameObjects.Image;head:Phaser.GameObjects.Image;scarf:Phaser.GameObjects.Image;marker:Phaser.GameObjects.Image;name:Phaser.GameObjects.Text;gain:Phaser.GameObjects.Text;beat:number;fxSeq?:number;wardrobe?:string;items?:string[]}
 type Puff={image:Phaser.GameObjects.Image;at:number;life:number;x:number;y:number;size:number;screen:boolean}
 
 class ExperienceScene extends Phaser.Scene{
@@ -22,6 +23,10 @@ class ExperienceScene extends Phaser.Scene{
  private motion=new ScoreMotion();private actors=new Map<string,Actor>();private background:Phaser.GameObjects.Image[]=[];private dust:Puff[]=[]
  private eras:Panorama[]=[];private era=0;private transition?:{from:number;to:number;at:number};private tileKeys=new Set<string>()
  private ambientTime=0
+ private renderClock=new RenderClock()
+ private registration:Record<string,{neck:[number,number]}>= {}
+ private keep=new Set<string>()
+ private involved=new Set<string>()
  private raceEffects?:RaceEffects
  private focusArt:Phaser.GameObjects.Image[]=[]
  constructor(mode:Mode,read:()=>SceneInput,hooks:Hooks){super('DuckExperience');this.mode=mode;this.read=read;this.hooks=hooks}
@@ -34,6 +39,7 @@ class ExperienceScene extends Phaser.Scene{
    for(let i=0;i<6;i++)this.load.image(`painted-dust-${i}`,`${ROOT}experience-v6/fx/dust-air/${i}.webp`)
    if(this.mode==='landing')this.load.image('landing',ART+'landing.webp')
    if(this.mode==='race'){
+    this.load.json('duckee-registration',ART+'registration.json')
     RaceEffects.preload(this)
     this.load.json('eras',ROOT+'experience-v6/eras/manifest.json')
     for(let era=0;era<PAINTINGS;era++)this.load.image(`scene-${era}`,`${ROOT}experience-v6/eras/era-${era+1}.webp`)
@@ -50,6 +56,7 @@ class ExperienceScene extends Phaser.Scene{
   if(this.textures.exists('apparel'))this.textures.get('apparel').setFilter(Phaser.Textures.FilterMode.NEAREST)
   for(let i=0;i<48;i++)this.dust.push({image:this.add.image(0,0,'painted-dust-0').setVisible(false).setDepth(9000),at:0,life:0,x:0,y:0,size:0,screen:false})
   if(this.mode==='race')this.raceEffects=new RaceEffects(this)
+  if(this.mode==='race')this.registration=this.cache.json.get('duckee-registration')
   if(this.mode==='race'){this.eras=this.cache.json.get('eras').eras;for(let i=0;i<16;i++)this.background.push(this.add.image(0,0,'scene-0').setOrigin(0).setScrollFactor(0).setDepth(-100))}
   if(this.mode==='landing')this.background.push(this.add.image(0,0,'landing').setOrigin(0).setDepth(-100))
   this.game.canvas.setAttribute('aria-hidden','true');this.game.canvas.dataset.engine='phaser-4.2.1';this.hooks.ready()
@@ -102,11 +109,16 @@ class ExperienceScene extends Phaser.Scene{
   const a=this.actor(p),key=`${p.color}/${pose}/${frame}`
   a.body.setVisible(true).setFrame(key,false,false).setPosition(x,y-z).setScale(size).setDepth(y)
   a.shadow.setVisible(true).setPosition(x,y+2).setDepth(y-.4).setAlpha(z? .5: .9).setDisplaySize(23*size,4.5*size)
-  const items=cosmeticItems(p.cosmetics)
+  const wardrobe=`${p.cosmetics?.glasses}/${p.cosmetics?.scarf}/${p.cosmetics?.outfit}`
+  if(a.wardrobe!==wardrobe){a.wardrobe=wardrobe;a.items=cosmeticItems(p.cosmetics)}
+  const items=a.items!
   for(const [index,sprite]of [a.scarf,a.head].entries()){const item=items[index];sprite.setVisible(!!item);if(item)sprite.setTexture(newApparel(item)?'apparel':'cosmetics',`${item}/${pose}/${frame}`).setPosition(x,y-z).setScale(size).setDepth(y+.1+index*.01)}
   a.marker.setVisible(me).setPosition(x,y-z-30*size-8).setDepth(8000)
   a.name.setVisible(host).setText(p.name.length>20?p.name.slice(0,19)+'…':p.name).setPosition(x,y-z-31*size-8).setDepth(8001)
-  const age=now-changedAt;a.gain.setVisible(showFX&&age>=0&&age<1650&&delta!==0).setText((delta>0?'+':'')+delta).setColor(delta>0?'#ffe191':'#ffd8c8').setPosition(x,y-z-36*size-Math.min(24,age*.015)).setDepth(8100)
+  const age=now-changedAt,color=delta>0?'#ffe191':'#ffd8c8'
+  // Text.setColor always rasterizes/uploads its canvas, even if unchanged/hidden.
+  if(a.gain.style.color!==color)a.gain.setColor(color)
+  a.gain.setVisible(showFX&&age>=0&&age<1650&&delta!==0).setText((delta>0?'+':'')+delta).setPosition(x,y-z-36*size-Math.min(24,age*.015)).setDepth(8100)
   return a
  }
  private puff(x:number,y:number,size:number,life:number,at:number,screen=false){const p=this.dust.find(p=>p.life===0);if(p)Object.assign(p,{x,y,size,life,at,screen})}
@@ -131,27 +143,33 @@ class ExperienceScene extends Phaser.Scene{
    }this.particles(clock,delta);return
   }
   const s=input.snapshot;if(!s?.experience)return
-  const elapsed=elapsedTime(s,input.now),active=s.phase==='racing'&&!s.experience.paused,zoom=w<600?.66:w<900?.85:1
+  const elapsed=this.renderClock.update(s,input.now,delta),active=s.phase==='racing'&&!s.experience.paused,zoom=w<600?.66:w<900?.85:1
   this.motion.update(s.players,elapsed,input.host?s.players[0]?.id:s.me?.id,w,zoom,reduced)
   const road=this.scenery(Math.min(PAINTINGS-1,EXPERIENCE_RULES.eraCount-1,Math.floor(elapsed/EXPERIENCE_RULES.eraMs)),this.motion.camera,zoom,clock,reduced)
-  const keep=new Set<string>(),crowded=s.players.length>7
-  const involved=new Set((s.experience.notices||[]).filter(n=>elapsed-n.at<3900).flatMap(n=>[n.actorId,n.counterpartId||'']))
+  const keep=this.keep,crowded=s.players.length>7
+  keep.clear()
+  this.involved.clear()
+  for(const n of s.experience.notices||[])if(elapsed-n.at<3900){this.involved.add(n.actorId);if(n.counterpartId)this.involved.add(n.counterpartId)}
+  const involved=this.involved
   // Release off-camera actors before acquiring their pooled display objects.
   for(const [id,a]of this.actors){const runner=this.motion.actors.get(id),x=runner?(runner.worldX-this.motion.camera)*zoom:-Infinity
    if(x < -160 || x > w+160){for(const object of [a.body,a.shadow,a.head,a.scarf,a.marker,a.name,a.gain])object.setVisible(false);this.actors.delete(id);this.actorPool.push(a);this.raceEffects?.hide(id)}
   }
   this.raceEffects?.begin(elapsed,w,h,reduced,road,this.motion.camera*zoom)
-  for(const p of s.players){const runner=this.motion.actors.get(p.id)!;const x=(runner.worldX-this.motion.camera)*zoom,y=h*(road[0]+(road[1]-road[0])*(.12+runner.groundY/6*.76)),size=crowded?(p.id===s.me?.id&&!input.host?2:input.host&&p.rank<=5&&w>=1000&&road[1]-road[0]>.3?2:1):(w<600?2.15:2.7)
+  for(const p of s.players){const runner=this.motion.actors.get(p.id)!;const x=(runner.worldX-this.motion.camera)*zoom,y=h*(road[0]+(road[1]-road[0])*(.12+runner.groundY/6*.76)),size=crowded?(p.id===s.me?.id&&!input.host?2:input.host&&p.rank<=5&&w>=1000&&road[1]-road[0]>.3?2:1):(w<600?2:3)
    if(x < -160 || x > w+160)continue
    const me=p.id===s.me?.id&&!input.host,label=p.rank<=5,showFX=label||me||involved.has(p.id)
    const pose=active?runner.pose:'idle',frame=active?runner.frame:0,z=active?runner.z:0
    const a=this.drawActor(p,x,y,pose,frame,z*zoom,size,label,me,elapsed,runner.delta,runner.changedAt,showFX);keep.add(p.id)
    this.raceEffects?.follow(p.id,x,y,size)
    const events=p.scoreEvents||[],latest=events.at(-1)?.seq||0
-   const fresh=a.fxSeq===undefined?events.filter(event=>elapsed-event.at<=1500):events.filter(event=>event.seq>a.fxSeq!)
-   for(const event of fresh)if(showFX&&event.fx){this.raceEffects?.trigger(`${p.id}:${event.seq}`,event.fx,elapsed,x,y,event.delta,p.id)}
+   for(const event of events)if((a.fxSeq===undefined?elapsed-event.at<=1500:event.seq>a.fxSeq)&&showFX&&event.fx){this.raceEffects?.trigger(`${p.id}:${event.seq}`,event.fx,elapsed,x,y,event.delta,p.id)}
    a.fxSeq=latest
-   if(p.shield>0)this.raceEffects?.shield(x+18*size,y-12*size,crowded?.35:Math.min(size,1),elapsed,reduced)
+   if(p.shield>0){
+    // The authored neck socket tracks the body across all native poses/frames.
+    const socket=this.registration[`${pose}/${frame}`]?.neck??this.registration['idle/0']?.neck??[32,42]
+    this.raceEffects?.shield(a.body.x+(socket[0]-a.body.displayOriginX)*a.body.scaleX,a.body.y+(socket[1]-a.body.displayOriginY)*a.body.scaleY,crowded?.35*size:Math.min(size,1),elapsed,reduced)
+   }
    if(showFX&&!reduced&&active){const beat=Math.floor(runner.gait/2);if(beat!==a.beat&&!runner.damage){a.beat=beat;this.puff(x-18,y,28,580,clock)}}
    if(p.id===s.me?.id)Object.assign(this.game.canvas.dataset,{pose,frame:String(frame),score:String(p.points),bodyScale:String(size),worldX:String(runner.worldX),offset:String(runner.offset),jumpHeight:String(z),damage:String(!!runner.damage)})
   }

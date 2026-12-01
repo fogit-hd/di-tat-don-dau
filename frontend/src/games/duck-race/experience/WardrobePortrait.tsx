@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import type { RacerView } from '../contracts'
 import { cosmeticItems } from '../experience-contracts'
 import { APPAREL_ROOT, newApparel } from './wardrobe-art'
@@ -28,7 +28,7 @@ function loadImage(src: string) {
 }
 
 /** The same original body and registered wardrobe pixels used by the race. */
-export function WardrobePortrait({ player, className = 'q4-duck-portrait' }: {
+export const WardrobePortrait=memo(function WardrobePortrait({ player, className = 'q4-duck-portrait' }: {
   player: Pick<RacerView, 'color' | 'cosmetics'>; className?: string
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -59,4 +59,4 @@ export function WardrobePortrait({ player, className = 'q4-duck-portrait' }: {
   return failedIdentity === identity
     ? <img className={className} src={`${ROOT}portraits-v6/duckee/${player.color}.webp`} alt="" draggable={false}/>
     : <canvas ref={canvas} width="64" height="64" className={className} aria-hidden="true"/>
-}
+},(a,b)=>a.className===b.className&&a.player.color===b.player.color&&a.player.cosmetics?.glasses===b.player.cosmetics?.glasses&&a.player.cosmetics?.scarf===b.player.cosmetics?.scarf&&a.player.cosmetics?.outfit===b.player.cosmetics?.outfit)
