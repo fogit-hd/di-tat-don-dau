@@ -8,7 +8,7 @@ Keep the existing two Web Services. No third service or new OAuth client is requ
 - Existing Docker entrypoint migrates the shared schema, then runs `src/index.ts`.
 - `src/server.ts` composes the two game modules on one HTTP port (`PORT`, supplied by Render). Each game retains its own state, handlers, Socket.IO namespace and simulation loop. No game imports the other.
 - Existing `DATABASE_URL`, `DIRECT_URL`, `GOOGLE_CLIENT_ID`, `AUTH_SESSION_SECRET` are reused. No authentication table/schema changes in this fix.
-- `CORS_ORIGINS` must include `https://ditatdondau.neoforcelab.com`.
+- `CORS_ORIGINS` must include `https://sys.neoforcelab.com` (the game site; DNS CNAME `sys` → `fe-ditatdondau.onrender.com`).
 - Factory routes: `/api/...`, Socket.IO path `/socket.io/`.
 - Duck routes: `/api/duck-race/...`, Socket.IO path `/duck-socket/`, namespace `/duck-race`.
 - Both login buttons now call **`POST /api/auth/google`**; identity check and logout also share `/api/auth/me` and `/api/auth/logout`. The older Duck auth URLs remain aliases for cached older clients only.

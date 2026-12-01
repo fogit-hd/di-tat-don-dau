@@ -10,7 +10,7 @@ describe('one Render service for both games', () => {
   let backend: ReturnType<typeof createBackend>, base: string
   let sessionActive = false
   beforeAll(async () => {
-    vi.stubEnv('CORS_ORIGINS', 'https://ditatdondau.neoforcelab.com')
+    vi.stubEnv('CORS_ORIGINS', 'https://sys.neoforcelab.com')
     vi.stubEnv('DUCK_REDIS_URL', '')
     auth.signInGoogle.mockImplementation(async () => { sessionActive = true; return { token: 'same-session', user } })
     auth.requireHostUser.mockImplementation(async token => {
@@ -36,9 +36,9 @@ describe('one Render service for both games', () => {
       expect(await (await fetch(base + prefix + '/me', { headers: { 'x-host-session': 'same-session' } })).json()).toEqual({ user })
       const invalid = await fetch(base + prefix + '/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
       expect(invalid.status).toBe(400) // Must reach validation, never the static site's 405.
-      const preflight = await fetch(base + prefix + '/google', { method: 'OPTIONS', headers: { origin: 'https://ditatdondau.neoforcelab.com', 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type,x-host-session' } })
+      const preflight = await fetch(base + prefix + '/google', { method: 'OPTIONS', headers: { origin: 'https://sys.neoforcelab.com', 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type,x-host-session' } })
       expect(preflight.status).toBe(204)
-      expect(preflight.headers.get('access-control-allow-origin')).toBe('https://ditatdondau.neoforcelab.com')
+      expect(preflight.headers.get('access-control-allow-origin')).toBe('https://sys.neoforcelab.com')
       expect((await fetch(base + prefix + '/logout', { method: 'POST', headers: { 'x-host-session': 'same-session' } })).status).toBe(200)
       const other = prefix === '/api/auth' ? '/api/duck-race/auth' : '/api/auth'
       expect((await fetch(base + other + '/me', { headers: { 'x-host-session': 'same-session' } })).status).toBe(401)
