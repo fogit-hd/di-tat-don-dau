@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import type { SceneInput } from './PhaserView'
 import type { QuizRacerView as RacerView } from '../contracts'
-import { ScoreMotion } from './motion'
+import { ScoreMotion, floatingScore } from './motion'
 import { RenderClock } from './render-clock'
 import { StageSweep } from './StageSweep'
 import { fieldCamera, roadGroundY } from './stage-layout'
@@ -162,10 +162,10 @@ class ExperienceScene extends Phaser.Scene{
   for(const [index,sprite]of [a.scarf,a.head].entries()){const item=items[index];sprite.setVisible(!!item);if(item)sprite.setTexture(newApparel(item)?'apparel':'cosmetics',`${item}/${pose}/${frame}`).setPosition(x,y-z).setScale(size).setDepth(y+.1+index*.01)}
   a.marker.setVisible(me).setPosition(x,y-z-30*size-8).setDepth(8000)
   a.name.setVisible(host).setText(p.name.length>20?p.name.slice(0,19)+'…':p.name).setPosition(x,y-z-31*size-8).setDepth(8001)
-  const age=now-changedAt,color=delta>0?'#ffe191':'#ffd8c8'
+  const score=floatingScore(now,changedAt,delta),color=score.color
   // Text.setColor always rasterizes/uploads its canvas, even if unchanged/hidden.
   if(a.gain.style.color!==color)a.gain.setColor(color)
-  a.gain.setVisible(showFX&&age>=0&&age<1650&&delta!==0).setText((delta>0?'+':'')+delta).setPosition(x,y-z-36*size-Math.min(24,age*.015)).setDepth(8100)
+  a.gain.setVisible(showFX&&score.visible).setText(score.text).setPosition(x,y-z-36*size-score.rise).setAlpha(score.alpha).setDepth(8100)
   return a
  }
  private puff(x:number,y:number,size:number,life:number,at:number,screen=false){const p=this.dust.find(p=>p.life===0);if(p)Object.assign(p,{x,y,size,life,at,screen})}

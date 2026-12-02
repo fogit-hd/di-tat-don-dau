@@ -209,3 +209,17 @@ simulated estimate; a design reference, not the running game). This changes the 
    100% ÷ players. End of stage tier: 0 given → tier 0; below half a share → tier 1; from half a
    share → tier 2 (safe from the storm); from a full share → tier 3 (largest tailwind). Wind and
    storm amounts per tier are unchanged. Scores and the bar stay server-authoritative.
+
+## 2026-12-02 — Player top HUD strip (canvas, approved)
+
+User reply: "duyệt, design đi." on the player-hud canvas (player-hud.html, shown in the browser
+pane; a design reference, not a screenshot of the running game). This authorizes rebuilding the
+player's race top bar:
+1. Laptop: one row about 84px tall, three parts: stage (title + 5-step track) | 60px stage emblem
+   beside "Khối đoàn kết N%", a status chip, three streak dots and a round "?" button that opens the
+   existing "Góp sức" list | name, points and a dark rank badge on the right.
+2. The personal line becomes one coloured chip: "Còn x% để an toàn" (orange) → "An toàn · còn x% để
+   gió xuôi lớn nhất" (green; phones: "An toàn") → "Gió xuôi lớn nhất" (gold). "Chuỗi đúng n/3"
+   becomes three dots. The emblem never stacks above the text.
+3. Phone: two rows (stage + score; 46px emblem + Khối % + chip), about 104px tall.
+Host screen unchanged. Thresholds and amounts stay server-authoritative; the chip only formats them.
