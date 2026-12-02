@@ -5,7 +5,7 @@
 - `frontend/src/games/di-tat-don-dau` and `backend/src/games/di-tat-don-dau` own the factory game.
 - `frontend/src/games/duck-race` and `backend/src/games/duck-race` own Duck Race. Never import one game from the other.
 - Shared HTTP, Google account/session and transport helpers belong in `shared`. The deployment root may compose both game modules on one backend port.
-- Both games sign in through `/api/auth/google` and use the existing shared session. Preserve the two-service Render deployment.
+- Both games sign in through `/api/auth/google` and use the existing shared session. Preserve the two-service deployment: the frontend stays on Render; the owner moved the backend to a Vietnam VPS (2026-12-02, `deploy/vps/`) for lower ping. Keep `backend/Dockerfile` runnable on both.
 
 ## Duck Race Phaser migration — user approval gate
 
