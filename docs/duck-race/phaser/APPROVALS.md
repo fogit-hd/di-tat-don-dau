@@ -165,3 +165,15 @@ User reply: "Duyệt, làm tiếp" on `design-preview/duck-race-host-v1/long-sta
 - WebGL living motion: flags wave, water ripples, sky drifts, foliage sways; the road stays still.
 - Approval covers the design and extending it to stages 2–5. Game integration (Phaser filter,
   phone run-out fallback) still needs its own canvas review before coding.
+
+## 2026-12-02 — Long painting game integration (canvas, approved)
+
+User reply: "Duyệt cả 5" on the integration review canvas (https://claude.ai/artifact/3LH7zEk5jLdP3HxMErEUzL).
+This authorizes integrating the five long living paintings into the Phaser race (steps A–E):
+1. Phone tier: a 2048×432 tile set downscaled from the same source paintings (never redrawn).
+2. Phone living FX: flags + water only, no sky drift; all FX off under reduced motion or < 40 fps.
+3. Run-out: background stops at the painting's last edge, road and ducks keep running (no loop seam).
+4. Preload: first tile of the next stage once the current stage has ~30% of its time left (host and phone).
+5. Hosting: tiles ship in `frontend/public/assets/duck-race/` with the frontend on Render (~35 MB).
+Camera-windowed tile streaming (visible tile ±1), old 1536×864 stage painting as the loading/
+no-WebGL fallback, StageSweep transition kept. Scores stay server-authoritative.

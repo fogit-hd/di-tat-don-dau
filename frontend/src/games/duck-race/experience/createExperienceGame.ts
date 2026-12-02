@@ -9,6 +9,7 @@ import { RaceEffects } from './RaceEffects'
 import { EXPERIENCE_RULES, cosmeticItems } from '../experience-contracts'
 import { APPAREL_ROOT, newApparel } from './wardrobe-art'
 import { periodicPainting, panoramaTiles, type EraPainting } from './panorama'
+import { LongPainting, LONG_PREFIX, type StageScroll } from './long-painting'
 
 const ROOT='/assets/duck-race/',ART=ROOT+'experience-v4/'
 type Hooks={ready:()=>void;error:(message:string)=>void}
@@ -26,6 +27,7 @@ class ExperienceScene extends Phaser.Scene{
  private panoramaLayers:Phaser.GameObjects.Container[]=[];private sweep?:StageSweep
  private eras:Panorama[]=[];private era=-1;private transition?:{from:number;to:number;at:number};private tileKeys=new Set<string>()
  private ambientTime=0
+ private long?:LongPainting;private scrolls=new Map<number,StageScroll>();private slowFor=0;private slow=false
  private renderClock=new RenderClock()
  private registration:Record<string,{neck:[number,number]}>= {}
  private keep=new Set<string>()
@@ -34,7 +36,7 @@ class ExperienceScene extends Phaser.Scene{
  private focusArt:Phaser.GameObjects.Image[]=[]
  constructor(mode:Mode,read:()=>SceneInput,hooks:Hooks){super('DuckExperience');this.mode=mode;this.read=read;this.hooks=hooks}
  preload(){
-  this.load.on('loaderror',(file:Phaser.Loader.File)=>{this.failed=true;this.hooks.error(`Không tải được hình ${file.key}. Hãy thử lại.`)})
+  this.load.on('loaderror',(file:Phaser.Loader.File)=>{if(file.key.startsWith(LONG_PREFIX))return;this.failed=true;this.hooks.error(`Không tải được hình ${file.key}. Hãy thử lại.`)})
   if(this.mode==='field'){this.load.svg('feather',ROOT+'ui-v6/focus-feather.svg');this.load.svg('spark',ROOT+'ui-v6/focus-spark.svg');return}
    this.load.atlas('native',ART+'native.png',ART+'native.json');this.load.atlas('cosmetics',ART+'cosmetics.png',ART+'cosmetics.json')
    this.load.atlas('apparel',APPAREL_ROOT+'cosmetics.png',APPAREL_ROOT+'cosmetics.json')
@@ -65,11 +67,12 @@ class ExperienceScene extends Phaser.Scene{
    this.eras=this.cache.json.get('eras').eras
    this.panoramaLayers=[this.add.container(0,0).setDepth(-100),this.add.container(0,0).setDepth(-99)]
    this.sweep=new StageSweep(this,this.panoramaLayers[1])
+   this.long=new LongPainting(this,this.panoramaLayers)
    this.game.canvas.dataset.eraTransition='idle'
   }
   if(this.mode==='landing')this.background.push(this.add.image(0,0,'landing').setOrigin(0).setDepth(-100))
   this.game.canvas.setAttribute('aria-hidden','true');this.game.canvas.dataset.engine='phaser-4.2.1';this.hooks.ready()
-  this.events.once('shutdown',()=>{this.sweep?.destroy();this.raceEffects?.destroy();this.actors.clear();this.actorPool=[];this.tileKeys.clear();this.dust=[]})
+  this.events.once('shutdown',()=>{this.long?.destroy();this.scrolls.clear();this.sweep?.destroy();this.raceEffects?.destroy();this.actors.clear();this.actorPool=[];this.tileKeys.clear();this.dust=[]})
  }
  private tile(era:number){
   const key=`panorama-${era}`
@@ -81,7 +84,20 @@ class ExperienceScene extends Phaser.Scene{
   this.tileKeys.add(key)
   return key
  }
- private scenery(era:number,camera:number,zoom:number,now:number,reduced:boolean):[number,number]{
+ /** Long painting scroll of a stage in painting px: glued to the road, stopped at the painting's end. */
+ private scroll(era:number,camera:number,zoom:number,stageMs:number,fresh:boolean){
+  const w=this.scale.width,h=this.scale.height,meta=this.long?.meta(era)
+  let st=this.scrolls.get(era)
+  if(!st){
+   // A late joiner starts near where the class is in this stage, not at the painting's start.
+   const K=meta?h/meta.height:1
+   st={p:fresh?0:Math.max(0,stageMs)/1000*EXPERIENCE_RULES.cruiseSpeed*zoom/K,cam:camera};this.scrolls.set(era,st)
+  }
+  if(meta)st.p=Math.min(this.long!.limit(era,w,h),Math.max(0,st.p+(camera-st.cam)*zoom*meta.height/h))
+  st.cam=camera
+  return st
+ }
+ private scenery(era:number,camera:number,zoom:number,now:number,reduced:boolean,elapsed:number,host:boolean):[number,number]{
   // Joining/reconnecting to a later stage starts directly on its current painting.
   if(this.era<0)this.era=era
   if(reduced){this.era=era;this.transition=undefined;this.sweep?.stop()}
@@ -94,14 +110,32 @@ class ExperienceScene extends Phaser.Scene{
   const mix=.5-.5*Math.cos(progress*Math.PI)
   const views=transition?[{era:transition.from,layer:0},{era:transition.to,layer:1}]:[{era:this.era,layer:0}]
   this.game.canvas.dataset.eraTransition=transition?'sweep':'idle'
+  // Living FX: off for reduced motion, and for the rest of the session after 3 s under 40 fps.
+  this.slowFor=this.game.loop.actualFps<40?this.slowFor+this.game.loop.delta:0
+  if(this.slowFor>3000)this.slow=true
+  const w=this.scale.width,h=this.scale.height,half=!host&&Math.min(w,h)<600,long=this.long
+  if(long){long.living.t=now/1000;long.living.on=reduced||this.slow?0:1;long.living.phone=half?1:0}
+  const live:number[]=[]
+  for(const view of views){
+   const stageMs=elapsed-view.era*EXPERIENCE_RULES.eraMs,st=this.scroll(view.era,camera,zoom,stageMs,!!transition&&view.era===transition.to)
+   live[view.layer]=long?.draw(view.layer,view.era,st,camera*zoom,w,h,now,half,reduced)??0
+  }
+  if(!transition)long?.clear(1)
+  if(long&&era+1<PAINTINGS&&elapsed-era*EXPERIENCE_RULES.eraMs>=EXPERIENCE_RULES.eraMs*.7)long.preload(era+1,half)
+  long?.prune()
+  if(long)this.game.canvas.dataset.longPainting=live.every(a=>a>=1)?'live':live.some(a=>a>0)?'loading':'fallback'
+  this.game.canvas.dataset.paintingScen=String(Math.round(this.scrolls.get(this.transition?.to??this.era)?.p??0))
+  this.game.canvas.dataset.paintingTier=half?'half':'full'
   let slot=0
   for(const view of views){
+   // The old painting stays underneath until the long painting is fully faded in.
+   if((live[view.layer]??0)>=1)continue
    const key=this.tile(view.era)
    const source=this.textures.get(key).getSourceImage() as HTMLCanvasElement
    for(const part of panoramaTiles(camera,this.scale.width,this.scale.height,zoom,source.width,source.height)){
     let sprite=this.background[slot++]
     if(!sprite){sprite=this.add.image(0,0,key).setOrigin(0).setScrollFactor(0).setDepth(-100);this.background.push(sprite)}
-    if(sprite.parentContainer!==this.panoramaLayers[view.layer])this.panoramaLayers[view.layer].add(sprite)
+    if(sprite.parentContainer!==this.panoramaLayers[view.layer])this.panoramaLayers[view.layer].addAt(sprite,0)
     sprite.setTexture(key).setPosition(part.x,0).setDisplaySize(part.width,part.height).setAlpha(1).setVisible(true)
    }
   }
@@ -159,7 +193,7 @@ class ExperienceScene extends Phaser.Scene{
   const elapsed=this.renderClock.update(s,input.now,delta),active=s.phase==='racing'&&!s.experience.paused,zoom=w<600?.66:w<900?.85:1
   this.motion.update(s.players,elapsed,input.host?s.players[0]?.id:s.me?.id,w,zoom,reduced)
   if(input.host){const framed=fieldCamera([...this.motion.actors.values()].map(a=>a.worldX),w,zoom);if(framed!==undefined)this.motion.camera=framed}
-  const road=this.scenery(Math.min(PAINTINGS-1,EXPERIENCE_RULES.eraCount-1,Math.floor(elapsed/EXPERIENCE_RULES.eraMs)),this.motion.camera,zoom,clock,reduced)
+  const road=this.scenery(Math.min(PAINTINGS-1,EXPERIENCE_RULES.eraCount-1,Math.floor(elapsed/EXPERIENCE_RULES.eraMs)),this.motion.camera,zoom,clock,reduced,elapsed,input.host)
   const keep=this.keep,crowded=s.players.length>7
   keep.clear()
   this.involved.clear()
