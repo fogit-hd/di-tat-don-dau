@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { mergeExperience, type ExperienceSnapshot as RaceSnapshot, type ExperienceShared, type ExperiencePrivatePacket, type ExperiencePrivate } from '../contracts'
+import { applySharedPacket, mergeExperience, type ExperienceSnapshot as RaceSnapshot, type ExperienceShared, type ExperienceSharedPacket, type ExperiencePrivatePacket, type ExperiencePrivate } from '../contracts'
 import { createGameSocket } from '../../../shared/realtime'
 import { duckSocketBase } from '../endpoints'
 import { duckRequest, type DuckSession } from './api'
@@ -14,13 +14,20 @@ export function useExperienceRoom(code:string,session:DuckSession|null){
   if(!code||!session)return
   let alive=true;const abort=new AbortController()
   const socket=createGameSocket(`${duckSocketBase()}/duck-race`,{path:'/duck-socket',auth:{code,token:session.token},transports:['websocket','polling']})
-  socket.on('connect',()=>{if(alive){setConnected(true);setError('')}});socket.on('disconnect',()=>{if(alive)setConnected(false)})
+  socket.on('connect',()=>{if(alive){setConnected(true);setError('')}})
+  // A reconnect starts from the server's full packet, never from a stale delta baseline.
+  socket.on('disconnect',()=>{parts.current.shared=undefined;if(alive)setConnected(false)})
   const merge=()=>{const {shared,own}=parts.current;if(!shared||!own||(shared.revision??0)<timing.current.revision)return
    const merged=mergeExperience(shared,own)
    // Shared and private packets of the same revision are separate messages.
    timing.current={revision:shared.revision??0,server:shared.serverTime,local:performance.now()};setSnapshot(merged);setNow(shared.serverTime)
   }
-  socket.on('race:shared',(shared:ExperienceShared)=>{if(!alive||(shared.revision??0)<timing.current.revision)return;parts.current.shared=shared;merge()})
+  socket.on('race:shared',(packet:ExperienceSharedPacket)=>{
+   if(!alive)return
+   // Deltas always advance the baseline, even when an HTTP reply already rendered a newer revision.
+   const shared=applySharedPacket(parts.current.shared,packet);if(!shared)return
+   parts.current.shared=shared;if((shared.revision??0)>=timing.current.revision)merge()
+  })
   socket.on('race:private',(packet:ExperiencePrivatePacket)=>{
    if(!alive||packet.revision<parts.current.privateRevision||packet.revision<timing.current.revision)return
    const previous=parts.current.own,data=packet.data

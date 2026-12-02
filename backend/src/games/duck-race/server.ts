@@ -11,6 +11,7 @@ import { loadEnv } from '../../shared/load-env'
 import { allowedOrigins } from '../../shared/server-config'
 import { customizeRace, armStar, answerRace, attackRace, buyMove, finishRace, joinRace, jumpRace, playCard, RaceError, RULES, snapshot, startRace, steerRace, tickRace, type RaceRoom } from './engine'
 import * as experience from './experience/engine'
+import { fullSharedPacket, type ExperienceShared, type ExperienceSharedPacket } from './contracts'
 
 loadEnv()
 /** Own state and simulation; can be mounted beside another game on one HTTP port. */
@@ -37,7 +38,16 @@ app.use('/api/duck-race', (req, res, next) => {
   if (bucket.count > 900) return res.status(429).json({ error: 'Thao tác quá nhanh. Vui lòng thử lại sau.' })
   next()
 })
-type Delivery = { dirty:boolean; persist:boolean; at:number; private:Map<string,string> }
+/** `sent` is the shared state of the last room broadcast: the baseline for the next delta. */
+type Delivery = { dirty:boolean; persist:boolean; at:number; private:Map<string,string>; sent?:{roster:string;order:string;tuples:Map<string,string>} }
+/** Every connected client holds at least the last broadcast, so absolute per-player deltas are safe. */
+function sharedPacket(d:Delivery,shared:ExperienceShared,roster:string[]):ExperienceSharedPacket{
+ const joined=roster.join(','),order=shared.players.map(t=>t[0]).join(','),tuples=new Map(shared.players.map(t=>[t[0],JSON.stringify(t)]))
+ const previous=d.sent;d.sent={roster:joined,order,tuples}
+ if(!previous||previous.roster!==joined)return fullSharedPacket(shared,roster)
+ const slot=new Map(roster.map((id,i)=>[id,i])),{players,...base}=shared
+ return {...base,delta:1,players:players.filter(t=>previous.tuples.get(t[0])!==tuples.get(t[0])),...(previous.order!==order?{order:players.map(t=>slot.get(t[0])!)}:{})}
+}
 const delivery=new WeakMap<RaceRoom,Delivery>()
 function status(room:RaceRoom){let d=delivery.get(room);if(!d){d={dirty:true,persist:true,at:0,private:new Map()};delivery.set(room,d)}return d}
 function changed(room:RaceRoom){room.revision=(room.revision||0)+1;const d=status(room);d.dirty=d.persist=true}
@@ -62,18 +72,20 @@ async function serial<T>(code: string, fn: () => Promise<T> | T): Promise<T> {
   }); locks.set(code, task)
   try { return await task } finally { if (locks.get(code) === task) locks.delete(code) }
 }
-function flush(room:RaceRoom,now=Date.now()){
+// Clients extrapolate the clock locally; an unchanged room only sends a small delta heartbeat.
+const HEARTBEAT_MS=10_000
+function flush(room:RaceRoom,now=Date.now(),force=false){
  if(!experience.isExperience(room)){
   for(const socket of ns.sockets.values())if(socket.data.code===room.code)socket.emit('race:snapshot',roomSnapshot(room,socket.data.playerId))
   return
  }
  const d=status(room)
- if(now-d.at<(d.dirty?250:2000))return
+ if(!force&&now-d.at<(d.dirty?250:HEARTBEAT_MS))return
  room.revision=(room.revision||0)+1
  const build=experience.experienceSnapshotContext(room,now)
- ns.to(room.code).emit('race:shared',build.shared)
+ ns.to(room.code).emit('race:shared',sharedPacket(d,build.shared,room.players.map(p=>p.id)))
  for(const id of [undefined,...room.players.map(p=>p.id)]){
-  const data=build.privatePart(id,true),encoded=JSON.stringify(data),key=id??'host'
+  const {data,encoded}=build.privateWire(id),key=id??'host'
   if(d.private.get(key)!==encoded){d.private.set(key,encoded);ns.to(`${room.code}:${key}`).emit('race:private',{revision:room.revision,data})}
  }
  d.dirty=false;d.at=now
@@ -160,11 +172,12 @@ ns.on('connection', socket => {
   const room = rooms.get(socket.data.code)!, p = room.players.find(p => p.id === socket.data.playerId)
   void socket.join(room.code);void socket.join(`${room.code}:${p?.id??'host'}`)
   if(p)p.connected=true
-  publish(room)
   if(experience.isExperience(room)){
+   // Bring every client to the current state now, then give this socket the same state in full.
+   changed(room);flush(room,Date.now(),true)
    const build=experience.experienceSnapshotContext(room)
-   socket.emit('race:shared',build.shared);socket.emit('race:private',{revision:room.revision||0,data:build.privatePart(p?.id,true)})
-  }
+   socket.emit('race:shared',fullSharedPacket(build.shared,room.players.map(p=>p.id)));socket.emit('race:private',{revision:room.revision||0,data:build.privatePart(p?.id,true)})
+  }else publish(room)
   let lastInput = 0, lastDirections = ''
   socket.on('race:input', (input: unknown) => {
     const now = Date.now(); if (!p||experience.isExperience(room)) return

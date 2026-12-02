@@ -12,9 +12,13 @@ const bank=MAIN_QUESTIONS
 function questionDeck(){const deck=bank.map((_,i)=>i);for(let i=deck.length-1;i>0;i--){const j=randomInt(i+1);[deck[i],deck[j]]=[deck[j],deck[i]]}return deck}
 export function isExperience(room:RaceRoom):room is ExperienceRoom{return (room as ExperienceRoom).mode==='quiz-v4'}
 // A saved pre-v2 room starts the new stage counters at zero. Past stages are not replayed.
+// The repair is idempotent and runtime writes never undo it, so it runs once per loaded room state
+// instead of on every turn lookup (that was O(players²) per tick).
+const repaired=new WeakSet<State>()
 const state=(room:RaceRoom)=>{
  if(!isExperience(room))throw new RaceError('Phòng không dùng luật hiện tại.')
  const s=room.experienceState
+ if(repaired.has(s))return s
  if(s.outcomes===undefined){s.settledStages=Math.min(R.eraCount,Math.floor(s.elapsed/R.eraMs));s.outcomes=[]}
  s.settledStages??=s.outcomes.length
  s.bar??=0
@@ -23,6 +27,7 @@ const state=(room:RaceRoom)=>{
   p.shield=Math.min(1,p.shield)
   if(['chests','opening'].includes(t.phase as string)||(t.phase==='target'&&!t.choice)){t.phase='choice';t.until=0}
  }
+ repaired.add(s)
  return s
 }
 const turn=(room:RaceRoom,p:Racer)=>state(room).turns[p.id]
@@ -252,12 +257,18 @@ export function experienceSnapshotContext(room:RaceRoom,now=Date.now()){
   // HTTP retains the full history. Realtime delivers a bounded recent window.
   if(transport){
    data.logs=data.logs.slice(0,4);data.experience.notices=data.experience.notices?.slice(-6)
-   while(Buffer.byteLength(JSON.stringify(data))>3900&&(data.logs.length||data.experience.notices?.length)){
+   let encoded=JSON.stringify(data)
+   while(Buffer.byteLength(encoded)>3900&&(data.logs.length||data.experience.notices?.length)){
     if(data.logs.length)data.logs.pop();else data.experience.notices!.shift()
+    encoded=JSON.stringify(data)
    }
+   wire.set(data,encoded)
   }
   return data
  }
- return {shared,privatePart,snapshot(playerId?:string):RaceSnapshot{const own=privatePart(playerId);return {...base,...own,players,me:players.find(p=>p.id===playerId),experience:{...base.experience,...own.experience}}}}
+ // Realtime keeps the bounded packet's JSON, so a broadcast serializes each viewer once.
+ const wire=new WeakMap<ExperiencePrivate,string>()
+ function privateWire(playerId?:string){const data=privatePart(playerId,true);return {data,encoded:wire.get(data)!}}
+ return {shared,privatePart,privateWire,snapshot(playerId?:string):RaceSnapshot{const own=privatePart(playerId);return {...base,...own,players,me:players.find(p=>p.id===playerId),experience:{...base.experience,...own.experience}}}}
 }
 export function snapshotExperience(room:RaceRoom,playerId?:string,now=Date.now()):RaceSnapshot{return experienceSnapshotContext(room,now).snapshot(playerId)}

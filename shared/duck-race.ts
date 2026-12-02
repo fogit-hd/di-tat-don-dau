@@ -66,7 +66,31 @@ export type ExperiencePrivate = Pick<ExperienceSnapshot, 'question'|'answer'|'st
 }
 // Positional tuples remove repeated keys from the 50-player broadcast.
 export type QuizPlayerWire = [string, string, DuckColor, number, number, number, boolean, number, number, [number, number, number], number, [number, number, number, EventFX?][]]
-export type ExperienceShared = Omit<ExperienceSnapshot, 'players'|'me'|'question'|'answer'|'starArmed'|'starUsed'|'logs'> & { players: QuizPlayerWire[] }
+export type ExperienceShared = Omit<ExperienceSnapshot, 'players'|'me'|'question'|'answer'|'starArmed'|'starUsed'|'logs'> & { players: QuizPlayerWire[]; roster?: string[] }
+/**
+ * Realtime shared packet. A full packet lists every player once in join order (the roster) and
+ * the ranking as roster slots in `order`. A delta (`delta: 1`) lists only players whose tuple
+ * changed since the previous broadcast, plus `order` when the ranking changed. Values are
+ * absolute, never increments, and the order comes from the server, so ranking stays
+ * server-authoritative.
+ */
+export type ExperienceSharedPacket = ExperienceShared & { delta?: 1; order?: number[] }
+export function fullSharedPacket(shared: ExperienceShared, roster: string[]): ExperienceSharedPacket {
+ const byId = new Map(shared.players.map(t => [t[0], t])), slot = new Map(roster.map((id, i) => [id, i]))
+ const { roster: _r, ...base } = shared
+ return { ...base, players: roster.map(id => byId.get(id)!).filter(Boolean), order: shared.players.map(t => slot.get(t[0])!) }
+}
+export function applySharedPacket(previous: ExperienceShared | undefined, packet: ExperienceSharedPacket): ExperienceShared | undefined {
+ const { delta, order, ...base } = packet
+ const roster = delta ? previous?.roster : packet.players.map(t => t[0])
+ if (!roster || delta && !previous) return undefined
+ const tuples = new Map((delta ? previous!.players : []).map(t => [t[0], t]))
+ for (const t of packet.players) tuples.set(t[0], t)
+ const ids = order ? order.map(i => roster[i]) : delta ? previous!.players.map(t => t[0]) : roster
+ const players = ids.map(id => tuples.get(id)).filter((t): t is QuizPlayerWire => !!t)
+ if (players.length !== ids.length) return undefined
+ return { ...base, roster, players }
+}
 export type ExperiencePrivatePacket = { revision: number; data: ExperiencePrivate }
 export function mergeExperience(shared: ExperienceShared, own: ExperiencePrivate): ExperienceSnapshot {
  const players = shared.players.map(([id,name,color,points,y,shield,connected,correct,answered,cosmetics,contributions,events],i)=>({id,name,color,points,y,shield,connected,correct,answered,cosmetics:{glasses:HEAD_COSMETICS[cosmetics[0]],scarf:BODY_COSMETICS[cosmetics[1]],...(cosmetics[2]?{outfit:OUTFIT_COSMETICS[cosmetics[2]]}:{})},contributions,rank:i+1,scoreEvents:events.map(([seq,at,delta,fx])=>({seq,at,delta,fx}))}))

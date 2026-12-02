@@ -1,3 +1,4 @@
+import { EXPERIENCE_RULES } from '../experience-contracts'
 /** Copy from the approved host canvas BAC array. Photo credits stay in attributes. */
 export const BAC_STORIES = [
   {
@@ -96,3 +97,5 @@ export const BAC_STORIES = [
     "closing": "Mặt trận là hình thức tổ chức khối đại đoàn kết"
   }
 ] as const
+/** Stage index from presentation time only; it never feeds scoring. */
+export const storyStage=(elapsed:number)=>Math.max(0,Math.min(BAC_STORIES.length-1,Math.floor(elapsed/EXPERIENCE_RULES.eraMs)))

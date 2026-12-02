@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { performance } from 'node:perf_hooks'
 import { createExperience, joinExperience, startExperience, customizeExperience, tickExperience, openQuestion, submitAnswer, chooseChoice, chooseTarget, experienceSnapshotContext, roomEntry } from './engine'
 import { MAIN_QUESTIONS, BONUS_QUESTIONS } from './questions'
-import { mergeExperience } from '../contracts'
+import { applySharedPacket, fullSharedPacket, mergeExperience } from '../contracts'
 
 const bytes=(value:unknown)=>Buffer.byteLength(JSON.stringify(value))
 it('runs 50 individual players for 150 seconds within the publish budgets',()=>{
@@ -57,6 +57,10 @@ it('runs 50 individual players for 150 seconds within the publish budgets',()=>{
  expect(own).not.toHaveProperty('players')
  console.info(`[capacity-50] max shared=${maxShared} B; max private packet=${maxPrivate} B; merged HTTP=${bytes(build.snapshot(room.players[0].id))} B; shared + 50 private build/serialize avg=${average.toFixed(3)} ms (target 5, CI ceiling 15)`)
  expect(maxShared).toBeLessThanOrEqual(12*1024)
+ // The realtime full packet (join-order roster + rank slots) rebuilds the same ranked view.
+ const wire=fullSharedPacket(build.shared,room.players.map(p=>p.id))
+ expect(bytes(wire)).toBeLessThanOrEqual(12*1024)
+ expect(applySharedPacket(undefined,wire)?.players).toEqual(build.shared.players)
  expect(maxPrivate).toBeLessThanOrEqual(4*1024)
  expect(average).toBeLessThan(15)
 },30_000)

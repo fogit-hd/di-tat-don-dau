@@ -1,19 +1,19 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react'
 import type { ExperienceSnapshot as RaceSnapshot } from '../contracts'
-import { EXPERIENCE_RULES } from '../experience-contracts'
 import { elapsedTime } from './motion'
 import { usePresentationNow } from './usePresentationNow'
 import { WardrobePortrait } from './WardrobePortrait'
 import { PhaserView } from './PhaserView'
 import { clock } from './ui'
 import { BacStory } from './BacStory'
+import { storyStage } from './bac-stories'
 import './host-race.css'
 
 const STAGES = ['Vấn đề chiến lược', 'Mục tiêu, nhiệm vụ hàng đầu', 'Chủ thể là toàn dân', 'Nền tảng công – nông – trí', 'Mặt trận dân tộc thống nhất']
 
 function HostPresentation({snapshot:s,reduced}:{snapshot:RaceSnapshot;reduced:boolean}) {
  const now=usePresentationNow(s),elapsed=elapsedTime(s,now)
- const stage=Math.max(0,Math.min(4,Math.floor(elapsed/EXPERIENCE_RULES.eraMs)))
+ const stage=storyStage(elapsed)
  const unity=s.experience?.unity,percent=unity?Math.min(100,Math.round(Math.max(0,unity.bar)/Math.max(1,unity.target)*100)):0
  const full=!!unity&&unity.bar>=unity.target
  return <><div className="q4-host-hud q4-hud">
