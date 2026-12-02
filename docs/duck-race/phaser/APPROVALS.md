@@ -223,3 +223,11 @@ player's race top bar:
    becomes three dots. The emblem never stacks above the text.
 3. Phone: two rows (stage + score; 46px emblem + Khối % + chip), about 104px tall.
 Host screen unchanged. Thresholds and amounts stay server-authoritative; the chip only formats them.
+
+## 2026-12-03 — Equal duck size on the player view, dash and knockout dust
+
+User request: "vịt giữ nguyên size, tất cả bằng nhau, không phóng to thu nhỏ nữa" (on the player view
+every other duck was drawn at ×1 and the viewer's own duck at ×2) and "thao tác ngã khi bị trừ điểm,
+chạy nhanh hơn với hiệu ứng khi được cộng điểm". Player view: every duck at the same integer scale
+(×2 with a crowded room). Host view unchanged. A score dash kicks up the existing painted dust-air
+puff every stride; a knockout lands with one dust burst. No new art; points stay server-authoritative.

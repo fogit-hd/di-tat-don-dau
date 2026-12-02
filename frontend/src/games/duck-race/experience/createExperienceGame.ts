@@ -17,7 +17,7 @@ type Mode='race'|'portrait'|'landing'|'field'
 type Panorama=EraPainting
 /** One approved HCM painting per server-timed stage. */
 const PAINTINGS=5
-type Actor={body:Phaser.GameObjects.Image;shadow:Phaser.GameObjects.Image;head:Phaser.GameObjects.Image;scarf:Phaser.GameObjects.Image;marker:Phaser.GameObjects.Image;name:Phaser.GameObjects.Text;gain:Phaser.GameObjects.Text;beat:number;fxSeq?:number;wardrobe?:string;items?:string[]}
+type Actor={body:Phaser.GameObjects.Image;shadow:Phaser.GameObjects.Image;head:Phaser.GameObjects.Image;scarf:Phaser.GameObjects.Image;marker:Phaser.GameObjects.Image;name:Phaser.GameObjects.Text;gain:Phaser.GameObjects.Text;beat:number;hit?:number;fxSeq?:number;wardrobe?:string;items?:string[]}
 type Puff={image:Phaser.GameObjects.Image;at:number;life:number;x:number;y:number;size:number;screen:boolean}
 
 class ExperienceScene extends Phaser.Scene{
@@ -204,7 +204,7 @@ class ExperienceScene extends Phaser.Scene{
    if(x < -160 || x > w+160){for(const object of [a.body,a.shadow,a.head,a.scarf,a.marker,a.name,a.gain])object.setVisible(false);this.actors.delete(id);this.actorPool.push(a);this.raceEffects?.hide(id)}
   }
   this.raceEffects?.begin(elapsed,w,h,reduced,road,this.motion.camera*zoom)
-  for(const p of s.players){const runner=this.motion.actors.get(p.id)!;const x=(runner.worldX-this.motion.camera)*zoom,size=crowded?(p.id===s.me?.id&&!input.host?2:input.host&&p.rank<=5&&w>=1000&&road[1]-road[0]>.3?2:1):(w<600?2:3)
+  for(const p of s.players){const runner=this.motion.actors.get(p.id)!;const x=(runner.worldX-this.motion.camera)*zoom,size=crowded?(input.host?(p.rank<=5&&w>=1000&&road[1]-road[0]>.3?2:1):2):(w<600?2:3)
    const y=roadGroundY(h,road,runner.groundY,size)
    if(x < -160 || x > w+160)continue
    const me=p.id===s.me?.id&&!input.host,label=p.rank<=5,showFX=label||me||involved.has(p.id)
@@ -219,7 +219,13 @@ class ExperienceScene extends Phaser.Scene{
     const socket=this.registration[`${pose}/${frame}`]?.neck??this.registration['idle/0']?.neck??[32,42]
     this.raceEffects?.shield(a.body.x+(socket[0]-a.body.displayOriginX)*a.body.scaleX,a.body.y+(socket[1]-a.body.displayOriginY)*a.body.scaleY,size,elapsed,reduced)
    }
-   if(showFX&&!reduced&&active){const beat=Math.floor(runner.gait/2);if(beat!==a.beat&&!runner.damage){a.beat=beat;this.puff(x-18,y,28,580,clock)}}
+   if(showFX&&!reduced&&active){
+    // A score dash kicks up a puff every stride; cruising only every other stride.
+    const dashing=!!runner.segment&&runner.velocity>30,beat=Math.floor(runner.gait/(dashing?1:2))*(dashing?1:2)
+    if(beat!==a.beat&&!runner.damage){a.beat=beat;this.puff(x-9*size,y,dashing?18*size:28,dashing?480:580,clock)}
+    // Knockout lands with one burst of dust at the impact point.
+    if(runner.damage&&runner.pose==='knockout'&&a.hit!==runner.damage.at){a.hit=runner.damage.at;for(const dx of [-12,2,16])this.puff(x+dx*size/2,y+2,22*size,650,clock)}
+   }
    if(p.id===s.me?.id)Object.assign(this.game.canvas.dataset,{pose,frame:String(frame),score:String(p.points),bodyScale:String(size),worldX:String(runner.worldX),offset:String(runner.offset),jumpHeight:String(z),damage:String(!!runner.damage)})
   }
   for(const [id,a]of this.actors)if(!keep.has(id)){for(const object of [a.body,a.shadow,a.head,a.scarf,a.marker,a.name,a.gain])object.setVisible(false);this.actors.delete(id);this.actorPool.push(a)}
