@@ -22,6 +22,7 @@ import { HostRaceScreen } from './HostRaceScreen'
 import { BacStory } from './BacStory'
 import { storyStage } from './bac-stories'
 import { GroupName } from './GroupName'
+import { StageEmblem } from './StageEmblem'
 import { UnityResults } from './UnityResults'
 import { elapsedTime } from './motion'
 import { Glyph, clock, usePanelMotion } from './ui'
@@ -101,5 +102,5 @@ function Room(props:RoomProps){const {snapshot:s,now,host,busy,reduced,action}=p
 const UnityHUD=memo(function UnityHUD({snapshot:s,host}:{snapshot:RaceSnapshot;host:boolean}){
  const u=s.experience?.unity
  if(!u)return null
- return <div className={`q4-unity ${host?'is-host':''}`}><strong>Khối đoàn kết {Math.min(100,Math.round(Math.max(0,u.bar)/Math.max(1,u.target)*100))}%{u.bar>=u.target?' · Đã đủ':''}</strong><progress value={Math.max(0,Math.min(u.bar,u.target))/Math.max(1,u.target)} max={1} aria-label={`Khối đoàn kết ${u.bar} trên ${u.target} điểm góp`}/>{!host&&<small>Bạn đã góp {s.experience?.myContributions??0}/2 · Chuỗi đúng {s.experience?.streak??0}/3</small>}{s.experience?.owes&&<small>Trả lời đúng câu kế để Đáp nghĩa · Khối +2</small>}<details><summary>Góp sức</summary><div className="q4-unity-sources"><p>Bốn cách lấp Khối đoàn kết</p><ul><li>Tương trợ +3 · Giúp 1 trong 3 người xếp ngay sau</li><li>Chuỗi đúng +2 · Mỗi câu đúng thứ 3 liên tiếp</li><li>Thử thách +3 · Giải đúng Thử thách kiến thức từ Tự lực</li><li>Đáp nghĩa +2 · Được Tương trợ rồi trả lời đúng câu kế</li></ul><p>Mỗi lần là 1 lượt góp. Câu đúng thường không tự cộng thanh.</p></div></details></div>
+ return <div className={`q4-unity ${host?'is-host':''}`}><StageEmblem stage={u.stage} bar={u.bar} target={u.target} label={`Khối đoàn kết ${u.bar} trên ${u.target} điểm góp`}/><div className="q4-unity-copy"><strong>Khối đoàn kết {Math.min(100,Math.round(Math.max(0,u.bar)/Math.max(1,u.target)*100))}%{u.bar>=u.target?' · Đã đủ':''}</strong>{!host&&<small>Bạn đã góp {s.experience?.myContributions??0}/2 · Chuỗi đúng {s.experience?.streak??0}/3</small>}{s.experience?.owes&&<small>Trả lời đúng câu kế để Đáp nghĩa · Khối +2</small>}<details><summary>Góp sức</summary><div className="q4-unity-sources"><p>Bốn cách lấp Khối đoàn kết</p><ul><li>Tương trợ +3 · Giúp 1 trong 3 người xếp ngay sau</li><li>Chuỗi đúng +2 · Mỗi câu đúng thứ 3 liên tiếp</li><li>Thử thách +3 · Giải đúng Thử thách kiến thức từ Tự lực</li><li>Đáp nghĩa +2 · Được Tương trợ rồi trả lời đúng câu kế</li></ul><p>Mỗi lần là 1 lượt góp. Câu đúng thường không tự cộng thanh.</p></div></details></div></div>
 })

@@ -15,7 +15,7 @@ function load(file){
   if(!name.startsWith('.'))return require(name)
   if(name.endsWith('.css'))return {}
   const target=path.resolve(path.dirname(file),name)
-  if(file.endsWith('DuckExperience.tsx')&&!['./WardrobePortrait','./motion','../experience-contracts'].includes(name))return new Proxy({}, {get:(_,key)=>key==='GroupName'?({name})=>React.createElement('span',null,name):()=>null})
+  if(file.endsWith('DuckExperience.tsx')&&!['./WardrobePortrait','./motion','../experience-contracts'].includes(name))return new Proxy({}, {get:(_,key)=>key==='GroupName'?({name})=>React.createElement('span',null,name):key==='StageEmblem'?({label})=>React.createElement('svg',{className:'q4-emblem',role:'img','aria-label':label}):()=>null})
   const next=['.ts','.tsx'].map(ext=>target+ext).find(p=>fs.existsSync(p))
   return load(next)
  }
@@ -90,10 +90,10 @@ function graphic(style={}){
 }
 {
  const {UnityHUD,Standing}=load(path.join(base,'DuckExperience.tsx'))
- for(const host of [true,false])for(const [bar,text,value] of [[175,'78%',175/225],[225,'100% · Đã đủ',1],[280,'100% · Đã đủ',1]]){
+ for(const host of [true,false])for(const [bar,text] of [[175,'78%'],[225,'100% · Đã đủ'],[280,'100% · Đã đủ']]){
   const s=snapshot();s.experience.unity.bar=bar
   const html=renderToStaticMarkup(React.createElement(UnityHUD,{snapshot:s,host}))
-  assert.ok(html.includes(text),html);assert.ok(html.includes(`value="${value}"`));assert.ok(html.includes(`${bar} trên 225 điểm góp`))
+  assert.ok(html.includes(text),html);assert.ok(!html.includes('<progress')&&html.includes('class="q4-emblem"'),'unity is shown by the stage emblem (drawing covered by duck-stage-emblem.test.cjs), not a progress bar');assert.ok(html.includes(`${bar} trên 225 điểm góp`))
  }
  const a={p:players[0],me:false,lobby:false},b={...a,p:{...players[0],cosmetics:{},shield:2}}
  assert.equal(Standing.compare(a,b),true);assert.equal(Standing.compare(a,{...b,p:{...b.p,points:1}}),false)

@@ -177,3 +177,21 @@ This authorizes integrating the five long living paintings into the Phaser race 
 5. Hosting: tiles ship in `frontend/public/assets/duck-race/` with the frontend on Render (~35 MB).
 Camera-windowed tile streaming (visible tile ±1), old 1536×864 stage painting as the loading/
 no-WebGL fallback, StageSweep transition kept. Scores stay server-authoritative.
+
+## 2026-12-02 — Stage unity emblems replace the progress bar (canvas, approved)
+
+User reply: "ổn rồi, áp dụng vào bản chính" on the stage-emblem canvas
+(https://claude.ai/artifact/69zXj7XeSNy5WVCpkSjk5P, version 5). The canvas is a design reference,
+not a screenshot of the running game. This authorizes replacing the unity `<progress>` bar on the
+player HUD and the host HUD with one emblem per stage:
+1. Chiếc nón lá — at 100% the hat rocks as if worn while walking, a light streak sweeps across it.
+2. Ngôi sao — the star shrinks into the centre of a red flag that unfurls and waves.
+3. Chim bồ câu — olive branch appears, the wing flaps (wing and body cut by their own outlines), clouds drift past.
+4. Con thuyền chung — flag on the mast, the boat bobs on two counter-moving waves.
+5. Hoa sen — petal layers sway, pink glow breathes, ripples spread, pollen rises.
+Rules shared by all five: the whole outline is visible from the start with dashed empty slots;
+about 18–40 large pieces fill in a fixed seeded order; one piece per share of the bar.
+At 100% the finishing motion starts from the last build pose (no jump: seams fade out, new
+scenery fades in) and loops until the stage ends, even if the stage's scenes are still playing.
+Reduced motion: static finished emblem. Bar, target and stage stay server-authoritative; the
+emblem only displays them.
