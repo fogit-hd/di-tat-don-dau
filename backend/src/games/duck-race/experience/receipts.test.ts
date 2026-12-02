@@ -18,7 +18,6 @@ describe('v2 choices, neighbours and recipient receipts',()=>{
   expect(view(r).experience!.candidates!.map(c=>c.id)).toEqual(r.players.slice(1,4).map(p=>p.id))
   expect(view(r).experience!.candidates![0].blocked).toBe('limit')
   expect(()=>chooseTarget(r,p,r.players[1].id,4000)).toThrow()
-  expect(()=>chooseTarget(r,p,r.players[4].id,4000)).toThrow()
   expect(()=>chooseTarget(r,p,p.id,4000)).toThrow()
   for(const q of r.players.slice(1,4))r.experienceState.turns[q.id].helpReceived=1
   expect(view(r).experience!.choices!.help.available).toBe(false)
@@ -92,7 +91,7 @@ describe('v2 choices, neighbours and recipient receipts',()=>{
   const before=r.players.map(p=>p.points);tickExperience(r,999999);expect(r.players.map(p=>p.points)).toEqual(before)
  })
  it('applies deterministic truncated storm tiers, consumes shield only for a positive loss, resets stage counters',()=>{
-  const r=fixture(7);r.experienceState.bar=16
+  const r=fixture(7);r.experienceState.bar=10 // stage 1 target ceil(2.8*7)=20, half missing
   r.players.forEach((p,i)=>{score(r,i,1000);const t=r.experienceState.turns[p.id];t.contributions=[0,1,2,3,0,1,2][i];t.helpReceived=1;t.requestsReceived=2;t.streak=2;t.owes=true})
   r.players[4].shield=r.players[5].shield=r.players[6].shield=1
   tickExperience(r,64000)
@@ -101,8 +100,8 @@ describe('v2 choices, neighbours and recipient receipts',()=>{
   expect(view(r,4).experience!.notices!.at(-1)!.text).toBe('Bảo hộ đã chặn bão')
   for(const t of Object.values(r.experienceState.turns))expect(t).toMatchObject({contributions:0,helpReceived:0,requestsReceived:0,streak:2,owes:true})
   expect(view(r).me!.scoreEvents!.at(-1)!.fx).toBe('lightning')
-  expect(r.experienceState.outcomes[0]).toEqual({stage:1,bar:16,target:32,full:false})
-  score(r,0,1000);r.experienceState.bar=20;tickExperience(r,124000)
+  expect(r.experienceState.outcomes[0]).toEqual({stage:1,bar:10,target:20,full:false})
+  score(r,0,1000);r.experienceState.bar=15;tickExperience(r,124000) // stage 2 target 24, 37.5% missing
   expect(r.players[0].points).toBe(850)
  })
  it('a long tick replays stage outcomes in game time, with no 30 second grant',()=>{

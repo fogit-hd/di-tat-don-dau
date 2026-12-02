@@ -2,7 +2,7 @@ import { randomBytes, randomInt, randomUUID } from 'node:crypto'
 import { MAIN_QUESTIONS, BONUS_QUESTIONS } from './questions'
 import { DUCK_COLORS, type DuckColor, type ExperienceSnapshot as RaceSnapshot, type ExperienceShared, type ExperiencePrivate, type RaceLog } from '../contracts'
 import { RaceError, joinRace as legacyJoin, type RaceRoom, type Racer } from '../engine'
-import { EXPERIENCE_RULES as R, HEAD_COSMETICS, BODY_COSMETICS, OUTFIT_COSMETICS, type QuizPhase, type ChoiceKind, type Cosmetics, type ScoreEvent, type RoomEntry, type ExperienceNotice, type EventFX } from '../experience-contracts'
+import { EXPERIENCE_RULES as R, unityTarget, questionDurationMs, HEAD_COSMETICS, BODY_COSMETICS, OUTFIT_COSMETICS, type QuizPhase, type ChoiceKind, type Cosmetics, type ScoreEvent, type RoomEntry, type ExperienceNotice, type EventFX } from '../experience-contracts'
 
 type Turn = { phase: QuizPhase; until: number; reward: number; cycle: number; cosmetics: Cosmetics; seq: number; raceDepth?: number; events: ScoreEvent[]; bonusPending?: boolean; bonusIndex?: number; notices?: ExperienceNotice[]; choice?: ChoiceKind; contributions: number; totalContributions: number; streak: number; owes: boolean; helpReceived: number; requestsReceived: number }
 type StageOutcome = { stage: number; bar: number; target: number; full: boolean }
@@ -84,12 +84,12 @@ function currentQuestion(room:RaceRoom,p:Racer){
  }
  const t=turn(room,p);return t.bonusIndex===undefined?bank[(p.deck[p.cursor%p.deck.length]??0)%bank.length]:BONUS_QUESTIONS[t.bonusIndex]
 }
-function open(room:RaceRoom,p:Racer,at:number){const s=turn(room,p);if(s.bonusPending){s.bonusPending=false;s.bonusIndex=randomInt(BONUS_QUESTIONS.length)}else if(p.cursor>=bank.length){s.phase='complete';s.until=0;return}s.phase='question';s.until=at+R.questionMs;s.reward=randomInt(50,151);s.cycle++;s.choice=undefined;p.questionAt=at;p.answer=undefined}
+function open(room:RaceRoom,p:Racer,at:number){const s=turn(room,p);if(s.bonusPending){s.bonusPending=false;s.bonusIndex=randomInt(BONUS_QUESTIONS.length)}else if(p.cursor>=bank.length){s.phase='complete';s.until=0;return}s.phase='question';s.until=at+questionDurationMs(currentQuestion(room,p));s.reward=randomInt(50,151);s.cycle++;s.choice=undefined;p.questionAt=at;p.answer=undefined}
 export function openQuestion(room:RaceRoom,p:Racer,now=Date.now()){
  active(room,now);if(turn(room,p).phase!=='ready')throw new RaceError('Câu hỏi chưa sẵn sàng.');open(room,p,state(room).elapsed)
 }
 export function armHope(room:RaceRoom,p:Racer,now=Date.now()){
- active(room,now);if(!['ready','wait','wrong'].includes(turn(room,p).phase)||p.starUsed||p.starArmed)throw new RaceError('Ngôi sao dùng một lần, trước câu hỏi kế tiếp.')
+ active(room,now);if(!['ready','wait','wrong','choice','target'].includes(turn(room,p).phase)||p.starUsed||p.starArmed)throw new RaceError('Ngôi sao dùng một lần, trước câu hỏi kế tiếp.')
  p.starArmed=p.starUsed=true;log(room,p,'Đã dùng Ngôi sao hi vọng cho câu kế tiếp.',now)
 }
 function resolveAnswer(room:RaceRoom,p:Racer,choice:string|null,at:number){
@@ -125,10 +125,12 @@ function contribute(room:RaceRoom,p:Racer,amount:number,source:string,at:number)
  const t=turn(room,p);state(room).bar+=amount;t.contributions++;t.totalContributions++
  notice(room,p,p,source,`${source} · Khối +${amount} · 1 lượt góp`,0,at)
 }
-function neighbours(room:RaceRoom,p:Racer,choice:ChoiceKind,ranks=rankExperience(room)){
+function neighbours(room:RaceRoom,p:Racer,choice:ChoiceKind,ranks=rankExperience(room),reach=3){
  const i=ranks.indexOf(p)
- return choice==='help'?ranks.slice(i+1,i+4):choice==='request'&&i>=ranks.length/2?ranks.slice(Math.max(0,i-3),i):[]
+ return choice==='help'?ranks.slice(i+1,i+1+reach):choice==='request'&&i>=ranks.length/2?ranks.slice(Math.max(0,i-reach),i):[]
 }
+/** Scores move while a player is choosing, so a pick from the list they saw may now sit a few places further away. */
+const TARGET_REACH=6
 function choiceAvailability(room:RaceRoom,p:Racer,ranks=rankExperience(room)){
  const eligible=(choice:ChoiceKind)=>neighbours(room,p,choice,ranks).some(q=>choice==='help'?turn(room,q).helpReceived<1:turn(room,q).requestsReceived<2)
  const help=eligible('help'),lower=ranks.indexOf(p)>=room.players.length/2,request=lower&&eligible('request')
@@ -154,7 +156,7 @@ export function chooseTarget(room:RaceRoom,p:Racer,targetId:string,now=Date.now(
  const option=choiceAvailability(room,p)[choice]
  // Ranking and stage limits are revalidated at settlement, never trusted from a stale snapshot.
  if(!option.available)throw new RaceError(option.reason)
- const q=neighbours(room,p,choice).find(q=>q.id===targetId)
+ const q=neighbours(room,p,choice,undefined,TARGET_REACH).find(q=>q.id===targetId)
  if(!q)throw new RaceError('Chỉ chọn một trong 3 người xếp liền kề theo hướng của lựa chọn.')
  const qt=turn(room,q)
  if(choice==='help'){
@@ -179,7 +181,7 @@ export function chooseTarget(room:RaceRoom,p:Racer,targetId:string,now=Date.now(
  t.phase='wait';t.until=at+R.waitMs
 }
 function settleStage(room:RaceRoom,at:number){
- const s=state(room),target=Math.ceil(4.5*room.players.length),bar=s.bar,full=bar>=target,stage=s.settledStages+1
+ const s=state(room),stage=s.settledStages+1,target=unityTarget(room.players.length,stage),bar=s.bar,full=bar>=target
  for(const p of room.players){
   const t=turn(room,p),c=t.contributions,tier=Math.min(c,3)
   if(full){
@@ -195,7 +197,7 @@ function settleStage(room:RaceRoom,at:number){
  s.outcomes.push({stage,bar,target,full});s.settledStages=stage;s.bar=0
 }
 export function customizeExperience(room:RaceRoom,p:Racer,data:{color?:string;glasses?:string;scarf?:string;outfit?:string}){
- if(room.phase!=='lobby')throw new RaceError('Chỉ đổi diện mạo trong sảnh chờ.')
+ if(room.phase!=='lobby'&&room.phase!=='countdown')throw new RaceError('Chỉ đổi diện mạo trong sảnh chờ.')
  if(!DUCK_COLORS.includes(data.color as DuckColor)||!(HEAD_COSMETICS as readonly string[]).includes(data.glasses??'')||!(BODY_COSMETICS as readonly string[]).includes(data.scarf??'')||!(OUTFIT_COSMETICS as readonly string[]).includes(data.outfit??''))throw new RaceError('Diện mạo không hợp lệ.')
  if(data.outfit&&(data.glasses||data.scarf))throw new RaceError('Bộ liền không đi cùng trang sức rời. Hãy chọn bộ liền hoặc trang sức.')
  p.color=data.color as DuckColor;p.model='duckee';p.gearHead=p.gearBody=undefined
@@ -246,11 +248,11 @@ export function experienceSnapshotContext(room:RaceRoom,now=Date.now()){
  const players=ranks.map((p,i)=>{const t=s.turns[p.id];return {id:p.id,name:p.name,color:p.color,points:p.points,y:t.raceDepth??0,rank:i+1,connected:p.connected,correct:p.correct,answered:p.answered,shield:p.shield,cosmetics:t.cosmetics,scoreEvents:t.events.slice(-3).map(({seq,at,delta,fx})=>({seq,at,delta,...(fx?{fx}:{})})),contributions:t.totalContributions}})
  const puller=room.phase==='finished'?[...ranks].sort((a,b)=>s.turns[b.id].totalContributions-s.turns[a.id].totalContributions)[0]:undefined
  const base={mode:'quiz-v4' as const,code:room.code,phase:room.phase,serverTime:now,revision:room.revision||0,startedAt:room.startedAt,endsAt:room.phase==='racing'||room.phase==='countdown'?room.startedAt+R.durationMs+s.pausedMs:room.endsAt,duration:R.durationMs,hazards:[],questionCount:bank.length,winnerId:room.winnerId,finishReason:room.finishReason,storage:room.storage,
- experience:{elapsed:s.elapsed,paused:s.pauseAt!==undefined,era:Math.min(R.eraCount-1,Math.floor(s.elapsed/R.eraMs)),capacity:R.capacity,puller:puller?{id:puller.id,name:puller.name,contributions:s.turns[puller.id].totalContributions}:undefined,unity:{stage:Math.min(R.eraCount,s.settledStages+1),bar:s.bar,target:Math.ceil(4.5*room.players.length),outcomes:s.outcomes.map(o=>o.full)}}}
+ experience:{elapsed:s.elapsed,paused:s.pauseAt!==undefined,era:Math.min(R.eraCount-1,Math.floor(s.elapsed/R.eraMs)),capacity:R.capacity,puller:puller?{id:puller.id,name:puller.name,contributions:s.turns[puller.id].totalContributions}:undefined,unity:{stage:Math.min(R.eraCount,s.settledStages+1),bar:s.bar,target:unityTarget(room.players.length,Math.min(R.eraCount,s.settledStages+1)),outcomes:s.outcomes.map(o=>o.full)}}}
  const shared:ExperienceShared={...base,players:players.map(p=>[p.id,p.name,p.color,p.points,p.y,p.shield,p.connected,p.correct,p.answered,[HEAD_COSMETICS.indexOf(p.cosmetics!.glasses),BODY_COSMETICS.indexOf(p.cosmetics!.scarf),OUTFIT_COSMETICS.indexOf(p.cosmetics!.outfit??'')],p.contributions,p.scoreEvents.map(e=>[e.seq,e.at,e.delta,...(e.fx?[e.fx]:[])] as [number,number,number,EventFX?])])}
  function privatePart(playerId?:string,transport=false):ExperiencePrivate{
   const p=room.players.find(p=>p.id===playerId),t=p&&s.turns[p.id],q=p&&t?.phase==='question'&&currentQuestion(room,p)
-  const data:ExperiencePrivate={playerId,question:p&&t?.phase==='question'&&q&&room.phase==='racing'?{id:`${q.id}:${t.cycle}`,prompt:q.prompt,options:q.options,deadline:room.startedAt+s.pausedMs+t.until,number:t.bonusIndex===undefined?p.cursor+1:bank.length+1+t.bonusIndex}:undefined,
+  const data:ExperiencePrivate={playerId,question:p&&t?.phase==='question'&&q&&room.phase==='racing'?{id:`${q.id}:${t.cycle}`,prompt:q.prompt,options:q.options,deadline:room.startedAt+s.pausedMs+t.until,ms:questionDurationMs(q),number:t.bonusIndex===undefined?p.cursor+1:bank.length+1+t.bonusIndex}:undefined,
    answer:p?.answer,starArmed:p?.starArmed,starUsed:p?.starUsed,logs:(p?p.logs:room.logs).slice(0,room.phase==='finished'?300:12),
    experience:{myContributions:t?.contributions,streak:t?t.streak%3:undefined,owes:t?.owes,quiz:t?{phase:t.phase,until:t.until,reward:['question','choice','target'].includes(t.phase)?t.reward:0,number:t.bonusIndex===undefined?Math.min(bank.length,p!.cursor+1):bank.length+1+t.bonusIndex,bonus:t.bonusIndex!==undefined,pendingChallenge:!!t.bonusPending}:undefined,
     choices:p&&t&&['choice','target'].includes(t.phase)?choiceAvailability(room,p,ranks):undefined,choice:t?.choice,candidates:p&&t?.phase==='target'&&t.choice?neighbours(room,p,t.choice,ranks).map(q=>({id:q.id,name:q.name,points:q.points,rank:ranks.indexOf(q)+1,shield:q.shield>0,...((t.choice==='help'?s.turns[q.id].helpReceived>=1:s.turns[q.id].requestsReceived>=2)?{blocked:'limit' as const}:{})})):undefined,notices:t?.notices?.slice(-32)}}

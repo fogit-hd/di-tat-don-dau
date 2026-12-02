@@ -46,7 +46,7 @@ export type RacerView = {
 }
 export type WindGust = { id: string; direction: -1 | 1; startedAt: number; endsAt: number; strength: number }
 export type HazardView = { id: string; position: number; offset: number; worldX?:number;worldY?:number;rowId?:string;lane?:0|1|2;freeLane?:0|1|2;category?: 'obstacle' | 'environment'; kind: keyof typeof OBSTACLE_RULES | 'rock' | 'whirlwind' | 'gate' | 'hurdle' | 'beam' | 'boulder' | 'rain' | 'tailwind' | 'headwind'; spanY?:number; thicknessX?:number; heightZ?:number; alertedAt?:number; caughtAt?:number; caughtRacerId?:string; width?:number; moving?:boolean; phase?:number; expiresAt: number }
-export type QuestionView = { id: string; prompt: string; options: { id: string; text: string }[]; deadline: number; number: number }
+export type QuestionView = { id: string; prompt: string; options: { id: string; text: string }[]; deadline: number; number: number; ms?: number }
 export type AnswerView = { selected: string | null; correct: string; explanation: string; reward: number; stake: number; nextAt: number }
 export type RaceSnapshot<T = RacerView> = {
   mode?: 'quiz-v4'; experience?: ExperienceView;

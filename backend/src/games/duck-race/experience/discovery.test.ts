@@ -25,7 +25,7 @@ describe('v2 four contribution sources, challenge and saved rooms',()=>{
   }
   expect(r.experienceState.bar).toBe(4)
   t.phase='ready';answer(r,0,false,now);expect(t.streak).toBe(0)
-  t.phase='ready';t.streak=2;openQuestion(r,r.players[0],now+1);tickExperience(r,now+10001)
+  t.phase='ready';t.streak=2;openQuestion(r,r.players[0],now+1);tickExperience(r,r.startedAt+t.until+1)
   expect(t.streak).toBe(0);expect(t.contributions).toBe(2)
  })
  it('clears owes on the next answer, contributes only when correct, and can combine all answer sources',()=>{
@@ -40,7 +40,7 @@ describe('v2 four contribution sources, challenge and saved rooms',()=>{
  })
  it('timeout also clears owes without contributing',()=>{
   const r=setup(),p=r.players[0],t=r.experienceState.turns[p.id];t.owes=true
-  openQuestion(r,p,4000);tickExperience(r,14000)
+  openQuestion(r,p,4000);tickExperience(r,r.startedAt+t.until)
   expect(t.owes).toBe(false);expect(t.contributions).toBe(0)
  })
  it('wrong bonus gives no challenge contribution and respects star penalty',()=>{
@@ -60,7 +60,7 @@ describe('v2 four contribution sources, challenge and saved rooms',()=>{
   const t=raw.experienceState.turns[p.id];for(const key of ['contributions','totalContributions','streak','owes','helpReceived','requestsReceived'])delete t[key]
   t.phase=phase;t.chest={event:{effect:'swap'}};raw.experienceState.grantCount=0;p.shield=3
   tickExperience(raw,34000)
-  expect(view(raw).experience).toMatchObject({quiz:{phase:'choice'},unity:{bar:0,target:32},myContributions:0,streak:0,owes:false})
+  expect(view(raw).experience).toMatchObject({quiz:{phase:'choice'},unity:{bar:0,target:20},myContributions:0,streak:0,owes:false})
   expect(p.shield).toBe(1);expect(p.points).toBe(7000)
   tickExperience(raw,64000);expect(raw.experienceState.outcomes).toHaveLength(1)
  })
@@ -79,9 +79,9 @@ describe('v2 four contribution sources, challenge and saved rooms',()=>{
  })
  it('a late tick replays star timeout at its deadline before subsequent stage losses and finishes once',()=>{
   const r=setup(1),p=r.players[0];armHope(r,p,4000);openQuestion(r,p,4000)
-  tickExperience(r,304000)
+  const deadline=r.experienceState.turns[p.id].until;tickExperience(r,304000)
   const events=r.experienceState.turns[p.id].events
-  expect(events.find(e=>e.reason.includes('Ngôi sao hi vọng'))).toMatchObject({at:10000,delta:-50})
+  expect(events.find(e=>e.reason.includes('Ngôi sao hi vọng'))).toMatchObject({at:deadline,delta:-50})
   expect(events.filter(e=>e.reason==='Bão chia rẽ').map(e=>e.at)).toEqual([60000,120000,180000,240000,300000])
   expect(r.phase).toBe('finished');expect(r.experienceState.outcomes).toHaveLength(5)
  })

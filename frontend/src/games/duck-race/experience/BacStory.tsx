@@ -11,6 +11,17 @@ import './bac-story.css'
  * the approved canvas at every size). `collapsible` lets a player fold the story board down to its
  * title; the photo never moves. A new stage opens the board again because the story has changed.
  */
+/** Ink-and-brass seal for the story fold: a brush-tapered arrow inside a stamped ring, drawn for the parchment board.
+ * The arrow points up (roll the story up); the folded state turns only the arrow, never the ring. */
+function FoldSeal(){return <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false">
+ <circle cx="16" cy="16" r="14.6" fill="#f7e7bf" stroke="#a77b3c" strokeWidth="1.3"/>
+ <circle cx="16" cy="16" r="11.6" fill="none" stroke="#a77b3c" strokeOpacity=".6" strokeWidth=".8" strokeDasharray="1.4 2.3" strokeLinecap="round"/>
+ <g className="q4-bac-fold-arrow" fill="currentColor">
+  <path d="M8.7 18.6C11.3 15.9 13.6 13.3 15.6 10.4h.8c2 2.9 4.3 5.5 6.9 8.2l-.95 1.05C20.1 17.5 18 15.4 16 13.1c-2 2.3-4.1 4.4-6.35 6.55Z"/>
+  <circle cx="8.9" cy="19.1" r=".95"/><circle cx="23.1" cy="19.1" r=".95"/>
+  <path d="M13.4 22.6h5.2" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" opacity=".55"/>
+ </g>
+</svg>}
 export const BacStory=memo(function BacStory({stage,reduced,sky=.64,compactBelow=0,collapsible=false}:{stage:number;reduced:boolean;sky?:number;compactBelow?:number;collapsible?:boolean}) {
  const [shown,setShown]=useState(stage),[motion,setMotion]=useState(''),[foldedStage,setFoldedStage]=useState(-1),[openedStage,setOpenedStage]=useState(-1)
  const folded=collapsible&&foldedStage===shown,opened=collapsible&&!folded&&openedStage===shown
@@ -74,6 +85,6 @@ export const BacStory=memo(function BacStory({stage,reduced,sky=.64,compactBelow
  const photo=`/assets/duck-race/host-v1/portraits/bac-stage${shown+1}.webp`
  return <div className={`q4-bac ${motion} ${collapsible?'is-collapsible':''} ${folded?'is-folded':''} ${opened?'is-opened':''}`} ref={root} data-reduced={reduced} aria-label={`Câu chuyện chặng ${shown+1}`} style={{'--s':1} as CSSProperties}>
   <figure className="q4-bac-sky" data-box={data.portraitBox.join(',')}><img src={photo} alt={data.alt} title={data.creditTitle}/></figure>
-  <aside className="q4-bac-story" data-box={data.storyBox.join(',')}>{collapsible&&<button type="button" className="q4-bac-fold" aria-expanded={!folded} aria-label={folded?'Mở nội dung câu chuyện':'Thu gọn câu chuyện'} onClick={()=>{if(folded){setFoldedStage(-1);setOpenedStage(shown)}else{setFoldedStage(shown);setOpenedStage(-1)}}}><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3 10 5-5 5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg></button>}<b className="q4-bac-one">{data.title}</b><p>{data.body}</p><i className="q4-bac-orn" aria-hidden="true">❦</i><em className="q4-bac-one">{data.closing}</em></aside>
+  <aside className="q4-bac-story" data-box={data.storyBox.join(',')}>{collapsible&&<button type="button" className="q4-bac-fold" aria-expanded={!folded} aria-label={folded?'Mở nội dung câu chuyện':'Thu gọn câu chuyện'} onClick={()=>{if(folded){setFoldedStage(-1);setOpenedStage(shown)}else{setFoldedStage(shown);setOpenedStage(-1)}}}><FoldSeal/></button>}<b className="q4-bac-one">{data.title}</b><p>{data.body}</p><i className="q4-bac-orn" aria-hidden="true">❦</i><em className="q4-bac-one">{data.closing}</em></aside>
  </div>
 })
