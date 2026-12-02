@@ -21,6 +21,6 @@
 .q4-bac.is-opened .q4-bac-story :is(p,.q4-bac-orn,em){animation:q4-bacUnfold .45s cubic-bezier(.2,.7,.2,1) both}
 @keyframes q4-bacUnfold{from{opacity:0;clip-path:inset(0 0 100% 0);transform:translateY(-6px)}to{opacity:1;clip-path:inset(0 0 -2% 0);transform:none}}
 .q4-bac.is-collapsible .q4-bac-story b{padding-inline:30px}
-.q4-bac .q4-bac-fold{position:absolute;top:2px;right:2px;width:32px;height:32px;min-height:32px;display:grid;place-items:center;padding:0;border:1px solid #a77b3c88;border-radius:50%;background:#fbf0d3;color:#7d1d12;cursor:pointer;pointer-events:auto}
-.q4-bac .q4-bac-fold svg{transition:transform .2s}.q4-bac.is-folded .q4-bac-fold svg{transform:rotate(180deg)}
+.q4-bac .q4-bac-fold{position:absolute;top:6px;right:6px;width:30px;height:30px;min-height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;color:#7d1d12;cursor:pointer;pointer-events:auto;filter:drop-shadow(0 1px 0 #fff8e4) drop-shadow(0 1px 1.5px #5a3a1255);transition:transform .15s}.q4-bac .q4-bac-fold:hover{transform:scale(1.06)}.q4-bac .q4-bac-fold:active{transform:scale(.96)}.q4-bac.is-folded .q4-bac-fold{top:50%;translate:0 -50%}
+.q4-bac-fold-arrow{transform-box:view-box;transform-origin:16px 16px;transition:transform .22s cubic-bezier(.2,.8,.2,1)}.q4-bac.is-folded .q4-bac-fold-arrow{transform:rotate(180deg)}@media(prefers-reduced-motion:reduce){.q4-bac-fold-arrow,.q4-bac .q4-bac-fold{transition:none}}
 .q4-bac-fold:focus-visible{outline:2px solid #7d1d12;outline-offset:2px}

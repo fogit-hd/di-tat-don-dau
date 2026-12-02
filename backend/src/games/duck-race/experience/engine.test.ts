@@ -54,7 +54,7 @@ describe('V4 points-only rooms',()=>{
  })
  it('does not open or time out a question before the player presses the question button',()=>{
   const f=fixture();tickExperience(f.room,f.at+19000);expect(snapshotExperience(f.room,f.p.id).experience?.quiz?.phase).toBe('ready');expect(f.p.answered).toBe(0)
-  openQuestion(f.room,f.p,f.at+19000);const s=snapshotExperience(f.room,f.p.id,f.at+19000);expect(s.question?.deadline).toBe(f.at+29000)
+  openQuestion(f.room,f.p,f.at+19000);const s=snapshotExperience(f.room,f.p.id,f.at+19000);expect(s.question?.deadline).toBe(f.at+19000+s.question!.ms!)
   expect(s.question).not.toHaveProperty('correctOptionId');expect(s.players[0]).not.toHaveProperty('token');expect(s.players[0]).not.toHaveProperty('deck')
   expect(snapshotExperience(f.room).experience?.quiz).toBeUndefined()
  })
@@ -69,7 +69,7 @@ describe('V4 points-only rooms',()=>{
  it('locks wrong answers for ten seconds, then exposes only one fresh timed question',()=>{
   const f=fixture();openQuestion(f.room,f.p,f.at);const first=snapshotExperience(f.room,f.p.id).question!.id;answer(f,false)
   expect(snapshotExperience(f.room,f.p.id).question).toBeUndefined();expect(()=>openQuestion(f.room,f.p,f.at+9999)).toThrow()
-  tickExperience(f.room,f.at+10000);const second=snapshotExperience(f.room,f.p.id,f.at+10000);expect(second.question!.id).not.toBe(first);expect(second.question!.deadline).toBe(f.at+20000)
+  tickExperience(f.room,f.at+10000);const second=snapshotExperience(f.room,f.p.id,f.at+10000);expect(second.question!.id).not.toBe(first);expect(second.question!.deadline).toBe(f.at+10000+second.question!.ms!)
   expect(()=>submitAnswer(f.room,f.p,first,'a',f.at+10001)).toThrow('đã đổi')
  })
  it('arms a single star before the next question, doubles its reward, and never charges a stake',()=>{
@@ -85,9 +85,10 @@ describe('V4 points-only rooms',()=>{
  })
 
  it('pauses question and stage timers together without giving repeated pause rewards',()=>{
-  const f=fixture();openQuestion(f.room,f.p,f.at);pauseExperience(f.room,true,f.at+1000);tickExperience(f.room,f.at+61000);expect(snapshotExperience(f.room,f.p.id).experience?.elapsed).toBe(1000)
+  const f=fixture();openQuestion(f.room,f.p,f.at);const ms=snapshotExperience(f.room,f.p.id).question!.ms!;pauseExperience(f.room,true,f.at+1000);tickExperience(f.room,f.at+61000);expect(snapshotExperience(f.room,f.p.id).experience?.elapsed).toBe(1000)
   expect(()=>submitAnswer(f.room,f.p,'fake','a',f.at+61000)).toThrow('tạm dừng');pauseExperience(f.room,false,f.at+61000);expect(f.room.endsAt).toBe(f.at+R.durationMs+60000)
-  tickExperience(f.room,f.at+70000);expect(snapshotExperience(f.room,f.p.id).experience?.quiz?.phase).toBe('wrong');expect(f.p.points).toBe(0)
+  tickExperience(f.room,f.at+60000+ms-1);expect(snapshotExperience(f.room,f.p.id).experience?.quiz?.phase).toBe('question')
+  tickExperience(f.room,f.at+60000+ms);expect(snapshotExperience(f.room,f.p.id).experience?.quiz?.phase).toBe('wrong');expect(f.p.points).toBe(0)
  })
 
 })

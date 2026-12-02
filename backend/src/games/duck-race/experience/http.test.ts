@@ -62,7 +62,7 @@ describe('v2 HTTP actions',()=>{
   expect((await request(path,{type:'choice',choice:'help'},p.token)).data.experience.quiz.phase).toBe('target')
   expect((await request(path,{type:'target',targetId:p.id},p.token)).status).toBe(400)
   const applied=await request(path,{type:'target',targetId:room.players[1].id},p.token)
-  expect(applied.status).toBe(200);expect(applied.data.experience.unity.bar).toBe(3)
+  expect(applied.status).toBe(200);expect(applied.data.experience.unity.bar).toBe(4) // +1 correct answer, +3 Tương trợ
   expect((await request(path,{type:'target',targetId:room.players[1].id},p.token)).status).toBe(400)
  })
 })
@@ -79,13 +79,13 @@ if(process.env.DUCK_V4_QA==='1')it('serves local v2 browser fixtures until stopp
   const now=Date.now();room.phase='lobby';room.experienceState={turns:room.experienceState.turns,pausedMs:0,elapsed:0,bar:0,settledStages:0,outcomes:[]}
   room.winnerId=undefined;room.finishReason=undefined;room.logs=[]
   for(const [i,p] of room.players.entries()){
-   const t=room.experienceState.turns[p.id];Object.assign(t,{phase:'ready',until:0,choice:undefined,bonusPending:false,bonusIndex:undefined,contributions:0,totalContributions:i,streak:0,owes:false,helpReceived:0,requestsReceived:0,notices:[],events:[],seq:0})
+   const t=room.experienceState.turns[p.id];Object.assign(t,{phase:'ready',until:0,choice:undefined,bonusPending:false,bonusIndex:undefined,given:0,totalGiven:i,streak:0,owes:false,helpReceived:0,requestsReceived:0,notices:[],events:[],seq:0})
    p.cursor=0;p.correct=p.answered=0;p.starArmed=p.starUsed=false;p.shield=0;p.answer=undefined;p.logs=[]
    changePoints(room,p,1000-i*100-p.points,'QA',0)
   }
   startExperience(room,now-3000);tickExperience(room,now)
   const p=room.players[0],t=room.experienceState.turns[p.id]
-  room.experienceState.bar=12;t.contributions=1;t.streak=2
+  room.experienceState.bar=12;t.given=1;t.streak=2
   if(mode==='question')openQuestion(room,p,now)
   if(['choice','upper-choice','help-target','request-target'].includes(mode)){
    if(mode==='request-target'||mode==='choice')changePoints(room,p,350-p.points,'QA',0)

@@ -14,7 +14,7 @@ describe('v2 bounded random rewards and conserved transfers',()=>{
   expect(p.points-before).toBe(50);expect(p.shield).toBe(special===0?1:0)
   expect(!!r.experienceState.turns[p.id].bonusPending).toBe(special===1)
   expect(draw.mock.calls).toEqual([[30,51],[10]])
-  expect(view(r).experience!.myContributions).toBe(0)
+  expect(view(r).experience!.myGiven).toBe(0)
  })
  it('shield never stacks beyond one',()=>{
   const r=setup(),p=choiceTurn(r);p.shield=1

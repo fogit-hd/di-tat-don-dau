@@ -35,7 +35,7 @@ export const OBSTACLE_RULES = {
   catcher: { title: 'Người bắt vịt', hint: 'Né tầm lưới · bị bắt sẽ chốt điểm và kết thúc lượt', height: 180 },
 } as const
 export type RacerView = {
-  cosmetics?: Cosmetics; scoreEvents?: ScoreEvent[]; contributions?: number;
+  cosmetics?: Cosmetics; scoreEvents?: ScoreEvent[]; contributions?: number; // Total unity points given (quiz-v4).
   id: string; name: string; color: DuckColor; model: 'duckee' | 'ducky'; points: number;
   progress: number; target: number; x: number; y: number; lateral: number; facingX: number; facingY: number; rank: number; connected: boolean; correct: number; answered: number;
   gearHead?:GearId;gearBody?:GearId;mode?:'ground'|'water'|'mud';jumpCount?:number;jumpStartedAt?:number;jumpDuration?:number;jumpFrom?:number;airSpeed?:number;guardHeld?:boolean;guardUntil?:number;parryUntil?:number;attackStyle?:'idle'|'run'|'air';recoveryUntil?:number;knockUntil?:number;
@@ -46,7 +46,7 @@ export type RacerView = {
 }
 export type WindGust = { id: string; direction: -1 | 1; startedAt: number; endsAt: number; strength: number }
 export type HazardView = { id: string; position: number; offset: number; worldX?:number;worldY?:number;rowId?:string;lane?:0|1|2;freeLane?:0|1|2;category?: 'obstacle' | 'environment'; kind: keyof typeof OBSTACLE_RULES | 'rock' | 'whirlwind' | 'gate' | 'hurdle' | 'beam' | 'boulder' | 'rain' | 'tailwind' | 'headwind'; spanY?:number; thicknessX?:number; heightZ?:number; alertedAt?:number; caughtAt?:number; caughtRacerId?:string; width?:number; moving?:boolean; phase?:number; expiresAt: number }
-export type QuestionView = { id: string; prompt: string; options: { id: string; text: string }[]; deadline: number; number: number }
+export type QuestionView = { id: string; prompt: string; options: { id: string; text: string }[]; deadline: number; number: number; ms?: number }
 export type AnswerView = { selected: string | null; correct: string; explanation: string; reward: number; stake: number; nextAt: number }
 export type RaceSnapshot<T = RacerView> = {
   mode?: 'quiz-v4'; experience?: ExperienceView;
@@ -62,7 +62,7 @@ import type { Cosmetics, ExperienceView, ScoreEvent, EventFX } from './experienc
 export type QuizRacerView = Pick<RacerView, 'id'|'name'|'color'|'points'|'rank'|'y'|'shield'|'connected'|'correct'|'answered'|'cosmetics'|'contributions'> & { scoreEvents?: Pick<ScoreEvent, 'seq'|'at'|'delta'|'fx'>[] }
 export type ExperienceSnapshot = RaceSnapshot<QuizRacerView>
 export type ExperiencePrivate = Pick<ExperienceSnapshot, 'question'|'answer'|'starArmed'|'starUsed'|'logs'> & {
- playerId?: string; experience: Pick<ExperienceView, 'quiz'|'choices'|'choice'|'candidates'|'notices'|'myContributions'|'streak'|'owes'>
+ playerId?: string; experience: Pick<ExperienceView, 'quiz'|'choices'|'choice'|'candidates'|'notices'|'myGiven'|'streak'|'owes'>
 }
 // Positional tuples remove repeated keys from the 50-player broadcast.
 export type QuizPlayerWire = [string, string, DuckColor, number, number, number, boolean, number, number, [number, number, number], number, [number, number, number, EventFX?][]]

@@ -1,5 +1,14 @@
 /** Duck Race V4 public DTOs. No answer keys or private random draws. */
 export const EXPERIENCE_RULES = { durationMs: 300000, capacity: 50, questionMs: 10000, wrongMs: 10000, waitMs: 5000, eraMs: 60000, eraCount: 5, pixelsPerPoint: 3.2, cruiseSpeed: 140 } as const
+/** Khối đoàn kết target for a stage (1-based). Rises each stage so the class can win early stages while learning. */
+export const UNITY_FACTORS = [2.6, 3.0, 3.2, 3.4, 3.6] as const
+export function unityTarget(players: number, stage: number): number { return Math.ceil(UNITY_FACTORS[Math.min(UNITY_FACTORS.length, Math.max(1, stage)) - 1] * players) }
+/** Answer time grows with the text a phone player must read: 10–18 s, in 0.5 s steps. */
+export function questionDurationMs(q: { prompt: string; options: { text: string }[] }): number {
+ const chars = q.prompt.length + q.options.reduce((n, o) => n + o.text.length, 0)
+ return Math.round(Math.min(18000, Math.max(EXPERIENCE_RULES.questionMs, 8000 + 40 * chars)) / 500) * 500
+}
+export function unityPercent(given: number, target: number): string { return (target > 0 ? given / target * 100 : 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '%' }
 export type QuizPhase = 'ready' | 'question' | 'choice' | 'target' | 'wait' | 'wrong' | 'complete'
 export type ChoiceKind = 'self' | 'help' | 'request'
 export type ChoiceAvailability = { available: boolean; reason: string }
@@ -20,8 +29,8 @@ export type ExperienceNotice = { id: string; at: number; eventId: string; title:
 export type ExperienceView = {
  elapsed: number; paused: boolean; era: number; capacity: number;
  unity: { stage: number; bar: number; target: number; outcomes: boolean[] };
- puller?: { id: string; name: string; contributions: number };
- myContributions?: number; streak?: number; owes?: boolean;
+ puller?: { id: string; name: string; contributions: number }; // Total points given to the unity bar over the race.
+ myGiven?: number; streak?: number; owes?: boolean;
  choices?: Record<ChoiceKind, ChoiceAvailability>; choice?: ChoiceKind; candidates?: TargetCandidate[];
  quiz?: { phase: QuizPhase; until: number; reward: number; number: number; bonus?: boolean; pendingChallenge?: boolean };
  notices?: ExperienceNotice[];
