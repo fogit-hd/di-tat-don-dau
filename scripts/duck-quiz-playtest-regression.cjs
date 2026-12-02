@@ -42,14 +42,14 @@ const snapshot=(overrides={})=>({mode:'quiz-v4',phase:'racing',serverTime:1000,d
  assert.equal(m.actors.get(p.id).offset,0,'packet does not jump x')
  m.update([p],180,p.id,1280,1);const before=m.actors.get(p.id).offset;p.points=200;m.update([p],180,p.id,1280,1)
  assert.equal(m.actors.get(p.id).offset,before,'in-flight target retargeting stays continuous')
- m.update([p],530,p.id,1280,1)
+ m.update([p],830,p.id,1280,1)
  const {EXPERIENCE_RULES}=load(path.resolve(base,'../experience-contracts.ts'))
  assert.equal(m.actors.get(p.id).offset,200*EXPERIENCE_RULES.pixelsPerPoint)
- const rival={...p,id:'rival',points:1000};m.update([p,rival],546,p.id,1280,1)
- const camera=m.camera;m.update([rival,p],562,rival.id,1280,1)
+ const rival={...p,id:'rival',points:1000};m.update([p,rival],846,p.id,1280,1)
+ m.update([rival,p],862,rival.id,1280,1)
  const desired=Math.max(0,m.actors.get(rival.id).worldX-1280*.38)
- assert.ok(m.camera>camera&&m.camera<desired,'leader switch keeps the existing camera smoothing')
- console.log('PASS continuous 350ms score targets, interrupted gains and smoothed camera')
+ assert.ok(Math.abs(m.camera-desired)<1e-6,'a new focus starts framed on its duck; later score moves lag ~1s')
+ console.log('PASS continuous 650ms score dashes, interrupted gains and focus camera')
 }
 let allocations=0,colorCalls=0
 // Explicit fluent stand-in: records the real scene's allocations and text raster calls.
@@ -94,16 +94,34 @@ function graphic(style={}){
   const s=snapshot();s.experience.unity.bar=bar
   const html=renderToStaticMarkup(React.createElement(UnityHUD,{snapshot:s,host}))
   assert.ok(html.includes(text),html);assert.ok(!html.includes('<progress')&&html.includes('class="q4-emblem"'),'unity is shown by the stage emblem (drawing covered by duck-stage-emblem.test.cjs), not a progress bar');assert.ok(html.includes(`${bar} trên 225 điểm góp`))
-  assert.equal(html.includes('Bạn đã góp'),!host)
+  assert.ok(!html.includes('Bạn đã góp'))
+  assert.equal(html.includes('aria-label="Cách góp sức"'),!host)
+  if(host){assert.ok(html.includes('<summary>Góp sức</summary>'));assert.ok(!html.includes('q4-unity-personal'))}
   assert.ok(!html.includes('lượt góp'))
   assert.ok(html.includes('Trả lời đúng +0,4%'))
+  for(const source of ['Chuỗi đúng +0,9%','Đáp nghĩa +0,9%','Tương trợ +1,3%','Thử thách kiến thức +1,3%'])assert.ok(html.includes(source),html)
   assert.ok(html.includes('Phần của bạn: 2% mỗi chặng'))
  }
- for(const [given,status] of [[0,'góp thêm để an toàn'],[2,'góp thêm để an toàn'],[3,'an toàn trước bão'],[5,'gió xuôi lớn nhất']]){
+ for(const [given,status] of [[0,'Còn 1,3% để an toàn'],[2,'Còn 0,4% để an toàn'],[3,'An toàn'],[4,'An toàn'],[5,'Gió xuôi lớn nhất']]){
   const s=snapshot();s.experience.myGiven=given
   const html=renderToStaticMarkup(React.createElement(UnityHUD,{snapshot:s,host:false}))
   assert.ok(html.includes(status),html)
-  assert.ok(html.includes(`Bạn đã góp ${given===0?'0':given===2?'0,9':given===3?'1,3':'2,2'}% · phần của bạn 2%`),html)
+  if(given===3)assert.ok(html.includes(' · còn 0,9% để gió xuôi lớn nhất'),html)
+  if(given===4)assert.ok(html.includes(' · còn 0,4% để gió xuôi lớn nhất'),html)
+ }
+ // Exact half/full boundaries, zero contribution and an owed reply remain server-derived.
+ for(const [given,target,playersCount,status] of [[0,0,1,'Còn 0% để an toàn'],[1,100,50,'An toàn'],[2,100,50,'Gió xuôi lớn nhất']]){
+  const s=snapshot({players:players.slice(0,playersCount)});s.experience.myGiven=given;s.experience.unity.target=target
+  const html=renderToStaticMarkup(React.createElement(UnityHUD,{snapshot:s,host:false}))
+  assert.ok(html.includes(status),html)
+ }
+ for(const streak of [0,1,2]){
+  const s=snapshot();s.experience.streak=streak;s.experience.owes=true
+  const html=renderToStaticMarkup(React.createElement(UnityHUD,{snapshot:s,host:false}))
+  assert.ok(html.includes(`aria-label="Chuỗi đúng ${streak}/3"`),html)
+  assert.equal((html.match(/class="is-lit"/g)||[]).length,streak)
+  assert.ok(html.includes('Đáp nghĩa')&&html.includes('Khối +0,9%'),html)
+  assert.ok(html.includes('Trả lời đúng câu kế'),html)
  }
  const a={p:players[0],me:false,lobby:false},b={...a,p:{...players[0],cosmetics:{},shield:2}}
  assert.equal(Standing.compare(a,b),true);assert.equal(Standing.compare(a,{...b,p:{...b.p,points:1}}),false)
