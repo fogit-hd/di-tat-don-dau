@@ -81,7 +81,18 @@ function graphic(style={}){
   const actor=scene.actors.get('0'),runner=scene.motion.actors.get('0'),socket=scene.registration[`${runner.pose}/${runner.frame}`].neck,ring=shields.at(-count)
   assert.equal(ring[0],actor.body.x+(socket[0]-actor.body.displayOriginX)*actor.body.scaleX)
   assert.equal(ring[1],actor.body.y+(socket[1]-actor.body.displayOriginY)*actor.body.scaleY)
-  assert.ok(Number.isInteger(actor.body.scaleX));assert.equal(actor.body.scaleX,own?2:count>7?1:3)
+  assert.ok(Number.isInteger(actor.body.scaleX));assert.equal(actor.body.scaleX,count>7?2:3)
+  for(const drawn of scene.actors.values())assert.equal(drawn.body.scaleX,count>7?2:3,'all drawn ducks use one size')
+  const rival=s.players.at(-1)
+  rival.points+=100;rival.scoreEvents=[{seq:1,at:1000,delta:100}]
+  now+=16;scene.update(400,16)
+  const moving=scene.motion.actors.get(rival.id)
+  assert.ok(moving.segment,'gain starts a score dash even outside top five')
+  rival.points-=50;rival.scoreEvents.push({seq:2,at:1016,delta:-50})
+  now+=16;scene.update(416,16)
+  assert.equal(scene.motion.actors.get(rival.id).pose,'knockout','loss uses the approved lying recoil pose')
+  assert.equal(scene.actors.get(rival.id).body.scaleX,count>7?2:3,'score effects never resize the duck')
+
  }
  const {RaceEffects}=load(path.join(base,'RaceEffects.ts'));let call
  const effect=Object.create(RaceEffects.prototype);effect.frames=(...args)=>call=args;effect.shield(100,200,.35,1000,false)

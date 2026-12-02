@@ -198,16 +198,15 @@ class ExperienceScene extends Phaser.Scene{
   keep.clear()
   this.involved.clear()
   for(const n of s.experience.notices||[])if(elapsed-n.at<3900){this.involved.add(n.actorId);if(n.counterpartId)this.involved.add(n.counterpartId)}
-  const involved=this.involved
   // Release off-camera actors before acquiring their pooled display objects.
   for(const [id,a]of this.actors){const runner=this.motion.actors.get(id),x=runner?(runner.worldX-this.motion.camera)*zoom:-Infinity
    if(x < -160 || x > w+160){for(const object of [a.body,a.shadow,a.head,a.scarf,a.marker,a.name,a.gain])object.setVisible(false);this.actors.delete(id);this.actorPool.push(a);this.raceEffects?.hide(id)}
   }
   this.raceEffects?.begin(elapsed,w,h,reduced,road,this.motion.camera*zoom)
-  for(const p of s.players){const runner=this.motion.actors.get(p.id)!;const x=(runner.worldX-this.motion.camera)*zoom,size=crowded?(input.host?(p.rank<=5&&w>=1000&&road[1]-road[0]>.3?2:1):2):(w<600?2:3)
+  for(const p of s.players){const runner=this.motion.actors.get(p.id)!;const x=(runner.worldX-this.motion.camera)*zoom,size=crowded?2:(w<600?2:3)
    const y=roadGroundY(h,road,runner.groundY,size)
    if(x < -160 || x > w+160)continue
-   const me=p.id===s.me?.id&&!input.host,label=p.rank<=5,showFX=label||me||involved.has(p.id)
+   const me=p.id===s.me?.id&&!input.host,label=p.rank<=5,showFX=true
    const pose=active?runner.pose:'idle',frame=active?runner.frame:0,z=active?runner.z:0
    const a=this.drawActor(p,x,y,pose,frame,z*zoom,size,label,me,elapsed,runner.delta,runner.changedAt,showFX);keep.add(p.id)
    this.raceEffects?.follow(p.id,x,y,size)
