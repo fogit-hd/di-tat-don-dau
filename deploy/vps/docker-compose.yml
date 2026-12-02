@@ -1,0 +1,95 @@
+# Backend API on a Vietnam VPS: Node backend + Caddy (HTTPS), optionally Postgres on the same VPS.
+# The frontend stays on Render (sys.neoforcelab.com) and calls this API directly.
+# Run from this folder:  docker compose up -d --build
+# Local Postgres is the "localdb" profile: set COMPOSE_PROFILES=localdb in .env (see README).
+name: neoforce-api
+
+services:
+  backend:
+    build: ../../backend
+    env_file: .env
+    environment:
+      PORT: "4607"
+      # A 2 GB VPS has room for more heap than the Render free default (256 MB).
+      NODE_OPTIONS: --max-old-space-size=${NODE_HEAP_MB:-768}
+    expose:
+      - "4607"
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4607/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  caddy:
+    image: caddy:2.10-alpine
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Postgres on the VPS. Never published to the internet: only the backend reaches it.
+  postgres:
+    profiles: ["localdb"]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-chip}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-chipgame}
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=50"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # Daily compressed dump into ./backups, keeping BACKUP_KEEP_DAYS days. Copy them off the VPS too.
+  pgbackup:
+    profiles: ["localdb"]
+    image: postgres:17-alpine
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-chip}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      PGDATABASE: ${POSTGRES_DB:-chipgame}
+      KEEP: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          f=/backups/chipgame-$$(date +%Y%m%d-%H%M).dump
+          if pg_dump -Fc -f "$$f.tmp"; then mv "$$f.tmp" "$$f"; echo "backup $$f"; else rm -f "$$f.tmp"; echo "backup failed"; fi
+          find /backups -name 'chipgame-*.dump' -mtime +$$KEEP -delete
+          sleep 86400
+        done
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
+  pgdata:

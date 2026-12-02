@@ -1,0 +1,7 @@
+# Automatic HTTPS (Let's Encrypt) for the API domain. WebSockets for /socket.io/ and
+# /duck-socket/ pass through reverse_proxy without extra settings.
+# Optional: add a global block `{ email you@example.com }` above to get certificate expiry notices.
+{$API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy backend:4607
+}
