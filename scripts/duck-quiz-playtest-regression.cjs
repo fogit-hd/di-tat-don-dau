@@ -94,12 +94,65 @@ function graphic(style={}){
   const s=snapshot();s.experience.unity.bar=bar
   const html=renderToStaticMarkup(React.createElement(UnityHUD,{snapshot:s,host}))
   assert.ok(html.includes(text),html);assert.ok(!html.includes('<progress')&&html.includes('class="q4-emblem"'),'unity is shown by the stage emblem (drawing covered by duck-stage-emblem.test.cjs), not a progress bar');assert.ok(html.includes(`${bar} trên 225 điểm góp`))
+  assert.equal(html.includes('Bạn đã góp'),!host)
+  assert.ok(!html.includes('lượt góp'))
+  assert.ok(html.includes('Trả lời đúng +0,4%'))
+  assert.ok(html.includes('Phần của bạn: 2% mỗi chặng'))
+ }
+ for(const [given,status] of [[0,'góp thêm để an toàn'],[2,'góp thêm để an toàn'],[3,'an toàn trước bão'],[5,'gió xuôi lớn nhất']]){
+  const s=snapshot();s.experience.myGiven=given
+  const html=renderToStaticMarkup(React.createElement(UnityHUD,{snapshot:s,host:false}))
+  assert.ok(html.includes(status),html)
+  assert.ok(html.includes(`Bạn đã góp ${given===0?'0':given===2?'0,9':given===3?'1,3':'2,2'}% · phần của bạn 2%`),html)
  }
  const a={p:players[0],me:false,lobby:false},b={...a,p:{...players[0],cosmetics:{},shield:2}}
  assert.equal(Standing.compare(a,b),true);assert.equal(Standing.compare(a,{...b,p:{...b.p,points:1}}),false)
  const {WardrobePortrait}=load(path.join(base,'WardrobePortrait.tsx'))
  assert.equal(WardrobePortrait.compare({player:a.p},{player:b.p}),true)
  console.log('PASS host/player unity percentage, full/overflow aria counts and row/portrait memoization')
+}
+{
+ const backend=path.join(root,'backend/src/games/duck-race/experience')
+ const {fixture,answer,view,score,choiceTurn}=load(path.join(backend,'v2-fixture.ts'))
+ const {tickExperience,endExperience,chooseChoice,chooseTarget,experienceSnapshotContext}=load(path.join(backend,'engine.ts'))
+ const {unityTarget}=load(path.join(backend,'../experience-contracts.ts'))
+ assert.deepEqual([1,2,3,4,5].map(stage=>unityTarget(50,stage)),[130,150,160,170,180])
+ const r=fixture(50),p=r.players[0],t=r.experienceState.turns[p.id]
+ answer(r)
+ assert.equal(t.given,1);assert.equal(r.experienceState.bar,1)
+ assert.equal(view(r).experience.notices.length,1)
+ assert.equal(view(r).experience.notices[0].text,'Trả lời đúng · Khối +0,8%')
+ t.phase='ready';t.streak=2;t.owes=true;t.bonusPending=true
+ answer(r,0,true,4001)
+ assert.equal(t.given,9);assert.equal(t.totalGiven,9);assert.equal(r.experienceState.bar,9)
+ assert.equal(view(r).experience.notices.length,2)
+ assert.equal(view(r).experience.notices[1].text,'Trả lời đúng · Chuỗi đúng · Đáp nghĩa · Thử thách kiến thức · Khối +6,2%')
+ const ctx=experienceSnapshotContext(r,4001)
+ assert.equal(ctx.privatePart(p.id).experience.myGiven,9)
+ assert.equal(ctx.shared.players.find(row=>row[0]===p.id)[10],9)
+ for(const full of [false,true])for(const [given,tier] of [[0,0],[1,1],[2,2],[3,2],[4,3],[5,3]]){
+  const room=fixture(1),duck=room.players[0],turn=room.experienceState.turns[duck.id]
+  room.experienceState.settledStages=2;room.experienceState.elapsed=120000
+  room.experienceState.bar=full?4:2;turn.given=turn.totalGiven=given;score(room,0,1000)
+  tickExperience(room,184000)
+  assert.equal(duck.points,full?[1000,1040,1070,1080][tier]:[800,900,1000,1000][tier])
+  assert.equal(turn.given,0);assert.equal(turn.totalGiven,given)
+ }
+ const help=fixture(7),helper=choiceTurn(help)
+ chooseChoice(help,helper,'help',4000);chooseTarget(help,helper,help.players[1].id,4000)
+ assert.equal(view(help).experience.notices.length,1)
+ assert.ok(view(help).experience.notices[0].text.includes('Khối +15,8%'))
+ assert.equal(view(help).experience.myGiven,3)
+ // More low-value answer events do not outrank fewer high-value help events.
+ const pull=fixture(7)
+ for(let i=0;i<4;i++){pull.experienceState.turns[pull.players[0].id].phase='ready';answer(pull,0,true,4000+i)}
+ for(const recipient of [2,3]){const actor=choiceTurn(pull,1);chooseChoice(pull,actor,'help',4004);chooseTarget(pull,actor,pull.players[recipient].id,4004)}
+ // Four answers include one streak bonus: six points ties two helps; give the helper one correct answer.
+ pull.experienceState.turns[pull.players[1].id].phase='ready';answer(pull,1,true,4005)
+ endExperience(pull,'host',4006)
+ assert.equal(view(pull).experience.puller.id,pull.players[1].id)
+ assert.equal(view(pull).experience.puller.contributions,7)
+ console.log('PASS authoritative unity answers, merged receipts, targets, tier boundaries, help, snapshots and puller')
 }
 {
  const {awardLayout,awardPad}=load(path.join(base,'results/motion.ts'))

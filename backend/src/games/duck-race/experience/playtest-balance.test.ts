@@ -5,15 +5,15 @@ import { unityTarget,questionDurationMs,EXPERIENCE_RULES as R } from '../experie
 import { DUCK_QUESTIONS } from './questions'
 
 describe('playtest balance (D6FFE79)',()=>{
- it('unity target rises per stage: 140/170/185/195/205 for 50 players',()=>{
-  expect([1,2,3,4,5].map(s=>unityTarget(50,s))).toEqual([140,170,185,195,205])
-  expect(unityTarget(50,0)).toBe(140);expect(unityTarget(50,9)).toBe(205)
+ it('unity target rises per stage: 130/150/160/170/180 for 50 players',()=>{
+  expect([1,2,3,4,5].map(s=>unityTarget(50,s))).toEqual([130,150,160,170,180])
+  expect(unityTarget(50,0)).toBe(130);expect(unityTarget(50,9)).toBe(180)
  })
  it('settles stage 1 with the stage target: a bar of 150 wins with 50 players',()=>{
-  const r=fixture(50);expect(view(r).experience!.unity.target).toBe(140)
+  const r=fixture(50);expect(view(r).experience!.unity.target).toBe(130)
   r.experienceState.bar=150;tickExperience(r,64000)
-  expect(r.experienceState.outcomes[0]).toMatchObject({stage:1,bar:150,target:140,full:true})
-  expect(view(r).experience!.unity.target).toBe(170)
+  expect(r.experienceState.outcomes[0]).toMatchObject({stage:1,bar:150,target:130,full:true})
+  expect(view(r).experience!.unity.target).toBe(150)
  })
  it('gives long questions more time, always between 10 and 18 seconds',()=>{
   const all=DUCK_QUESTIONS.map(questionDurationMs)

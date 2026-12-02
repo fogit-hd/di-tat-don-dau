@@ -195,3 +195,17 @@ At 100% the finishing motion starts from the last build pose (no jump: seams fad
 scenery fades in) and loops until the stage ends, even if the stage's scenes are still playing.
 Reduced motion: static finished emblem. Bar, target and stage stay server-authoritative; the
 emblem only displays them.
+
+## 2026-12-02 — Khối đoàn kết counted in percent (rules canvas, approved)
+
+User reply: "Duyệt cả ba" on https://claude.ai/artifact/M2DGR9wAQJPvnUen3W4bM3 (rules canvas with a
+simulated estimate; a design reference, not the running game). This changes the rules approved
+2026-11-30 for the unity bar:
+1. Every correct answer adds +1 to the stage's Khối (on top of Tương trợ +3, Chuỗi đúng +2,
+   Thử thách +3, Đáp nghĩa +2), whatever the player chooses afterwards.
+2. Stage targets = ceil(factor × players) with factors 2.6 · 3.0 · 3.2 · 3.4 · 3.6
+   (was 2.8 · 3.4 · 3.7 · 3.9 · 4.1).
+3. Contributions are shown and rewarded as a percentage of the stage target. "Phần của bạn" =
+   100% ÷ players. End of stage tier: 0 given → tier 0; below half a share → tier 1; from half a
+   share → tier 2 (safe from the storm); from a full share → tier 3 (largest tailwind). Wind and
+   storm amounts per tier are unchanged. Scores and the bar stay server-authoritative.
