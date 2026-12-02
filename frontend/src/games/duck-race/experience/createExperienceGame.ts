@@ -183,7 +183,7 @@ class ExperienceScene extends Phaser.Scene{
    if(p.shield>0){
     // The authored neck socket tracks the body across all native poses/frames.
     const socket=this.registration[`${pose}/${frame}`]?.neck??this.registration['idle/0']?.neck??[32,42]
-    this.raceEffects?.shield(a.body.x+(socket[0]-a.body.displayOriginX)*a.body.scaleX,a.body.y+(socket[1]-a.body.displayOriginY)*a.body.scaleY,crowded?.35*size:Math.min(size,1),elapsed,reduced)
+    this.raceEffects?.shield(a.body.x+(socket[0]-a.body.displayOriginX)*a.body.scaleX,a.body.y+(socket[1]-a.body.displayOriginY)*a.body.scaleY,size,elapsed,reduced)
    }
    if(showFX&&!reduced&&active){const beat=Math.floor(runner.gait/2);if(beat!==a.beat&&!runner.damage){a.beat=beat;this.puff(x-18,y,28,580,clock)}}
    if(p.id===s.me?.id)Object.assign(this.game.canvas.dataset,{pose,frame:String(frame),score:String(p.points),bodyScale:String(size),worldX:String(runner.worldX),offset:String(runner.offset),jumpHeight:String(z),damage:String(!!runner.damage)})

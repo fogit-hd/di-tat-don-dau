@@ -157,3 +157,11 @@ HUD, 50-player leaderboard, top-5 labels, minimap, results). Approved details:
   Pangolin body/closing; title and closing on one line). Stage-4 photo licence is doubtful
   (CC BY-SA "own work"); the user chose to keep it.
 Assets: `frontend/public/assets/duck-race/host-v1/`. Scores stay server-authoritative.
+
+## 2026-12-01 — Living long painting per stage (design canvas, approved)
+
+User reply: "Duyệt, làm tiếp" on `design-preview/duck-race-host-v1/long-stage.html` (stage 1).
+- One long stitched painting per stage (~17.8k source px), scrolled at duck speed, never repeated.
+- WebGL living motion: flags wave, water ripples, sky drifts, foliage sways; the road stays still.
+- Approval covers the design and extending it to stages 2–5. Game integration (Phaser filter,
+  phone run-out fallback) still needs its own canvas review before coding.
