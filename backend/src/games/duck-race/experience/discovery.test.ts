@@ -9,7 +9,7 @@ function setup(n=7){draw.mockImplementation((min,max)=>max===undefined?0:min);re
 describe('five unity contribution sources, challenge and saved rooms',()=>{
  it('self challenge opens next, correct bonus grants normal answer reward plus four unity points, skips choice and resumes main deck',()=>{
   const r=setup(),p=r.players[0];answer(r)
-  draw.mockReturnValueOnce(30).mockReturnValueOnce(1);chooseChoice(r,p,'self',4000)
+  draw.mockReturnValueOnce(30).mockReturnValueOnce(2);chooseChoice(r,p,'self',4000)
   expect(view(r).experience!.quiz!.pendingChallenge).toBe(true)
   tickExperience(r,9000);expect(view(r).experience!.quiz!.bonus).toBe(true)
   const before=p.points;answer(r,0,true,9000)
@@ -60,7 +60,7 @@ describe('five unity contribution sources, challenge and saved rooms',()=>{
   const t=raw.experienceState.turns[p.id];for(const key of ['given','totalGiven','streak','owes','helpReceived','requestsReceived'])delete t[key]
   t.phase=phase;t.chest={event:{effect:'swap'}};raw.experienceState.grantCount=0;p.shield=3
   tickExperience(raw,34000)
-  expect(view(raw).experience).toMatchObject({quiz:{phase:'choice'},unity:{bar:0,target:19},myGiven:0,streak:0,owes:false})
+  expect(view(raw).experience).toMatchObject({quiz:{phase:'choice'},unity:{bar:0,target:21},myGiven:0,streak:0,owes:false})
   expect(p.shield).toBe(1);expect(p.points).toBe(7000)
   tickExperience(raw,64000);expect(raw.experienceState.outcomes).toHaveLength(1)
  })

@@ -27,6 +27,21 @@ describe('v2 choices, neighbours and recipient receipts',()=>{
   const r=fixture(n)
   r.players.forEach((p,i)=>{choiceTurn(r,i);expect(view(r,i).experience!.choices!.request.available).toBe(i>=n/2)})
  })
+ it('lists all other players with points and accepts a distant chosen request target',()=>{
+  const r=fixture(10),p=choiceTurn(r,8),target=r.players[0]
+  chooseChoice(r,p,'request',4000)
+  const candidates=view(r,8).experience!.candidates!
+  expect(candidates).toHaveLength(9)
+  expect(candidates.some(c=>c.id===p.id)).toBe(false)
+  expect(candidates.find(c=>c.id===target.id)).toMatchObject({points:target.points,rank:1})
+  expect(candidates.some(c=>c.id===r.players[9].id)).toBe(true)
+  expect(()=>chooseTarget(r,p,p.id,4000)).toThrow()
+  const before=target.points,total=r.players.reduce((n,q)=>n+q.points,0)
+  chooseTarget(r,p,target.id,4000)
+  expect(before-target.points).toBeGreaterThanOrEqual(400)
+  expect(before-target.points).toBeLessThanOrEqual(600)
+  expect(r.players.reduce((n,q)=>n+q.points,0)).toBe(total)
+ })
  it('revalidates the current rank and limits if they change after the list was shown',()=>{
   const r=fixture(),p=choiceTurn(r,4);chooseChoice(r,p,'request',4000)
   score(r,4,20000)
@@ -91,18 +106,18 @@ describe('v2 choices, neighbours and recipient receipts',()=>{
   const before=r.players.map(p=>p.points);tickExperience(r,999999);expect(r.players.map(p=>p.points)).toEqual(before)
  })
  it('applies deterministic truncated storm tiers, consumes shield only for a positive loss, resets stage counters',()=>{
-  const r=fixture(7);r.experienceState.bar=10 // stage 1 target 19
+  const r=fixture(7);r.experienceState.bar=10 // stage 1 target 21
   r.players.forEach((p,i)=>{score(r,i,1000);const t=r.experienceState.turns[p.id];t.given=[0,1,2,3,0,1,2][i];t.helpReceived=1;t.requestsReceived=2;t.streak=2;t.owes=true})
   r.players[4].shield=r.players[5].shield=r.players[6].shield=1
   tickExperience(r,64000)
-  expect(r.players.map(p=>p.points)).toEqual([811,906,1000,1000,1000,1000,1000])
+  expect(r.players.map(p=>p.points)).toEqual([791,896,1000,1000,1000,1000,1000])
   expect(r.players.map(p=>p.shield)).toEqual([0,0,0,0,0,0,1])
   expect(view(r,4).experience!.notices!.at(-1)!.text).toBe('Bảo hộ đã chặn bão')
   for(const t of Object.values(r.experienceState.turns))expect(t).toMatchObject({given:0,helpReceived:0,requestsReceived:0,streak:2,owes:true})
   expect(view(r).me!.scoreEvents!.at(-1)!.fx).toBe('lightning')
-  expect(r.experienceState.outcomes[0]).toEqual({stage:1,bar:10,target:19,full:false})
-  score(r,0,1000);r.experienceState.bar=15;tickExperience(r,124000) // stage 2 target 21, loss trunc(1000 * .4 * 6/21) = 114
-  expect(r.players[0].points).toBe(886)
+  expect(r.experienceState.outcomes[0]).toEqual({stage:1,bar:10,target:21,full:false})
+  score(r,0,1000);r.experienceState.bar=15;tickExperience(r,124000) // stage 2 target 24, loss trunc(1000 * .4 * 9/24) = 150
+  expect(r.players[0].points).toBe(850)
  })
  it('a long tick replays stage outcomes in game time, with no 30 second grant',()=>{
   const r=fixture(1);score(r,0,1000);tickExperience(r,34000);expect(r.players[0].points).toBe(1000)

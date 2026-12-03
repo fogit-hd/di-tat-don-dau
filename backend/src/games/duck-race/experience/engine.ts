@@ -131,14 +131,14 @@ function contribute(room:RaceRoom,p:Racer,amount:number){
 }
 function neighbours(room:RaceRoom,p:Racer,choice:ChoiceKind,ranks=rankExperience(room),reach=3){
  const i=ranks.indexOf(p)
- return choice==='help'?ranks.slice(i+1,i+1+reach):choice==='request'&&i>=ranks.length/2?ranks.slice(Math.max(0,i-reach),i):[]
+ return choice==='help'?ranks.slice(i+1,i+1+reach):choice==='request'&&i>=ranks.length/2?ranks.filter(q=>q.id!==p.id):[]
 }
 /** Scores move while a player is choosing, so a pick from the list they saw may now sit a few places further away. */
 const TARGET_REACH=6
 function choiceAvailability(room:RaceRoom,p:Racer,ranks=rankExperience(room)){
  const eligible=(choice:ChoiceKind)=>neighbours(room,p,choice,ranks).some(q=>choice==='help'?turn(room,q).helpReceived<1:turn(room,q).requestsReceived<2)
  const help=eligible('help'),lower=ranks.indexOf(p)>=room.players.length/2,request=lower&&eligible('request')
- return {self:{available:true,reason:''},help:{available:help,reason:help?'':'Không còn người trong 3 hạng ngay sau có thể nhận Tương trợ'},request:{available:request,reason:request?'':!lower?'Chỉ mở khi bạn ở nửa dưới bảng xếp hạng':'Không còn người trong 3 hạng ngay trên có thể nhận yêu cầu'}}
+ return {self:{available:true,reason:''},help:{available:help,reason:help?'':'Không còn người trong 3 hạng ngay sau có thể nhận Tương trợ'},request:{available:request,reason:request?'':!lower?'Chỉ mở khi bạn ở nửa dưới bảng xếp hạng':'Không còn người chơi khác có thể nhận yêu cầu'}}
 }
 export function chooseChoice(room:RaceRoom,p:Racer,choice:string,now=Date.now()){
  active(room,now);const t=turn(room,p),at=state(room).elapsed
@@ -148,10 +148,11 @@ export function chooseChoice(room:RaceRoom,p:Racer,choice:string,now=Date.now())
  if(!option.available)throw new RaceError(option.reason)
  t.choice=kind
  if(kind!=='self'){t.phase='target';return}
- const delta=changePoints(room,p,randomInt(30,51),'Tự lực',at),draw=randomInt(10)
+ const protectedBefore=p.shield>0
+ const delta=changePoints(room,p,randomInt(30,51),'Tự lực',at),draw=randomInt(20)
  notice(room,p,p,'Tự lực',`Bạn nhận ${delta} điểm từ Tự lực`,delta,at)
- if(draw===0){p.shield=1;notice(room,p,p,'Bảo hộ','Bạn nhận Bảo hộ, chặn được một yêu cầu hỗ trợ hoặc một lần bão',0,at)}
- else if(draw===1){t.bonusPending=true;notice(room,p,p,'Thử thách kiến thức',`Nhận Thử thách kiến thức · đúng +50–150 điểm · Khối +${stagePercent(room,4)} (gồm trả lời đúng)`,0,at)}
+ if(draw<2){p.shield=1;notice(room,p,p,'Bảo hộ','Bạn nhận Bảo hộ, chặn được một yêu cầu hỗ trợ hoặc một lần bão',0,at)}
+ else if(draw<(protectedBefore?10:6)){t.bonusPending=true;notice(room,p,p,'Thử thách kiến thức',`Nhận Thử thách kiến thức · đúng +50–150 điểm · Khối +${stagePercent(room,4)} (gồm trả lời đúng)`,0,at)}
  t.phase='wait';t.until=at+R.waitMs
 }
 export function chooseTarget(room:RaceRoom,p:Racer,targetId:string,now=Date.now()){
@@ -161,7 +162,7 @@ export function chooseTarget(room:RaceRoom,p:Racer,targetId:string,now=Date.now(
  // Ranking and stage limits are revalidated at settlement, never trusted from a stale snapshot.
  if(!option.available)throw new RaceError(option.reason)
  const q=neighbours(room,p,choice,undefined,TARGET_REACH).find(q=>q.id===targetId)
- if(!q)throw new RaceError('Chỉ chọn một trong 3 người xếp liền kề theo hướng của lựa chọn.')
+ if(!q)throw new RaceError('Người chơi được chọn không hợp lệ cho lựa chọn này.')
  const qt=turn(room,q)
  if(choice==='help'){
   if(qt.helpReceived>=1)throw new RaceError('Đã nhận Tương trợ trong chặng này')
@@ -175,7 +176,7 @@ export function chooseTarget(room:RaceRoom,p:Racer,targetId:string,now=Date.now(
   qt.requestsReceived++
   if(q.shield){q.shield--;notice(room,q,p,'Yêu cầu hỗ trợ',`Bảo hộ đã chặn yêu cầu của ${p.name}. Điểm của bạn được giữ nguyên.`,0,at,undefined,q.id);notice(room,p,p,'Yêu cầu hỗ trợ',`Bảo hộ của ${q.name} chặn · bạn không được gì · không góp vào Khối.`,0,at,undefined,q.id)}
   else{
-   const amount=Math.min(q.points,Math.max(20,Math.min(50,Math.round(q.points*(.04+randomInt(0,1000001)/1000000*.02)))))
+   const amount=Math.min(q.points,Math.round(q.points*(.04+randomInt(0,1000001)/1000000*.02)))
    const paid=-changePoints(room,q,-amount,`Yêu cầu hỗ trợ · chuyển sang ${p.name}`,at)
    changePoints(room,p,paid,`Yêu cầu hỗ trợ · nhận từ ${q.name}`,at)
    notice(room,q,p,'Yêu cầu hỗ trợ',`${p.name} nhận ${paid} điểm từ bạn`, -paid,at)

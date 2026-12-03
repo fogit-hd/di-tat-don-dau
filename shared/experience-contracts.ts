@@ -1,7 +1,7 @@
 /** Duck Race V4 public DTOs. No answer keys or private random draws. */
 export const EXPERIENCE_RULES = { durationMs: 300000, capacity: 50, questionMs: 10000, wrongMs: 10000, waitMs: 5000, eraMs: 60000, eraCount: 5, pixelsPerPoint: 3.2, cruiseSpeed: 140 } as const
 /** Khối đoàn kết target for a stage (1-based). Rises each stage so the class can win early stages while learning. */
-export const UNITY_FACTORS = [2.6, 3.0, 3.2, 3.4, 3.6] as const
+export const UNITY_FACTORS = [2.9, 3.3, 3.5, 3.7, 4.0] as const
 export function unityTarget(players: number, stage: number): number { return Math.ceil(UNITY_FACTORS[Math.min(UNITY_FACTORS.length, Math.max(1, stage)) - 1] * players) }
 /** Answer time grows with the text a phone player must read: 10–18 s, in 0.5 s steps. */
 export function questionDurationMs(q: { prompt: string; options: { text: string }[] }): number {
