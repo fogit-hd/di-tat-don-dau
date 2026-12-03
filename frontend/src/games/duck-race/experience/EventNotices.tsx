@@ -28,10 +28,10 @@ function NoticeLine({notice,index,reduced}:{notice:VisibleNotice;index:number;re
   return()=>clearTimeout(timer)
  },[notice.appearedAt,reduced])
  const kind=notice.eventId==='knowledge-challenge'?'challenge':notice.fx|| (notice.delta<0?'loss':notice.delta>0||notice.title==='Chuỗi đúng'||notice.title==='Đáp nghĩa'||notice.title==='Tương trợ'?'gain':'shield')
- return <div ref={element} className="q6-notice-line" role="status">
+ return <div ref={element} className={`q6-notice-line ${notice.delta<0?'is-loss':'is-gain'}`} role="status">
   <img src={`/assets/duck-race/experience-v6/icons/${kind}.svg`} alt=""/>
-  <div><p>{notice.text}</p><small>{notice.title} · {notice.actorName}</small></div>
-  {notice.delta!==0&&<strong><img src={`/assets/duck-race/experience-v6/icons/${notice.delta<0?'loss':'gain'}.svg`} alt={notice.delta<0?'Mất':'Nhận'}/>{Math.abs(notice.delta).toLocaleString('vi-VN')}</strong>}
+  <div><p>{notice.text.replace(/\s*·\s*/g, ", ").split(/(\d[\d.,]* điểm)/g).map((part,i)=>i%2===1?<strong key={i}>{part}</strong>:part)}</p></div>
+
  </div>
 }
 
@@ -46,9 +46,9 @@ export function EventNotices({snapshot,now,reduced}:{snapshot:RaceSnapshot;now:n
   const fresh=(notices||[]).filter(notice=>{
    if(seen.current.has(notice.id))return false
    seen.current.add(notice.id)
-   return elapsed-notice.at<=5000
+   return elapsed-notice.at>=0&&elapsed-notice.at<=3000
   }).map(notice=>({...notice,appearedAt})).reverse()
-  if(fresh.length)setItems(previous=>[...fresh,...previous])
+  if(fresh.length)setItems(previous=>[...fresh,...previous].slice(0,3))
   if(seen.current.size>256)seen.current=new Set([...seen.current].slice(-128))
  },[notices,id,snapshot,now])
  useEffect(()=>{
@@ -57,5 +57,6 @@ export function EventNotices({snapshot,now,reduced}:{snapshot:RaceSnapshot;now:n
   return()=>clearTimeout(timer)
  },[items])
  if(!items.length)return null
- return createPortal(<div className="q6-notice-layer" aria-live="polite">{items.map((notice,index)=><NoticeLine key={notice.id} notice={notice} index={index} reduced={reduced}/>)}</div>,document.body)
+ const arena=document.querySelector('.q4-race-column .q4-arena')
+ return createPortal(<div className="q6-notice-layer" aria-live="polite">{items.map((notice,index)=><NoticeLine key={notice.id} notice={notice} index={index} reduced={reduced}/>)}</div>,arena??document.body)
 }

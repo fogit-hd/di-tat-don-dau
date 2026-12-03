@@ -149,8 +149,8 @@ export function chooseChoice(room:RaceRoom,p:Racer,choice:string,now=Date.now())
  t.choice=kind
  if(kind!=='self'){t.phase='target';return}
  const delta=changePoints(room,p,randomInt(30,51),'Tự lực',at),draw=randomInt(10)
- notice(room,p,p,'Tự lực',`Tự lực · +${delta} điểm`,delta,at)
- if(draw===0){p.shield=1;notice(room,p,p,'Bảo hộ','Nhận Bảo hộ · chặn một yêu cầu hoặc một lần bão',0,at)}
+ notice(room,p,p,'Tự lực',`Bạn nhận ${delta} điểm từ Tự lực`,delta,at)
+ if(draw===0){p.shield=1;notice(room,p,p,'Bảo hộ','Bạn nhận Bảo hộ, chặn được một yêu cầu hỗ trợ hoặc một lần bão',0,at)}
  else if(draw===1){t.bonusPending=true;notice(room,p,p,'Thử thách kiến thức',`Nhận Thử thách kiến thức · đúng +50–150 điểm · Khối +${stagePercent(room,4)} (gồm trả lời đúng)`,0,at)}
  t.phase='wait';t.until=at+R.waitMs
 }
@@ -168,8 +168,8 @@ export function chooseTarget(room:RaceRoom,p:Racer,targetId:string,now=Date.now(
   qt.helpReceived++;qt.owes=true
   const gift=changePoints(room,q,randomInt(25,41),'Tương trợ',at),gain=changePoints(room,p,randomInt(35,46),'Tương trợ',at)
   contribute(room,p,3)
-  notice(room,q,p,'Tương trợ',`${p.name} đã tương trợ bạn · +${gift} điểm. Trả lời đúng câu kế để Đáp nghĩa · Khối +${stagePercent(room,2)}`,gift,at)
-  notice(room,p,p,'Tương trợ',`Bạn tương trợ ${q.name} · họ +${gift} · bạn +${gain} · Khối +${stagePercent(room,3)}`,gain,at,undefined,q.id)
+  notice(room,q,p,'Tương trợ',`${p.name} tặng bạn ${gift} điểm. Trả lời đúng câu tiếp theo để đáp nghĩa`,gift,at)
+  notice(room,p,p,'Tương trợ',`Bạn nhận ${gain} điểm, ${q.name} nhận ${gift} điểm. Khối đoàn kết tăng ${stagePercent(room,3)}`,gain,at,undefined,q.id)
  }else{
   if(qt.requestsReceived>=2)throw new RaceError('Đã nhận đủ 2 yêu cầu trong chặng này')
   qt.requestsReceived++
@@ -178,8 +178,8 @@ export function chooseTarget(room:RaceRoom,p:Racer,targetId:string,now=Date.now(
    const amount=Math.min(q.points,Math.max(20,Math.min(50,Math.round(q.points*(.04+randomInt(0,1000001)/1000000*.02)))))
    const paid=-changePoints(room,q,-amount,`Yêu cầu hỗ trợ · chuyển sang ${p.name}`,at)
    changePoints(room,p,paid,`Yêu cầu hỗ trợ · nhận từ ${q.name}`,at)
-   notice(room,q,p,'Yêu cầu hỗ trợ',`${p.name} đã yêu cầu hỗ trợ · −${paid} điểm. ${paid} điểm đã chuyển sang ${p.name}. Yêu cầu không góp vào Khối.`, -paid,at)
-   notice(room,p,p,'Yêu cầu hỗ trợ',`${q.name} hỗ trợ bạn · chuyển ${paid} điểm · không góp vào Khối.`,paid,at,undefined,q.id)
+   notice(room,q,p,'Yêu cầu hỗ trợ',`${p.name} nhận ${paid} điểm từ bạn`, -paid,at)
+   notice(room,p,p,'Yêu cầu hỗ trợ',`Bạn nhận ${paid} điểm từ ${q.name}`,paid,at,undefined,q.id)
   }
  }
  t.phase='wait';t.until=at+R.waitMs

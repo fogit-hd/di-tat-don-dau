@@ -174,7 +174,7 @@ function graphic(style={}){
  const help=fixture(7),helper=choiceTurn(help)
  chooseChoice(help,helper,'help',4000);chooseTarget(help,helper,help.players[1].id,4000)
  assert.equal(view(help).experience.notices.length,1)
- assert.ok(view(help).experience.notices[0].text.includes('Khối +15,8%'))
+ assert.ok(view(help).experience.notices[0].text.includes('Khối đoàn kết tăng 15,8%'))
  assert.equal(view(help).experience.myGiven,3)
  // More low-value answer events do not outrank fewer high-value help events.
  const pull=fixture(7)

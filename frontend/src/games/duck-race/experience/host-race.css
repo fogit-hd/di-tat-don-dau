@@ -33,3 +33,5 @@
 .q4-host-play .q4-bac-story b{font-size:1.15em}
 @media(max-width:1366px){.q4-host-play{padding:8px;gap:8px}.q4-host-play .q4-bac-story{right:22%!important;top:14px!important;width:clamp(230px,38%,350px)!important;font-size:15px}}
 @media(max-width:650px){.q4-host-play{grid-template-columns:1fr}.q4-host-play .q4-bac-story{right:8px!important;top:8px!important;width:65%!important;font-size:13px}}
+
+.q4-room-shell>.q4-host-play{padding:0;gap:6px}

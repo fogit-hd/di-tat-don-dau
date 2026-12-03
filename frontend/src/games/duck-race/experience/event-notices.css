@@ -7,3 +7,12 @@
 .q6-notice-line strong{display:flex;align-items:center;gap:4px;font-size:26px;color:#ffdf7c;-webkit-text-stroke:1px #263e29;paint-order:stroke fill;text-shadow:0 2px 2px #16291e}
 .q6-notice-line strong img{width:24px;height:24px}
 @media(max-width:1000px){.q6-notice-layer{left:3%;width:94%;--notice-row:72px;top:21%}.q6-notice-line p{font-size:17px}.q6-notice-line>img{width:32px;height:32px}.q6-notice-line strong{font-size:22px}}
+/* Keep receipts inside the player's race and readable over changing paintings. */
+.q4-arena .q6-notice-layer{position:absolute;top:42%;left:4%;width:92%;bottom:12px;gap:10px;--notice-row:48px}
+.q6-notice-line{justify-content:flex-start;text-align:left;gap:10px}
+.q6-notice-line>div{max-width:none;flex:1}
+.q6-notice-line>img{width:30px;height:30px}
+.q6-notice-line p{font-size:clamp(16px,1.5vw,22px);line-height:1.4;text-wrap:pretty;-webkit-text-stroke:3px #102d25;text-shadow:0 2px 1px #102d25;font-weight:750}
+@media(max-width:650px){.q4-arena .q6-notice-layer{top:24%;gap:8px}.q6-notice-line p{font-size:15px}.q6-notice-line>img{width:24px;height:24px}}
+
+.q6-notice-line p strong{display:inline;font:inherit;color:#ffe09a;white-space:nowrap;-webkit-text-stroke:inherit;text-shadow:inherit}.q6-notice-line.is-loss p strong{color:#ffb39d}

@@ -7,15 +7,15 @@ import { Glyph, Hourglass, usePanelMotion } from './ui'
 
 type Action=(type:string,extra?:Record<string,unknown>)=>Promise<void>
 const CHOICES:{kind:ChoiceKind;name:string;detail:string;extra?:string}[]=[
- {kind:'self',name:'Tự lực',detail:'+30–50 cho bạn · đôi khi ra Bảo hộ hoặc Thử thách',extra:'1/10 Bảo hộ · 1/10 Thử thách'},
- {kind:'help',name:'Tương trợ',detail:'Giúp 1 trong 3 người xếp ngay sau · họ +25–40 · bạn +35–45 · góp vào Khối'},
- {kind:'request',name:'Yêu cầu hỗ trợ',detail:'Lấy 4–6% điểm 1 trong 3 người xếp ngay trên · 20–50 · có thể bị Bảo hộ chặn · không góp vào Khối'},
+ {kind:'self',name:'Tự lực',detail:'Bạn nhận 30–50 điểm',extra:'10% nhận Bảo hộ, 10% nhận câu hỏi thử thách'},
+ {kind:'help',name:'Tương trợ',detail:'Bạn nhận 35–45 điểm, người được giúp nhận 25–40 điểm\nGóp vào Khối'},
+ {kind:'request',name:'Yêu cầu hỗ trợ',detail:'Nhận 4–6% điểm từ một trong 3 người xếp ngay trên (20–50 điểm)\nKhông tăng Khối đoàn kết. Bảo hộ có thể chặn yêu cầu này'},
 ]
 export function RacePanel({snapshot:s,now,busy,reduced,ready,action}:{snapshot:RaceSnapshot;now:number;busy:boolean;reduced:boolean;ready:boolean;action:Action}){
  const q=s.experience!.quiz!,phase=q.phase,elapsed=elapsedTime(s,now),left=Math.max(0,q.until-elapsed),panel=usePanelMotion(phase==='question'?`${phase}:${s.question?.id}`:phase),[selected,setSelected]=useState('')
  useEffect(()=>setSelected(''),[s.question?.id])
  const ask=()=>void action('question').catch(()=>{}),waiting=phase==='wait'||phase==='wrong',starAllowed=['ready','wait','wrong','choice','target'].includes(phase)&&!s.starUsed&&!s.starArmed&&!s.experience!.paused
- const choices=CHOICES.map(c=>c.kind==='help'&&s.experience?.unity.target?{...c,detail:c.detail.replace('góp vào Khối',`Khối +3 (≈${unityPercent(3,s.experience.unity.target)})`)}:c)
+ const choices=CHOICES.map(c=>c.kind==='help'&&s.experience?.unity.target?{...c,detail:c.detail.replace('Góp vào Khối',`Khối đoàn kết tăng ${unityPercent(3,s.experience.unity.target)}`)}:c)
  const choosing=phase==='choice'||phase==='target',notices=s.experience?.notices||[],meId=s.me?.id
  // Your own result stays the headline; a newer event from someone else is shown under it, never instead of it.
  const own=[...notices].reverse().find(n=>n.actorId===meId),receipt=own??notices.at(-1),later=own?notices.filter(n=>n.at>=own.at&&n.actorId!==meId&&n.id!==own.id).at(-1):undefined
