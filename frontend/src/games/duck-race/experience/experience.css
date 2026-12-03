@@ -1,6 +1,18 @@
 @import './group-name.css';
 @font-face{font-family:Q4UI;src:url('/assets/fonts/public-ui/DejaVuSans.ttf') format('truetype');font-weight:400;font-display:swap}
 body.q4-body{margin:0;overflow:hidden;background:#143b2d}
+/* Scope scrollbars to Duck Race so lazy-loaded factory styles cannot recolour them. */
+.q4-shell,.q4-shell *{scrollbar-width:thin;scrollbar-color:#55764a #e6d5a5}
+@supports selector(::-webkit-scrollbar){
+ .q4-shell,.q4-shell *{scrollbar-width:auto!important;scrollbar-color:auto!important}
+ .q4-shell::-webkit-scrollbar,.q4-shell *::-webkit-scrollbar{width:8px;height:8px}
+ .q4-shell::-webkit-scrollbar-track,.q4-shell *::-webkit-scrollbar-track{background:#e6d5a5;border-radius:8px}
+ .q4-shell::-webkit-scrollbar-thumb,.q4-shell *::-webkit-scrollbar-thumb{background:#55764a;border:2px solid #e6d5a5;border-radius:8px;min-height:32px}
+ .q4-shell::-webkit-scrollbar-thumb:hover,.q4-shell *::-webkit-scrollbar-thumb:hover{background:#34593b}
+ .q4-shell::-webkit-scrollbar-thumb:active,.q4-shell *::-webkit-scrollbar-thumb:active{background:#23432e}
+ .q4-shell::-webkit-scrollbar-button,.q4-shell *::-webkit-scrollbar-button{display:none;width:0;height:0}
+ .q4-shell::-webkit-scrollbar-corner,.q4-shell *::-webkit-scrollbar-corner{background:transparent}
+}
 .q4-shell{--q4-ink:#193e31;--q4-cream:#fff0ce;--q4-gold:#eac478;--q4-dark:#103c2c;box-sizing:border-box;width:100%;height:100svh;overflow:hidden;background:#123d2e;color:var(--q4-ink);font:15px/1.5 Q4UI,'DejaVu Sans',sans-serif;font-variant-numeric:lining-nums tabular-nums;isolation:isolate;user-select:none;-webkit-user-select:none}
 .q4-shell *,.q4-shell *::before,.q4-shell *::after{box-sizing:border-box}
 .q4-shell :is(h1,h2,h3,p,ol,ul,fieldset){margin:0;font-family:inherit}

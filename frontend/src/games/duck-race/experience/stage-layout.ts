@@ -22,3 +22,20 @@ export function sweepFront(y:number,age:number,width:number,height:number,phases
   return sweepBase(age,width,height)+a*(.55*Math.sin(1.15*yy+age*.0031+phases[0])
     +.3*Math.sin(2.7*yy-age*.0052+phases[1])+.15*Math.sin(5.3*yy+age*.009+phases[2]))
 }
+
+/** Persistent host framing, independent of which player currently leads. */
+export class HostCamera {
+ private position:number|undefined
+ update(positions:number[],width:number,zoom:number,delta:number,running:boolean,reduced:boolean){
+  if(!positions.length)return this.position
+  const target=fieldCamera(positions,width,zoom)??Math.max(0,Math.max(...positions)-width*.62/zoom)
+  if(this.position===undefined||reduced)this.position=target
+  else if(running){
+   const dt=Math.max(0,Math.min(delta,80))/1000
+   const distance=(target-this.position)*(1-Math.exp(-dt/.65))
+   const maxStep=width/zoom*.8*dt
+   this.position+=Math.max(-maxStep,Math.min(maxStep,distance))
+  }
+  return this.position
+ }
+}

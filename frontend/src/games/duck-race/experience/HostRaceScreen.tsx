@@ -21,7 +21,7 @@ function HostPresentation({snapshot:s,reduced}:{snapshot:RaceSnapshot;reduced:bo
   <div className="q4-host-stage"><span>Chặng {stage+1}/5</span><strong>{STAGES[stage]}</strong><ol aria-label="Năm chặng đường">{STAGES.map((name,i)=><li key={name} aria-label={`Chặng ${i+1}: ${name}`} aria-current={i===stage?'step':undefined} className={i<=stage?'is-lit':''}/>)}</ol></div>
   <time className="q4-host-clock" aria-label={s.phase==='countdown'?'Đếm ngược xuất phát':'Thời gian còn lại'}>{s.phase==='countdown'?Math.max(1,Math.ceil((s.startedAt-now)/1000)):clock(s.duration-elapsed)}</time>
   <div className={`q4-host-unity ${full?'is-full':''}`}><StageEmblem stage={unity?.stage??1} bar={unity?.bar??0} target={unity?.target??1} size={72} reduced={reduced} label={`Khối đoàn kết ${unity?.bar??0} trên ${unity?.target??0} điểm góp`}/><strong>Khối đoàn kết {percent}%{full?' · Đã đủ':''}</strong></div>
- </div><BacStory stage={stage} reduced={reduced}/></>
+ </div><BacStory stage={stage} reduced={reduced} collapsible rememberFold/></>
 }
 
 /** Only rank/score snapshots feed these views; no local scoring or sorting authority. */

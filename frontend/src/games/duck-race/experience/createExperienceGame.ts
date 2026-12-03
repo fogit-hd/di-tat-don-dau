@@ -4,7 +4,7 @@ import type { QuizRacerView as RacerView } from '../contracts'
 import { ScoreMotion, floatingScore } from './motion'
 import { RenderClock } from './render-clock'
 import { StageSweep } from './StageSweep'
-import { fieldCamera, roadGroundY } from './stage-layout'
+import { HostCamera, roadGroundY } from './stage-layout'
 import { RaceEffects } from './RaceEffects'
 import { EXPERIENCE_RULES, cosmeticItems } from '../experience-contracts'
 import { APPAREL_ROOT, newApparel } from './wardrobe-art'
@@ -29,6 +29,8 @@ class ExperienceScene extends Phaser.Scene{
  private ambientTime=0
  private long?:LongPainting;private scrolls=new Map<number,StageScroll>();private slowFor=0;private slow=false
  private renderClock=new RenderClock()
+ private hostCamera=new HostCamera()
+ private lastRaceNow:number|undefined
  private registration:Record<string,{neck:[number,number]}>= {}
  private keep=new Set<string>()
  private involved=new Set<string>()
@@ -190,9 +192,18 @@ class ExperienceScene extends Phaser.Scene{
    }this.particles(clock,delta);return
   }
   const s=input.snapshot;if(!s?.experience)return
+  // Browsers suspend Phaser while hidden. Resume from one coherent snapshot,
+  // instead of playing the entire hidden interval through old camera/motion state.
+  if(this.lastRaceNow!==undefined&&input.now-this.lastRaceNow>1500){
+   this.renderClock=new RenderClock();this.motion=new ScoreMotion();this.hostCamera=new HostCamera()
+   for(const p of s.players){const actor=this.actors.get(p.id);if(actor){actor.fxSeq=p.scoreEvents?.at(-1)?.seq||0;actor.hit=undefined}this.raceEffects?.hide(p.id)}
+   for(const puff of this.dust){puff.life=0;puff.image.setVisible(false)}
+   if(!reduced)this.cameras?.main.fadeIn(250,0,0,0)
+  }
+  this.lastRaceNow=input.now
   const elapsed=this.renderClock.update(s,input.now,delta),active=s.phase==='racing'&&!s.experience.paused,zoom=w<600?.66:w<900?.85:1
   this.motion.update(s.players,elapsed,input.host?s.players[0]?.id:s.me?.id,w,zoom,reduced)
-  if(input.host){const framed=fieldCamera([...this.motion.actors.values()].map(a=>a.worldX),w,zoom);if(framed!==undefined)this.motion.camera=framed}
+  if(input.host){const framed=this.hostCamera.update([...this.motion.actors.values()].map(a=>a.worldX),w,zoom,delta,active,reduced);if(framed!==undefined)this.motion.camera=framed}
   const road=this.scenery(Math.min(PAINTINGS-1,EXPERIENCE_RULES.eraCount-1,Math.floor(elapsed/EXPERIENCE_RULES.eraMs)),this.motion.camera,zoom,clock,reduced,elapsed,input.host)
   const keep=this.keep,crowded=s.players.length>7
   keep.clear()

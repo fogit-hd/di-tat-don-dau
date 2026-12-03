@@ -21,3 +21,15 @@
 @media(max-width:1000px){.q4-host-play{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:156px minmax(0,1fr)}.q4-host-hud{grid-template-columns:minmax(0,1fr) 70px;padding-right:165px;gap:4px 12px}.q4-host-unity{grid-column:1/-1}.q4-host-unity strong{font-size:18px}.q4-room-header.is-host-race{top:16px}.q4-host-stage>strong{font-size:15px}}
 @media(max-width:650px){.q4-host-play{grid-template-columns:1fr;grid-template-rows:156px minmax(170px,1fr) minmax(150px,.7fr)}.q4-shell .q4-host-ranking{grid-column:1;grid-row:3}.q4-host-ranking li{height:36px}.q4-host-minimap{font-size:9px}.q4-host-hud{padding-right:90px}.q4-host-hud .q4-host-unity strong{font-size:16px}.q4-room-header.is-host-race{right:12px}.q4-host-clock{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.q4-host-play *{animation:none!important;transition:none!important}}
+
+/* Presentation surface: scenery belongs inside the race, with a quiet surround. */
+.q4-room-shell:has(.q4-host-play){background:#102d25}
+.q4-host-play{background:#102d25;padding:10px;gap:8px;grid-template-columns:minmax(0,1fr) clamp(320px,26%,450px)}
+.q4-shell .q4-host-hud{background:#153b2d!important;box-shadow:none}
+.q4-shell .q4-host-ranking{background:#f3e7c7!important;box-shadow:none}
+.q4-host-arena-area{border:10px solid transparent;border-image:url('/assets/duck-race/host-v1/race-section-frame.svg') 24 fill / 10px / 0 stretch;box-sizing:border-box;background:#173a2c}
+.q4-host-play>.q4-bac{margin:10px 10px 52px}
+.q4-host-play .q4-bac-story{left:auto!important;right:26%!important;top:24px!important;width:clamp(260px,34%,430px)!important;font-size:clamp(15px,1.1vw,20px);padding:14px 18px;box-shadow:0 2px 6px #0004}
+.q4-host-play .q4-bac-story b{font-size:1.15em}
+@media(max-width:1366px){.q4-host-play{padding:8px;gap:8px}.q4-host-play .q4-bac-story{right:22%!important;top:14px!important;width:clamp(230px,38%,350px)!important;font-size:15px}}
+@media(max-width:650px){.q4-host-play{grid-template-columns:1fr}.q4-host-play .q4-bac-story{right:8px!important;top:8px!important;width:65%!important;font-size:13px}}

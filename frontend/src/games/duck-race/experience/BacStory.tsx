@@ -22,9 +22,9 @@ function FoldSeal(){return <svg viewBox="0 0 32 32" width="30" height="30" aria-
   <path d="M13.4 22.6h5.2" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" opacity=".55"/>
  </g>
 </svg>}
-export const BacStory=memo(function BacStory({stage,reduced,sky=.64,compactBelow=0,collapsible=false}:{stage:number;reduced:boolean;sky?:number;compactBelow?:number;collapsible?:boolean}) {
+export const BacStory=memo(function BacStory({stage,reduced,sky=.64,compactBelow=0,collapsible=false,rememberFold=false}:{stage:number;reduced:boolean;sky?:number;compactBelow?:number;collapsible?:boolean;rememberFold?:boolean}) {
  const [shown,setShown]=useState(stage),[motion,setMotion]=useState(''),[foldedStage,setFoldedStage]=useState(-1),[openedStage,setOpenedStage]=useState(-1)
- const folded=collapsible&&foldedStage===shown,opened=collapsible&&!folded&&openedStage===shown
+ const folded=collapsible&&(rememberFold?foldedStage>=0:foldedStage===shown),opened=collapsible&&!folded&&openedStage===shown
  const root=useRef<HTMLDivElement>(null),lastStage=useRef(stage)
  // Stage snapshots drive a cancellable presentation sequence, including instant reduced-motion swaps.
  useEffect(()=>{

@@ -78,6 +78,10 @@ function graphic(style={}){
   for(let i=1;i<=20;i++){now=1000+Math.floor(i*16/80)*80;scene.update(i*16,16)}
   assert.equal(allocations,allocated,'no new Text/Image after actors are pooled')
   assert.equal(colorCalls,colors,'unchanged/hidden gain text is not rasterized per frame')
+  now+=60000
+  scene.update(60320,16)
+  const resumed=scene.motion.actors.get('0')
+  assert.ok(Math.abs(resumed.cruise-now/1000*load(path.resolve(base,'../experience-contracts.ts')).EXPERIENCE_RULES.cruiseSpeed)<1,'resume uses current race time without replaying hidden frames')
   const actor=scene.actors.get('0'),runner=scene.motion.actors.get('0'),socket=scene.registration[`${runner.pose}/${runner.frame}`].neck,ring=shields.at(-count)
   assert.equal(ring[0],actor.body.x+(socket[0]-actor.body.displayOriginX)*actor.body.scaleX)
   assert.equal(ring[1],actor.body.y+(socket[1]-actor.body.displayOriginY)*actor.body.scaleY)
@@ -196,4 +200,21 @@ function graphic(style={}){
  const s=snapshot({phase:'finished'}),{MemoryRouter}=require('react-router-dom'),html=renderToStaticMarkup(React.createElement(MemoryRouter,null,React.createElement(HostResults,{snapshot:s,reduced:true})))
  assert.ok(!html.includes('Player 3'));assert.ok(html.includes('Player 2'));assert.ok(!html.includes('q4-awards-remaining'))
  console.log('PASS 4 podium viewport geometry checks and host top-3-only markup')
+}
+
+{
+ const {HostCamera}=load(path.join(base,'stage-layout.ts'))
+ const camera=new HostCamera(),width=1366
+ const first=camera.update([1000,1100],width,1,16,true,false)
+ let previous=first
+ for(let i=0;i<120;i++){
+  const next=camera.update(i%2?[1100,8000]:[8000,1100],width,1,16,true,false)
+  assert.ok(Math.abs(next-previous)<=width*.8*.016+1e-7,'overtake and leader order never snap the host camera')
+  previous=next
+ }
+ assert.ok(previous>first,'camera follows the new leader')
+ assert.equal(camera.update([100,200],width,1,16,false,false),previous,'pause holds framing')
+ const regrouped=camera.update([100,200],width,1,16,true,false)
+ assert.ok(Math.abs(regrouped-previous)<=width*.8*.016+1e-7,'regrouping also transitions smoothly')
+ console.log('PASS host camera continuity during leader changes, regrouping and pause')
 }
