@@ -58,9 +58,9 @@ describe('V4 points-only rooms',()=>{
   expect(s.question).not.toHaveProperty('correctOptionId');expect(s.players[0]).not.toHaveProperty('token');expect(s.players[0]).not.toHaveProperty('deck')
   expect(snapshotExperience(f.room).experience?.quiz).toBeUndefined()
  })
- it('awards an integer 50–150 once and preserves score ratios with no spending',()=>{
+ it('awards an integer 10–25 once and preserves score ratios with no spending',()=>{
   const f=fixture(3);openQuestion(f.room,f.p,f.at);const reward=snapshotExperience(f.room,f.p.id).experience!.quiz!.reward;answer(f)
-  expect(Number.isInteger(reward)).toBe(true);expect(reward).toBeGreaterThanOrEqual(50);expect(reward).toBeLessThanOrEqual(150);expect(f.p.points).toBe(reward)
+  expect(Number.isInteger(reward)).toBe(true);expect(reward).toBeGreaterThanOrEqual(10);expect(reward).toBeLessThanOrEqual(25);expect(f.p.points).toBe(reward)
   expect(()=>answer(f)).toThrow();expect(f.p.points).toBe(reward)
   f.room.players.forEach((p,i)=>changePoints(f.room,p,[2000,1500,1000][i]-p.points,'fixture',0))
   const s=snapshotExperience(f.room);expect(s.players[0].points/s.players[1].points).toBeCloseTo(4/3);expect(s.players[0].points/s.players[2].points).toBe(2)
@@ -77,8 +77,8 @@ describe('V4 points-only rooms',()=>{
   expect(()=>armHope(f.room,f.p,f.at)).toThrow();answer(f);expect(f.p.points).toBe(reward*2);expect(f.p.starUsed).toBe(true);expect(f.p.starArmed).toBe(false)
  })
  it('deducts the prospective reward on a star failure, floors points and emits the actual recoil',()=>{
-  const f=fixture();changePoints(f.room,f.p,25,'fixture',0);armHope(f.room,f.p,f.at);openQuestion(f.room,f.p,f.at);answer(f,false)
-  expect(f.p.points).toBe(0);const event=snapshotExperience(f.room,f.p.id).me!.scoreEvents!.at(-1)!;expect(event.delta).toBe(-25);expect(f.room.experienceState.turns[f.p.id].events.at(-1)).toMatchObject({before:25,after:0})
+  const f=fixture();changePoints(f.room,f.p,5,'fixture',0);armHope(f.room,f.p,f.at);openQuestion(f.room,f.p,f.at);answer(f,false)
+  expect(f.p.points).toBe(0);const event=snapshotExperience(f.room,f.p.id).me!.scoreEvents!.at(-1)!;expect(event.delta).toBe(-5);expect(f.room.experienceState.turns[f.p.id].events.at(-1)).toMatchObject({before:5,after:0})
  })
  it('allows an unused star during wrong lock and applies it to the next question',()=>{
   const f=fixture();openQuestion(f.room,f.p,f.at);answer(f,false);armHope(f.room,f.p,f.at+1);tickExperience(f.room,f.at+10000);expect(f.p.starArmed).toBe(true)

@@ -272,3 +272,8 @@ body.q4-body{margin:0;overflow:hidden;background:#143b2d}
 
 /* Room content fills the viewport; landing scenery never sits behind a race. */
 .q4-room-shell>.q4-play{padding:0;gap:6px}
+
+/* Header icon actions sit over a dark HUD, outside the HUD's cream text scope. */
+.q4-shell .q4-header-actions .q4-icon-button{color:#ffe9b3;background:#102f26;border-color:#d9b86b;padding:6px}
+.q4-header-actions .q4-icon-button>svg{display:block;width:20px;height:20px;flex:none;stroke:currentColor;opacity:1}
+@media(max-width:767px){.q4-shell .q4-header-actions .q4-icon-button{padding:4px}.q4-header-actions .q4-icon-button>svg{width:18px;height:18px}}

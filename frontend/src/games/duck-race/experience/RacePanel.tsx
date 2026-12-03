@@ -8,8 +8,8 @@ import { Glyph, Hourglass, usePanelMotion } from './ui'
 type Action=(type:string,extra?:Record<string,unknown>)=>Promise<void>
 const CHOICES:{kind:ChoiceKind;name:string;detail:string;extra?:string}[]=[
  {kind:'self',name:'Tự lực',detail:'Bạn nhận 30–50 điểm',extra:'10% nhận Bảo hộ, 20% nhận câu hỏi thử thách'},
- {kind:'help',name:'Tương trợ',detail:'Bạn nhận 35–45 điểm, người được giúp nhận 25–40 điểm\nGóp vào Khối'},
- {kind:'request',name:'Yêu cầu hỗ trợ',detail:'Nhận 4–6% điểm từ một người chơi khác do bạn chọn\nKhông tăng Khối đoàn kết. Bảo hộ có thể chặn yêu cầu này'},
+ {kind:'help',name:'Tương trợ',detail:'Bạn nhận 35–45 điểm, người được giúp nhận 25–40 điểm\nGóp vào Khối',extra:'Người nhận đúng câu kế tiếp: cả hai thêm 15 điểm'},
+ {kind:'request',name:'Yêu cầu hỗ trợ',detail:'Nhận 4–6% điểm từ một người chơi khác do bạn chọn\nKhông tăng Khối đoàn kết. Tối đa hai lượt liên tiếp. Bảo hộ có thể chặn'},
 ]
 export function RacePanel({snapshot:s,now,busy,reduced,ready,action}:{snapshot:RaceSnapshot;now:number;busy:boolean;reduced:boolean;ready:boolean;action:Action}){
  const q=s.experience!.quiz!,phase=q.phase,elapsed=elapsedTime(s,now),left=Math.max(0,q.until-elapsed),panel=usePanelMotion(phase==='question'?`${phase}:${s.question?.id}`:phase),[selected,setSelected]=useState('')

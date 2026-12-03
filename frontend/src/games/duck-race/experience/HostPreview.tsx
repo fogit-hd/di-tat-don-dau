@@ -3,6 +3,7 @@ import type { ExperienceSnapshot } from '../contracts'
 import { DUCK_COLORS } from '../contracts'
 import { EXPERIENCE_RULES } from '../experience-contracts'
 import { HostRaceScreen } from './HostRaceScreen'
+import { RoomHeader } from './DuckExperience'
 import './experience.css'
 
 /** Dev-only host screen fixture: fake names and points, never a server, never scoring. */
@@ -39,6 +40,7 @@ export function HostPreview() {
   } as unknown as ExperienceSnapshot
   const nextStage = () => setElapsed(e => Math.min(EXPERIENCE_RULES.durationMs - 1, (Math.floor(e / EXPERIENCE_RULES.eraMs) + 1) * EXPERIENCE_RULES.eraMs + 500))
   return <main className="q4-shell q4-room-shell">
+    <RoomHeader snapshot={snapshot} code="PREVIEW" host busy={false} now={serverTime} action={async type=>{if(type==='pause'||type==='end')setPaused(true);if(type==='resume')setPaused(false)}}/>
     <div style={{ position: 'fixed', left: 8, bottom: 8, zIndex: 50, display: 'flex', gap: 6, font: '12px sans-serif' }}>
       <button onClick={nextStage}>Chặng kế (xem thử)</button>
       <button onClick={() => setPaused(p => !p)}>{paused ? 'Chạy tiếp' : 'Tạm dừng'}</button>

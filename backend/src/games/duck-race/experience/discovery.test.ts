@@ -81,7 +81,7 @@ describe('five unity contribution sources, challenge and saved rooms',()=>{
   const r=setup(1),p=r.players[0];armHope(r,p,4000);openQuestion(r,p,4000)
   const deadline=r.experienceState.turns[p.id].until;tickExperience(r,304000)
   const events=r.experienceState.turns[p.id].events
-  expect(events.find(e=>e.reason.includes('Ngôi sao hi vọng'))).toMatchObject({at:deadline,delta:-50})
+  expect(events.find(e=>e.reason.includes('Ngôi sao hi vọng'))).toMatchObject({at:deadline,delta:-10})
   expect(events.filter(e=>e.reason==='Bão chia rẽ').map(e=>e.at)).toEqual([60000,120000,180000,240000,300000])
   expect(r.phase).toBe('finished');expect(r.experienceState.outcomes).toHaveLength(5)
  })

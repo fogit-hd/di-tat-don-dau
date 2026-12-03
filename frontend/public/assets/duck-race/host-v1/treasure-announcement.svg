@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="180" viewBox="0 0 900 180" fill="none">
+ <defs><linearGradient id="gold" x2="0" y2="180" gradientUnits="userSpaceOnUse"><stop stop-color="#fff0ad"/><stop offset=".32" stop-color="#dca844"/><stop offset=".57" stop-color="#876022"/><stop offset=".8" stop-color="#efcf76"/><stop offset="1" stop-color="#ad7625"/></linearGradient><linearGradient id="field" y2="180" gradientUnits="userSpaceOnUse"><stop stop-color="#214f3d"/><stop offset="1" stop-color="#102e25"/></linearGradient><pattern id="grain" width="34" height="24" patternUnits="userSpaceOnUse"><path d="M0 7h24M11 18h23" stroke="#e4d7a1" opacity=".035"/></pattern><g id="corner"><path d="M7 43V17L17 7h26v8H21l-6 6v22z" fill="url(#gold)" stroke="#533a19" stroke-width="2"/><path d="m18 18 11 3-7 7z" fill="#ffe5a0"/><path d="M27 39c16-1 17-15 12-16-5-1-8 9-3 9M22 31c0 10 9 15 17 13" stroke="#e0ba63" stroke-width="2"/><path d="m10 10 5 1-4 5z" fill="#fff6bf"/></g></defs>
+ <path d="M20 3h860l17 17v140l-17 17H20L3 160V20z" fill="#523b1d" stroke="#080f0c" stroke-width="4"/>
+ <path d="M21 8h858l13 13v138l-13 13H21L8 159V21z" fill="url(#gold)"/>
+ <path d="M24 17h852l7 7v132l-7 7H24l-7-7V24z" fill="url(#field)" stroke="#55391b" stroke-width="2"/>
+ <path d="M24 17h852l7 7v132l-7 7H24l-7-7V24z" fill="url(#grain)"/>
+ <path d="M45 24h810M45 156h810" stroke="#dfbe74" stroke-opacity=".55"/>
+ <use href="#corner"/><use href="#corner" transform="translate(900 0) scale(-1 1)"/><use href="#corner" transform="translate(0 180) scale(1 -1)"/><use href="#corner" transform="translate(900 180) scale(-1 -1)"/>
+</svg>

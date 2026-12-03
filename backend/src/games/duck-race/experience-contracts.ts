@@ -31,7 +31,7 @@ export type ExperienceView = {
  elapsed: number; paused: boolean; era: number; capacity: number;
  unity: { stage: number; bar: number; target: number; outcomes: boolean[] };
  puller?: { id: string; name: string; contributions: number }; // Total points given to the unity bar over the race.
- myGiven?: number; streak?: number; owes?: boolean;
+ requestChain?: number; myGiven?: number; streak?: number; owes?: boolean;
  choices?: Record<ChoiceKind, ChoiceAvailability>; choice?: ChoiceKind; candidates?: TargetCandidate[];
  quiz?: { phase: QuizPhase; until: number; reward: number; number: number; bonus?: boolean; pendingChallenge?: boolean };
  notices?: ExperienceNotice[];

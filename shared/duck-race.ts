@@ -62,7 +62,7 @@ import type { Cosmetics, ExperienceView, ScoreEvent, EventFX } from './experienc
 export type QuizRacerView = Pick<RacerView, 'id'|'name'|'color'|'points'|'rank'|'y'|'shield'|'connected'|'correct'|'answered'|'cosmetics'|'contributions'> & { scoreEvents?: Pick<ScoreEvent, 'seq'|'at'|'delta'|'fx'>[] }
 export type ExperienceSnapshot = RaceSnapshot<QuizRacerView>
 export type ExperiencePrivate = Pick<ExperienceSnapshot, 'question'|'answer'|'starArmed'|'starUsed'|'logs'> & {
- playerId?: string; experience: Pick<ExperienceView, 'quiz'|'choices'|'choice'|'candidates'|'notices'|'myGiven'|'streak'|'owes'>
+ playerId?: string; experience: Pick<ExperienceView, 'quiz'|'choices'|'choice'|'candidates'|'notices'|'myGiven'|'streak'|'owes'|'requestChain'>
 }
 // Positional tuples remove repeated keys from the 50-player broadcast.
 export type QuizPlayerWire = [string, string, DuckColor, number, number, number, boolean, number, number, [number, number, number], number, [number, number, number, EventFX?][]]

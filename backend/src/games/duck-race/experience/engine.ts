@@ -4,7 +4,7 @@ import { DUCK_COLORS, type DuckColor, type ExperienceSnapshot as RaceSnapshot, t
 import { RaceError, joinRace as legacyJoin, type RaceRoom, type Racer } from '../engine'
 import { EXPERIENCE_RULES as R, unityTarget, unityPercent, questionDurationMs, HEAD_COSMETICS, BODY_COSMETICS, OUTFIT_COSMETICS, type QuizPhase, type ChoiceKind, type Cosmetics, type ScoreEvent, type RoomEntry, type ExperienceNotice, type EventFX } from '../experience-contracts'
 
-type Turn = { phase: QuizPhase; until: number; reward: number; cycle: number; cosmetics: Cosmetics; seq: number; raceDepth?: number; events: ScoreEvent[]; bonusPending?: boolean; bonusIndex?: number; notices?: ExperienceNotice[]; choice?: ChoiceKind; given: number; totalGiven: number; streak: number; owes: boolean; helpReceived: number; requestsReceived: number }
+type Turn = { phase: QuizPhase; until: number; reward: number; cycle: number; cosmetics: Cosmetics; seq: number; raceDepth?: number; events: ScoreEvent[]; bonusPending?: boolean; bonusIndex?: number; notices?: ExperienceNotice[]; choice?: ChoiceKind; given: number; totalGiven: number; streak: number; owes: boolean; helpSponsors?: string[]; requestChain?: number; helpReceived: number; requestsReceived: number }
 type StageOutcome = { stage: number; bar: number; target: number; full: boolean }
 type State = { turns:Record<string,Turn>; joins?:Record<string,string>; pauseAt?:number; pausedMs:number; elapsed:number; bar: number; settledStages: number; outcomes: StageOutcome[] }
 export type ExperienceRoom = RaceRoom & { mode:'quiz-v4'; experienceState:State }
@@ -85,7 +85,7 @@ function currentQuestion(room:RaceRoom,p:Racer){
  }
  const t=turn(room,p);return t.bonusIndex===undefined?bank[(p.deck[p.cursor%p.deck.length]??0)%bank.length]:BONUS_QUESTIONS[t.bonusIndex]
 }
-function open(room:RaceRoom,p:Racer,at:number){const s=turn(room,p);if(s.bonusPending){s.bonusPending=false;s.bonusIndex=randomInt(BONUS_QUESTIONS.length)}else if(p.cursor>=bank.length){s.phase='complete';s.until=0;return}s.phase='question';s.until=at+questionDurationMs(currentQuestion(room,p));s.reward=randomInt(50,151);s.cycle++;s.choice=undefined;p.questionAt=at;p.answer=undefined}
+function open(room:RaceRoom,p:Racer,at:number){const s=turn(room,p);if(s.bonusPending){s.bonusPending=false;s.bonusIndex=randomInt(BONUS_QUESTIONS.length)}else if(p.cursor>=bank.length){s.phase='complete';s.until=0;return}s.phase='question';s.until=at+questionDurationMs(currentQuestion(room,p));s.reward=s.bonusIndex===undefined?randomInt(10,26):randomInt(50,151);s.cycle++;s.choice=undefined;p.questionAt=at;p.answer=undefined}
 export function openQuestion(room:RaceRoom,p:Racer,now=Date.now()){
  active(room,now);if(turn(room,p).phase!=='ready')throw new RaceError('Câu hỏi chưa sẵn sàng.');open(room,p,state(room).elapsed)
 }
@@ -96,13 +96,20 @@ export function armHope(room:RaceRoom,p:Racer,now=Date.now()){
 function resolveAnswer(room:RaceRoom,p:Racer,choice:string|null,at:number){
  const s=turn(room,p),q=currentQuestion(room,p),correct=choice===q.correctOptionId&&at<s.until,star=p.starArmed
  let reward=0
- const owes=s.owes;s.owes=false
+ const owes=s.owes,sponsors=[...new Set(s.helpSponsors??[])];s.owes=false;s.helpSponsors=[]
  if(correct){
   reward=changePoints(room,p,s.reward*(star?2:1),'Trả lời đúng'+(star?' · Ngôi sao hi vọng':''),at)
   p.correct++;s.streak++
   let given=1;const sources=['Trả lời đúng']
   if(s.streak%3===0){given+=2;sources.push('Chuỗi đúng')}
-  if(owes){given+=2;sources.push('Đáp nghĩa')}
+  if(owes){
+   given+=2;sources.push('Đáp nghĩa')
+   for(const id of sponsors){const helper=room.players.find(q=>q.id===id&&q.id!==p.id);if(!helper)continue
+    changePoints(room,p,15,'Đáp nghĩa',at);changePoints(room,helper,15,'Đáp nghĩa',at)
+    notice(room,p,helper,'Đáp nghĩa',`Bạn và ${helper.name} mỗi người nhận 15 điểm nhờ Đáp nghĩa`,15,at)
+    notice(room,helper,p,'Đáp nghĩa',`${p.name} trả lời đúng sau khi được bạn giúp. Bạn nhận 15 điểm`,15,at)
+   }
+  }
   if(s.bonusIndex!==undefined){given+=3;sources.push('Thử thách kiến thức')}
   contribute(room,p,given)
   notice(room,p,p,'Trả lời đúng',`${sources.join(' · ')} · Khối +${stagePercent(room,given)}`,0,at)
@@ -137,8 +144,8 @@ function neighbours(room:RaceRoom,p:Racer,choice:ChoiceKind,ranks=rankExperience
 const TARGET_REACH=6
 function choiceAvailability(room:RaceRoom,p:Racer,ranks=rankExperience(room)){
  const eligible=(choice:ChoiceKind)=>neighbours(room,p,choice,ranks).some(q=>choice==='help'?turn(room,q).helpReceived<1:turn(room,q).requestsReceived<2)
- const help=eligible('help'),lower=ranks.indexOf(p)>=room.players.length/2,request=lower&&eligible('request')
- return {self:{available:true,reason:''},help:{available:help,reason:help?'':'Không còn người trong 3 hạng ngay sau có thể nhận Tương trợ'},request:{available:request,reason:request?'':!lower?'Chỉ mở khi bạn ở nửa dưới bảng xếp hạng':'Không còn người chơi khác có thể nhận yêu cầu'}}
+ const help=eligible('help'),lower=ranks.indexOf(p)>=room.players.length/2,limited=(turn(room,p).requestChain??0)>=2,request=lower&&!limited&&eligible('request')
+ return {self:{available:true,reason:''},help:{available:help,reason:help?'':'Không còn người trong 3 hạng ngay sau có thể nhận Tương trợ'},request:{available:request,reason:request?'':limited?'Đã dùng hai lần liên tiếp. Chọn Tự lực hoặc Tương trợ trước khi yêu cầu tiếp.':!lower?'Chỉ mở khi bạn ở nửa dưới bảng xếp hạng':'Không còn người chơi khác có thể nhận yêu cầu'}}
 }
 export function chooseChoice(room:RaceRoom,p:Racer,choice:string,now=Date.now()){
  active(room,now);const t=turn(room,p),at=state(room).elapsed
@@ -148,6 +155,7 @@ export function chooseChoice(room:RaceRoom,p:Racer,choice:string,now=Date.now())
  if(!option.available)throw new RaceError(option.reason)
  t.choice=kind
  if(kind!=='self'){t.phase='target';return}
+ t.requestChain=0
  const protectedBefore=p.shield>0
  const delta=changePoints(room,p,randomInt(30,51),'Tự lực',at),draw=randomInt(20)
  notice(room,p,p,'Tự lực',`Bạn nhận ${delta} điểm từ Tự lực`,delta,at)
@@ -166,14 +174,14 @@ export function chooseTarget(room:RaceRoom,p:Racer,targetId:string,now=Date.now(
  const qt=turn(room,q)
  if(choice==='help'){
   if(qt.helpReceived>=1)throw new RaceError('Đã nhận Tương trợ trong chặng này')
-  qt.helpReceived++;qt.owes=true
+  qt.helpReceived++;qt.owes=true;qt.helpSponsors=[...new Set([...(qt.helpSponsors??[]),p.id])];t.requestChain=0
   const gift=changePoints(room,q,randomInt(25,41),'Tương trợ',at),gain=changePoints(room,p,randomInt(35,46),'Tương trợ',at)
   contribute(room,p,3)
   notice(room,q,p,'Tương trợ',`${p.name} tặng bạn ${gift} điểm. Trả lời đúng câu tiếp theo để đáp nghĩa`,gift,at)
   notice(room,p,p,'Tương trợ',`Bạn nhận ${gain} điểm, ${q.name} nhận ${gift} điểm. Khối đoàn kết tăng ${stagePercent(room,3)}`,gain,at,undefined,q.id)
  }else{
   if(qt.requestsReceived>=2)throw new RaceError('Đã nhận đủ 2 yêu cầu trong chặng này')
-  qt.requestsReceived++
+  qt.requestsReceived++;t.requestChain=(t.requestChain??0)+1
   if(q.shield){q.shield--;notice(room,q,p,'Yêu cầu hỗ trợ',`Bảo hộ đã chặn yêu cầu của ${p.name}. Điểm của bạn được giữ nguyên.`,0,at,undefined,q.id);notice(room,p,p,'Yêu cầu hỗ trợ',`Bảo hộ của ${q.name} chặn · bạn không được gì · không góp vào Khối.`,0,at,undefined,q.id)}
   else{
    const amount=Math.min(q.points,Math.round(q.points*(.04+randomInt(0,1000001)/1000000*.02)))
@@ -259,7 +267,7 @@ export function experienceSnapshotContext(room:RaceRoom,now=Date.now()){
   const p=room.players.find(p=>p.id===playerId),t=p&&s.turns[p.id],q=p&&t?.phase==='question'&&currentQuestion(room,p)
   const data:ExperiencePrivate={playerId,question:p&&t?.phase==='question'&&q&&room.phase==='racing'?{id:`${q.id}:${t.cycle}`,prompt:q.prompt,options:q.options,deadline:room.startedAt+s.pausedMs+t.until,ms:questionDurationMs(q),number:t.bonusIndex===undefined?p.cursor+1:bank.length+1+t.bonusIndex}:undefined,
    answer:p?.answer,starArmed:p?.starArmed,starUsed:p?.starUsed,logs:(p?p.logs:room.logs).slice(0,room.phase==='finished'?300:12),
-   experience:{myGiven:t?.given,streak:t?t.streak%3:undefined,owes:t?.owes,quiz:t?{phase:t.phase,until:t.until,reward:['question','choice','target'].includes(t.phase)?t.reward:0,number:t.bonusIndex===undefined?Math.min(bank.length,p!.cursor+1):bank.length+1+t.bonusIndex,bonus:t.bonusIndex!==undefined,pendingChallenge:!!t.bonusPending}:undefined,
+   experience:{requestChain:t?.requestChain??0,myGiven:t?.given,streak:t?t.streak%3:undefined,owes:t?.owes,quiz:t?{phase:t.phase,until:t.until,reward:['question','choice','target'].includes(t.phase)?t.reward:0,number:t.bonusIndex===undefined?Math.min(bank.length,p!.cursor+1):bank.length+1+t.bonusIndex,bonus:t.bonusIndex!==undefined,pendingChallenge:!!t.bonusPending}:undefined,
     choices:p&&t&&['choice','target'].includes(t.phase)?choiceAvailability(room,p,ranks):undefined,choice:t?.choice,candidates:p&&t?.phase==='target'&&t.choice?neighbours(room,p,t.choice,ranks).map(q=>({id:q.id,name:q.name,points:q.points,rank:ranks.indexOf(q)+1,shield:q.shield>0,...((t.choice==='help'?s.turns[q.id].helpReceived>=1:s.turns[q.id].requestsReceived>=2)?{blocked:'limit' as const}:{})})):undefined,notices:t?.notices?.slice(-32)}}
   // HTTP retains the full history. Realtime delivers a bounded recent window.
   if(transport){
