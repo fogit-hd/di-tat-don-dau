@@ -15,6 +15,6 @@ export function GameHub() {
         <div className="portal-description"><h2><S text="Quiz Duck Race" bold/></h2><p><S text="Tư tưởng Hồ Chí Minh về đại đoàn kết toàn dân tộc: trả lời đúng để tiến lên, cùng nhau về đích."/></p><span className="portal-tags"><S text="5 phút · 5 chặng · Đua vịt kiến thức"/></span><span className="portal-enter"><S text="Vào Quiz Duck Race"/></span></div>
       </Link>
     </div>
-    <footer><S text="Game phát triển bởi fon fon, welcome bạn nhee."/></footer>
+    <footer><S text="Game phát triển bởi fon, welcome bạn nhee."/></footer>
   </main>
 }
