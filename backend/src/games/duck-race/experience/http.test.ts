@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+vi.mock('node:crypto',async original=>{const crypto=await original<typeof import('node:crypto')>();return {...crypto,randomInt:(min:number,max?:number)=>max===undefined?(min===100?99:crypto.randomInt(min)):crypto.randomInt(min,max)}})
 import express from 'express'
 import { createServer } from 'node:http'
 import { HttpError } from '../../../shared/http-error'
@@ -15,6 +16,40 @@ async function request(path:string,body?:unknown,token?:string,host?:string){con
 beforeAll(async()=>{await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));base=`http://127.0.0.1:${(server.address() as {port:number}).port}`})
 afterAll(async()=>{game.stop();await new Promise<void>(resolve=>game.io.close(()=>server.close(()=>resolve())))})
 describe('V4 public HTTP flow with test-only identity',()=>{
+ it('authorizes host treasure drops, delivers only to the selected recipient and prevents repeated rewards',async()=>{
+  const {code,token}= (await request('/rooms',{},undefined,'local-fixture')).data
+  const first=(await request(`/rooms/${code}/join`,{name:'Người nhận một',color:'green',model:'duckee'})).data
+  await request(`/rooms/${code}/join`,{name:'Người nhận hai',color:'blue',model:'duckee'})
+  const path=`/rooms/${code}/action`,requestId=crypto.randomUUID()
+  expect((await request(path,{type:'treasure-drop',requestId},token)).status).toBe(400)
+  await request(path,{type:'start'},token)
+  const room=game.rooms.get(code)!
+  room.startedAt=Date.now()-100;room.endsAt=room.startedAt+R.durationMs;tickExperience(room)
+  expect((await request(path,{type:'treasure-drop',requestId},first.token)).status).toBe(403)
+  expect((await request(path,{type:'treasure-drop'},token)).status).toBe(400)
+  const dropped=await request(path,{type:'treasure-drop',requestId},token)
+  expect(dropped.status).toBe(200);expect(dropped.data.experience.treasureFinds).toHaveLength(1)
+  await request(path,{type:'treasure-drop',requestId},token)
+  const turns=(room as ReturnType<typeof createExperience>).experienceState.turns
+  const recipient=room.players.find(p=>turns[p.id].treasures?.length)!,other=room.players.find(p=>p.id!==recipient.id)!
+  const own=(await request(`/rooms/${code}`,undefined,recipient.token)).data
+  expect(own.experience.treasurePending).toBe(1)
+  expect(own.experience.treasureFinds).toBeUndefined()
+  expect((await request(`/rooms/${code}`,undefined,other.token)).data.experience.treasure).toBeUndefined()
+  const treasureId=own.experience.treasure.id
+  expect((await request(path,{type:'treasure-open',treasureId,index:0},token)).status).toBe(403)
+  expect((await request(path,{type:'treasure-open',treasureId,index:0},other.token)).status).toBe(409)
+  expect((await request(path,{type:'treasure-open',treasureId,index:0},recipient.token)).status).toBe(200)
+  turns[recipient.id].treasures![0].until=0
+  const settled=(await request(`/rooms/${code}`,undefined,recipient.token)).data.experience.treasure
+  if(settled.phase==='target')expect((await request(path,{type:'treasure-target',treasureId,targetId:other.id},recipient.token)).status).toBe(200)
+  const balances=room.players.map(p=>p.points)
+  expect((await request(path,{type:'treasure-open',treasureId,index:2},recipient.token)).status).toBe(200)
+  expect(room.players.map(p=>p.points)).toEqual(balances)
+  expect((await request(path,{type:'treasure-continue',treasureId},recipient.token)).status).toBe(200)
+  expect((await request(path,{type:'treasure-open',treasureId,index:1},recipient.token)).status).toBe(409)
+  expect(room.players.map(p=>p.points)).toEqual(balances)
+ })
  it('protects room creation, checks entry and atomically caps concurrent joins at fifty',async()=>{
   expect((await request('/rooms',{})).status).toBe(401)
   const created=await request('/rooms',{},undefined,'local-fixture');expect(created.status).toBe(200);const {code,token}=created.data

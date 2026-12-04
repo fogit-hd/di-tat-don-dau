@@ -120,20 +120,24 @@ app.get('/api/duck-race/rooms/:code', route(async (req, res) => {
   await serial(code,async()=>{const room=await find(code),p=viewer(room,req.header('x-duck-token')||'');tickRoom(room);res.json(roomSnapshot(room,p?.id))})
 }))
 app.post('/api/duck-race/rooms/:code/action', route(async (req, res) => {
-  const body = z.object({ type: z.enum(['start', 'end', 'pause','resume','question','choice','target','answer', 'buy', 'star', 'card', 'jump', 'attack', 'customize']), color:z.string().max(16).optional(),model:z.string().max(16).optional(),glasses:z.string().max(16).optional(),scarf:z.string().max(16).optional(),outfit:z.string().max(16).optional(),targetId:z.string().max(80).optional(),gearHead:z.string().max(16).optional(),gearBody:z.string().max(16).optional(), questionId: z.string().max(80).optional(), choice: z.string().max(16).optional(), kind: z.string().max(16).optional(), index: z.number().int().min(0).max(2).optional() }).parse(req.body)
+  const body = z.object({ type: z.enum(['start', 'end', 'pause','resume','treasure-drop','treasure-open','treasure-target','treasure-continue','question','choice','target','answer', 'buy', 'star', 'card', 'jump', 'attack', 'customize']), color:z.string().max(16).optional(),model:z.string().max(16).optional(),glasses:z.string().max(16).optional(),scarf:z.string().max(16).optional(),outfit:z.string().max(16).optional(),requestId:z.string().uuid().optional(),treasureId:z.string().uuid().optional(),targetId:z.string().max(80).optional(),gearHead:z.string().max(16).optional(),gearBody:z.string().max(16).optional(), questionId: z.string().max(80).optional(), choice: z.string().max(16).optional(), kind: z.string().max(16).optional(), index: z.number().int().min(0).max(2).optional() }).parse(req.body)
   const code = String(req.params.code).toUpperCase()
   await serial(code, async () => {
     const room = await find(code), p = viewer(room, req.header('x-duck-token') || '')
     if(experience.isExperience(room)){
       tickRoom(room)
-      if(['start','end','pause','resume'].includes(body.type)){
+      if(['start','end','pause','resume','treasure-drop'].includes(body.type)){
         if(p)throw new RaceError('Chỉ chủ phòng được điều khiển trận.',403)
+        if(body.type==='treasure-drop')experience.dropTreasure(room,body.requestId||'')
         if(body.type==='start')experience.startExperience(room)
         if(body.type==='end')experience.endExperience(room,'host')
         if(body.type==='pause'||body.type==='resume')experience.pauseExperience(room,body.type==='pause')
       }else{
         if(!p)throw new RaceError('Chủ phòng không tham gia trả lời.',403)
         switch(body.type){
+          case 'treasure-open':experience.openTreasure(room,p,body.treasureId||'',body.index??-1);break
+          case 'treasure-target':experience.targetTreasure(room,p,body.treasureId||'',body.targetId||'');break
+          case 'treasure-continue':experience.continueTreasure(room,p,body.treasureId||'');break
           case 'question':experience.openQuestion(room,p);break
           case 'answer':experience.submitAnswer(room,p,body.questionId||'',body.choice||'');break
           case 'star':experience.armHope(room,p);break
@@ -145,6 +149,7 @@ app.post('/api/duck-race/rooms/:code/action', route(async (req, res) => {
       }
       publish(room);await save(room);res.json(roomSnapshot(room,p?.id));return
     }
+    if(body.type.startsWith('treasure-'))throw new RaceError('Kho báu chỉ có trong phòng dùng luật mới.')
     if (body.type === 'start' || body.type === 'end') {
       if (p) throw new RaceError('Chỉ chủ phòng được điều khiển ván đua.', 403)
       if (body.type === 'start') startRace(room); else finishRace(room, 'host')

@@ -5,7 +5,7 @@ import { fixture,answer,view,choiceTurn } from './v2-fixture'
 import { chooseChoice,chooseTarget,tickExperience,openQuestion,pauseExperience,armHope } from './engine'
 const draw=vi.mocked(randomInt as (min:number,max?:number)=>number)
 afterEach(()=>draw.mockReset())
-function setup(n=7){draw.mockImplementation((min,max)=>max===undefined?0:min);return fixture(n)}
+function setup(n=7){draw.mockImplementation((min,max)=>max===undefined?(min===100?99:0):min);return fixture(n)}
 describe('five unity contribution sources, challenge and saved rooms',()=>{
  it('self challenge opens next, correct bonus grants normal answer reward plus four unity points, skips choice and resumes main deck',()=>{
   const r=setup(),p=r.players[0];answer(r)
@@ -13,7 +13,7 @@ describe('five unity contribution sources, challenge and saved rooms',()=>{
   expect(view(r).experience!.quiz!.pendingChallenge).toBe(true)
   tickExperience(r,9000);expect(view(r).experience!.quiz!.bonus).toBe(true)
   const before=p.points;answer(r,0,true,9000)
-  expect(p.points-before).toBe(50);expect(view(r).experience).toMatchObject({quiz:{phase:'wait'},unity:{bar:5},myGiven:5})
+  expect(p.points-before).toBe(40);expect(view(r).experience).toMatchObject({quiz:{phase:'wait'},unity:{bar:5},myGiven:5})
   tickExperience(r,14000);expect(view(r).question!.number).toBe(2);expect(view(r).experience!.quiz!.bonus).toBe(false)
  })
  it('every third correct answer including bonus contributes; failure and timeout reset the streak',()=>{
@@ -46,7 +46,7 @@ describe('five unity contribution sources, challenge and saved rooms',()=>{
  it('wrong bonus gives no challenge contribution and respects star penalty',()=>{
   const r=setup(),p=r.players[0],t=r.experienceState.turns[p.id];t.bonusPending=true
   armHope(r,p,4000);const before=p.points;answer(r,0,false)
-  expect(p.points).toBe(before-50);expect(t.given).toBe(0);expect(t.phase).toBe('wrong')
+  expect(p.points).toBe(before-40);expect(t.given).toBe(0);expect(t.phase).toBe('wrong')
  })
  it('preserves stage timing over pause/resume, then resets limits once at the boundary',()=>{
   const r=setup(),p=r.players[0],t=r.experienceState.turns[p.id];t.helpReceived=1;t.requestsReceived=2

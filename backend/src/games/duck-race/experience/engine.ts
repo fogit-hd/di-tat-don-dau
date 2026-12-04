@@ -2,11 +2,11 @@ import { randomBytes, randomInt, randomUUID } from 'node:crypto'
 import { MAIN_QUESTIONS, BONUS_QUESTIONS } from './questions'
 import { DUCK_COLORS, type DuckColor, type ExperienceSnapshot as RaceSnapshot, type ExperienceShared, type ExperiencePrivate, type RaceLog } from '../contracts'
 import { RaceError, joinRace as legacyJoin, type RaceRoom, type Racer } from '../engine'
-import { EXPERIENCE_RULES as R, unityTarget, unityPercent, questionDurationMs, HEAD_COSMETICS, BODY_COSMETICS, OUTFIT_COSMETICS, type QuizPhase, type ChoiceKind, type Cosmetics, type ScoreEvent, type RoomEntry, type ExperienceNotice, type EventFX } from '../experience-contracts'
+import { EXPERIENCE_RULES as R, unityTarget, unityPercent, questionDurationMs, HEAD_COSMETICS, BODY_COSMETICS, OUTFIT_COSMETICS, type QuizPhase, type ChoiceKind, type Cosmetics, type ScoreEvent, type RoomEntry, type ExperienceNotice, type EventFX, type TreasureView, type TreasureFind } from '../experience-contracts'
 
-type Turn = { phase: QuizPhase; until: number; reward: number; cycle: number; cosmetics: Cosmetics; seq: number; raceDepth?: number; events: ScoreEvent[]; bonusPending?: boolean; bonusIndex?: number; notices?: ExperienceNotice[]; choice?: ChoiceKind; given: number; totalGiven: number; streak: number; owes: boolean; helpSponsors?: string[]; requestChain?: number; helpReceived: number; requestsReceived: number }
+type Turn = { phase: QuizPhase; until: number; reward: number; cycle: number; cosmetics: Cosmetics; seq: number; raceDepth?: number; events: ScoreEvent[]; treasures?: TreasureView[]; resumeQuiz?: {phase: QuizPhase; remaining: number}; hint?: boolean; eliminated?: string[]; bonusPending?: boolean; bonusIndex?: number; notices?: ExperienceNotice[]; choice?: ChoiceKind; given: number; totalGiven: number; streak: number; owes: boolean; helpSponsors?: string[]; requestChain?: number; helpReceived: number; requestsReceived: number }
 type StageOutcome = { stage: number; bar: number; target: number; full: boolean }
-type State = { turns:Record<string,Turn>; joins?:Record<string,string>; pauseAt?:number; pausedMs:number; elapsed:number; bar: number; settledStages: number; outcomes: StageOutcome[] }
+type State = { turns:Record<string,Turn>; joins?:Record<string,string>; pauseAt?:number; pausedMs:number; elapsed:number; bar: number; settledStages: number; outcomes: StageOutcome[]; treasureFinds?: TreasureFind[]; dropRequests?: Record<string,string> }
 export type ExperienceRoom = RaceRoom & { mode:'quiz-v4'; experienceState:State }
 const bank=MAIN_QUESTIONS
 function questionDeck(){const deck=bank.map((_,i)=>i);for(let i=deck.length-1;i>0;i--){const j=randomInt(i+1);[deck[i],deck[j]]=[deck[j],deck[i]]}return deck}
@@ -85,12 +85,12 @@ function currentQuestion(room:RaceRoom,p:Racer){
  }
  const t=turn(room,p);return t.bonusIndex===undefined?bank[(p.deck[p.cursor%p.deck.length]??0)%bank.length]:BONUS_QUESTIONS[t.bonusIndex]
 }
-function open(room:RaceRoom,p:Racer,at:number){const s=turn(room,p);if(s.bonusPending){s.bonusPending=false;s.bonusIndex=randomInt(BONUS_QUESTIONS.length)}else if(p.cursor>=bank.length){s.phase='complete';s.until=0;return}s.phase='question';s.until=at+questionDurationMs(currentQuestion(room,p));s.reward=s.bonusIndex===undefined?randomInt(10,26):randomInt(50,151);s.cycle++;s.choice=undefined;p.questionAt=at;p.answer=undefined}
+function open(room:RaceRoom,p:Racer,at:number){const s=turn(room,p);if(s.bonusPending){s.bonusPending=false;s.bonusIndex=randomInt(BONUS_QUESTIONS.length)}else if(p.cursor>=bank.length){s.phase='complete';s.until=0;return}s.phase='question';s.until=at+questionDurationMs(currentQuestion(room,p));s.reward=s.bonusIndex===undefined?randomInt(10,26):40;s.eliminated=[];if(s.bonusIndex===undefined&&s.hint){const wrong=currentQuestion(room,p).options.filter(o=>o.id!==currentQuestion(room,p).correctOptionId).map(o=>o.id);while(s.eliminated.length<2&&wrong.length)s.eliminated.push(wrong.splice(randomInt(wrong.length),1)[0]);s.hint=false}s.cycle++;s.choice=undefined;p.questionAt=at;p.answer=undefined}
 export function openQuestion(room:RaceRoom,p:Racer,now=Date.now()){
  active(room,now);if(turn(room,p).phase!=='ready')throw new RaceError('Câu hỏi chưa sẵn sàng.');open(room,p,state(room).elapsed)
 }
 export function armHope(room:RaceRoom,p:Racer,now=Date.now()){
- active(room,now);if(!['ready','wait','wrong','choice','target'].includes(turn(room,p).phase)||p.starUsed||p.starArmed)throw new RaceError('Ngôi sao dùng một lần, trước câu hỏi kế tiếp.')
+ active(room,now);if(!['ready','wait','wrong','choice','target','treasure'].includes(turn(room,p).phase)||p.starUsed||p.starArmed)throw new RaceError('Ngôi sao dùng một lần, trước câu hỏi kế tiếp.')
  p.starArmed=p.starUsed=true;log(room,p,'Đã dùng Ngôi sao hi vọng cho câu kế tiếp.',now)
 }
 function resolveAnswer(room:RaceRoom,p:Racer,choice:string|null,at:number){
@@ -117,12 +117,16 @@ function resolveAnswer(room:RaceRoom,p:Racer,choice:string|null,at:number){
  }else{ s.streak=0;if(star)reward=changePoints(room,p,-s.reward,'Ngôi sao hi vọng · chưa đúng',at);s.phase='wrong';s.until=at+R.wrongMs }
  p.starArmed=false;p.answered++
  p.answer={selected:choice,correct:q.correctOptionId,explanation:q.explanation,reward,stake:star?s.reward:0,nextAt:s.until}
+ if(correct&&s.bonusIndex!==undefined){s.hint=true;notice(room,p,p,'Gợi ý','Bạn nhận thẻ Gợi ý: câu thường kế tiếp loại hai đáp án sai',0,at)}
+ if(correct&&s.bonusIndex===undefined&&randomInt(100)<5&&(s.treasures?.length??0)<20)grantTreasure(room,p,at)
+ activateTreasure(room,p,at)
  log(room,p,correct?`Trả lời đúng, nhận ${reward} điểm.`:choice===null?'Hết thời gian trả lời.':'Câu trả lời chưa đúng.',room.startedAt+state(room).pausedMs+at,'answer')
 }
 export function submitAnswer(room:RaceRoom,p:Racer,questionId:string,choice:string,now=Date.now()){
  active(room,now);const s=turn(room,p),q=currentQuestion(room,p)
  if(s.phase!=='question')throw new RaceError('Câu hỏi đã được chốt hoặc chưa mở.')
  if(questionId!==`${q.id}:${s.cycle}`)throw new RaceError('Câu hỏi đã đổi. Hãy xem câu hiện tại.')
+ if(s.eliminated?.includes(choice))throw new RaceError('Đáp án này đã được Gợi ý loại.')
  if(!q.options.some(o=>o.id===choice))throw new RaceError('Đáp án không hợp lệ.')
  resolveAnswer(room,p,choice,state(room).elapsed)
 }
@@ -160,7 +164,7 @@ export function chooseChoice(room:RaceRoom,p:Racer,choice:string,now=Date.now())
  const delta=changePoints(room,p,randomInt(30,51),'Tự lực',at),draw=randomInt(20)
  notice(room,p,p,'Tự lực',`Bạn nhận ${delta} điểm từ Tự lực`,delta,at)
  if(draw<2){p.shield=1;notice(room,p,p,'Bảo hộ','Bạn nhận Bảo hộ, chặn được một yêu cầu hỗ trợ hoặc một lần bão',0,at)}
- else if(draw<(protectedBefore?10:6)){t.bonusPending=true;notice(room,p,p,'Thử thách kiến thức',`Nhận Thử thách kiến thức · đúng +50–150 điểm · Khối +${stagePercent(room,4)} (gồm trả lời đúng)`,0,at)}
+ else if(draw<(protectedBefore?10:6)){t.bonusPending=true;notice(room,p,p,'Thử thách kiến thức',`Nhận Thử thách kiến thức · đúng +40 điểm và một thẻ Gợi ý · Khối +${stagePercent(room,4)} (gồm trả lời đúng)`,0,at)}
  t.phase='wait';t.until=at+R.waitMs
 }
 export function chooseTarget(room:RaceRoom,p:Racer,targetId:string,now=Date.now()){
@@ -192,6 +196,75 @@ export function chooseTarget(room:RaceRoom,p:Racer,targetId:string,now=Date.now(
   }
  }
  t.phase='wait';t.until=at+R.waitMs
+}
+/** Pause only this player's quiz at a safe boundary; an issued question always finishes first. */
+function activateTreasure(room:RaceRoom,p:Racer,at:number){
+ const t=turn(room,p)
+ if(!t.treasures?.length||t.phase==='treasure'||t.phase==='question')return
+ t.resumeQuiz={phase:t.phase,remaining:['wait','wrong'].includes(t.phase)?Math.max(0,t.until-at):0}
+ t.phase='treasure';t.until=0
+}
+function grantTreasure(room:RaceRoom,p:Racer,at:number){
+ const t=turn(room,p)
+ if((t.treasures?.length??0)>=20)throw new RaceError('Người chơi đang có quá nhiều kho báu chờ mở.')
+ const chest:TreasureView={id:randomUUID(),phase:'ready'}
+ ;(t.treasures??=[]).push(chest)
+ const s=state(room);(s.treasureFinds??=[]).push({id:chest.id,name:p.name,at});s.treasureFinds=s.treasureFinds.slice(-64)
+ log(room,p,`${p.name} tìm thấy Kho báu!`,room.startedAt+s.pausedMs+at,'card')
+ activateTreasure(room,p,at)
+ return chest
+}
+export function dropTreasure(room:RaceRoom,requestId:string,now=Date.now()){
+ active(room,now);const s=state(room)
+ if(!/^[0-9a-f-]{36}$/i.test(requestId))throw new RaceError('Mã thả kho báu không hợp lệ.')
+ if(s.dropRequests?.[requestId])return
+ const eligible=room.players.filter(p=>(turn(room,p).treasures?.length??0)<20)
+ if(!eligible.length)throw new RaceError('Tất cả người chơi đang có kho báu chờ mở.')
+ if(Object.keys(s.dropRequests??{}).length>=2000)throw new RaceError('Đã đạt số lượt thả kho báu của phòng.')
+ const recipient=eligible[randomInt(eligible.length)],chest=grantTreasure(room,recipient,s.elapsed)
+ ;(s.dropRequests??={})[requestId]=chest.id
+}
+function ownedTreasure(room:RaceRoom,p:Racer,id:string){
+ const t=turn(room,p),chest=t.treasures?.[0]
+ if(t.phase!=='treasure'||!chest||chest.id!==id)throw new RaceError('Kho báu đã đổi hoặc đã được nhận.',409)
+ return {t,chest}
+}
+export function openTreasure(room:RaceRoom,p:Racer,id:string,index:number,now=Date.now()){
+ active(room,now);const {chest}=ownedTreasure(room,p,id)
+ if(!Number.isInteger(index)||index<0||index>2)throw new RaceError('Chọn một trong ba rương.')
+ if(chest.phase!=='ready')return
+ chest.phase='opening';chest.index=index;chest.openedAt=state(room).elapsed;chest.until=chest.openedAt+840
+}
+function settleTreasure(room:RaceRoom,p:Racer,at:number){
+ const chest=turn(room,p).treasures![0],roll=randomInt(100)
+ chest.reward=roll<25?'swap':roll<50?'double':'gift'
+ if(chest.reward==='swap'&&room.players.length>1){chest.phase='target';return}
+ if(chest.reward==='swap'){chest.reward='gift';chest.soloFallback=true}
+ chest.before=p.points
+ changePoints(room,p,chest.reward==='double'?p.points:200,'Kho báu',at)
+ chest.after=p.points;chest.phase='result'
+ notice(room,p,p,'Kho báu',chest.reward==='double'?`Nhân đôi điểm hiện tại: ${chest.before} → ${chest.after}`:'Bạn nhận 200 điểm từ Kho báu',chest.after-chest.before,at)
+}
+export function targetTreasure(room:RaceRoom,p:Racer,id:string,targetId:string,now=Date.now()){
+ active(room,now);const {t,chest}=ownedTreasure(room,p,id)
+ if(chest.phase==='result')return
+ if(chest.phase!=='target'||chest.reward!=='swap')throw new RaceError('Kho báu chưa có quyền hoán đổi.')
+ const target=room.players.find(q=>q.id===targetId&&q.id!==p.id)
+ if(!target)throw new RaceError('Chọn một người chơi khác trong phòng.')
+ const before=p.points,other=target.points,qt=turn(room,target),at=state(room).elapsed
+ changePoints(room,p,other-before,'Hoán đổi kho báu',at)
+ changePoints(room,target,before-other,'Hoán đổi kho báu',at)
+ ;[t.raceDepth,qt.raceDepth]=[qt.raceDepth,t.raceDepth]
+ chest.before=before;chest.after=p.points;chest.targetName=target.name;chest.phase='result'
+ notice(room,p,p,'Hoán đổi',`Đã hoán đổi điểm và vị trí với ${target.name}`,p.points-before,at,undefined,target.id)
+ notice(room,target,p,'Hoán đổi',`${p.name} đã hoán đổi điểm và vị trí với bạn`,target.points-other,at,undefined,p.id)
+}
+export function continueTreasure(room:RaceRoom,p:Racer,id:string,now=Date.now()){
+ active(room,now);const {t,chest}=ownedTreasure(room,p,id)
+ if(chest.phase!=='result')throw new RaceError('Hãy mở rương và nhận thưởng trước.')
+ t.treasures!.shift()
+ if(t.treasures!.length)return
+ const resume=t.resumeQuiz??{phase:'ready' as QuizPhase,remaining:0};t.resumeQuiz=undefined;t.phase=resume.phase;t.until=state(room).elapsed+resume.remaining
 }
 function settleStage(room:RaceRoom,at:number){
  const s=state(room),stage=s.settledStages+1,target=unityTarget(room.players.length,stage),bar=s.bar,full=bar>=target
@@ -242,11 +315,13 @@ export function tickExperience(room:RaceRoom,now=Date.now()){
   let due=s.settledStages<R.eraCount?(s.settledStages+1)*R.eraMs:Infinity
   for(const p of room.players){const t=turn(room,p)
    if(['question','wait','wrong'].includes(t.phase))due=Math.min(due,t.until)
+   if(t.phase==='treasure'&&t.treasures?.[0]?.phase==='opening')due=Math.min(due,t.treasures[0].until!)
   }
   if(due>at||due>R.durationMs)break
   s.elapsed=due
   if((s.settledStages+1)*R.eraMs===due)settleStage(room,due)
   for(const p of room.players){const t=turn(room,p)
+   if(t.phase==='treasure'&&t.treasures?.[0]?.phase==='opening'&&due>=t.treasures[0].until!)settleTreasure(room,p,due)
    if(t.phase==='question'&&due>=t.until)resolveAnswer(room,p,null,t.until)
    else if((t.phase==='wait'||t.phase==='wrong')&&due>=t.until){if(t.bonusIndex===undefined)p.cursor++;else t.bonusIndex=undefined;open(room,p,due)}
 
@@ -265,15 +340,15 @@ export function experienceSnapshotContext(room:RaceRoom,now=Date.now()){
  const shared:ExperienceShared={...base,players:players.map(p=>[p.id,p.name,p.color,p.points,p.y,p.shield,p.connected,p.correct,p.answered,[HEAD_COSMETICS.indexOf(p.cosmetics!.glasses),BODY_COSMETICS.indexOf(p.cosmetics!.scarf),OUTFIT_COSMETICS.indexOf(p.cosmetics!.outfit??'')],p.contributions,p.scoreEvents.map(e=>[e.seq,e.at,e.delta,...(e.fx?[e.fx]:[])] as [number,number,number,EventFX?])])}
  function privatePart(playerId?:string,transport=false):ExperiencePrivate{
   const p=room.players.find(p=>p.id===playerId),t=p&&s.turns[p.id],q=p&&t?.phase==='question'&&currentQuestion(room,p)
-  const data:ExperiencePrivate={playerId,question:p&&t?.phase==='question'&&q&&room.phase==='racing'?{id:`${q.id}:${t.cycle}`,prompt:q.prompt,options:q.options,deadline:room.startedAt+s.pausedMs+t.until,ms:questionDurationMs(q),number:t.bonusIndex===undefined?p.cursor+1:bank.length+1+t.bonusIndex}:undefined,
+  const data:ExperiencePrivate={playerId,question:p&&t?.phase==='question'&&q&&room.phase==='racing'?{id:`${q.id}:${t.cycle}`,prompt:q.prompt,options:q.options,...(t.eliminated?.length?{eliminated:t.eliminated}:{}),deadline:room.startedAt+s.pausedMs+t.until,ms:questionDurationMs(q),number:t.bonusIndex===undefined?p.cursor+1:bank.length+1+t.bonusIndex}:undefined,
    answer:p?.answer,starArmed:p?.starArmed,starUsed:p?.starUsed,logs:(p?p.logs:room.logs).slice(0,room.phase==='finished'?300:12),
-   experience:{requestChain:t?.requestChain??0,myGiven:t?.given,streak:t?t.streak%3:undefined,owes:t?.owes,quiz:t?{phase:t.phase,until:t.until,reward:['question','choice','target'].includes(t.phase)?t.reward:0,number:t.bonusIndex===undefined?Math.min(bank.length,p!.cursor+1):bank.length+1+t.bonusIndex,bonus:t.bonusIndex!==undefined,pendingChallenge:!!t.bonusPending}:undefined,
+   experience:{...(!p?{treasureFinds:s.treasureFinds??[]}:{}),...(t?.phase==='treasure'?{treasure:t.treasures?.[0]}:{}),...(t?.treasures?.length?{treasurePending:t.treasures.length}:{}),...(t?.hint?{hintAvailable:true}:{}),requestChain:t?.requestChain??0,myGiven:t?.given,streak:t?t.streak%3:undefined,owes:t?.owes,quiz:t?{phase:t.phase,until:t.until,reward:['question','choice','target'].includes(t.phase)?t.reward:0,number:t.bonusIndex===undefined?Math.min(bank.length,p!.cursor+1):bank.length+1+t.bonusIndex,bonus:t.bonusIndex!==undefined,pendingChallenge:!!t.bonusPending}:undefined,
     choices:p&&t&&['choice','target'].includes(t.phase)?choiceAvailability(room,p,ranks):undefined,choice:t?.choice,candidates:p&&t?.phase==='target'&&t.choice?neighbours(room,p,t.choice,ranks).map(q=>({id:q.id,name:q.name,points:q.points,rank:ranks.indexOf(q)+1,shield:q.shield>0,...((t.choice==='help'?s.turns[q.id].helpReceived>=1:s.turns[q.id].requestsReceived>=2)?{blocked:'limit' as const}:{})})):undefined,notices:t?.notices?.slice(-32)}}
   // HTTP retains the full history. Realtime delivers a bounded recent window.
   if(transport){
    data.logs=data.logs.slice(0,4);data.experience.notices=data.experience.notices?.slice(-6)
    let encoded=JSON.stringify(data)
-   while(Buffer.byteLength(encoded)>3900&&(data.logs.length||data.experience.notices?.length)){
+   while(Buffer.byteLength(encoded)>(p?3900:32768)&&(data.logs.length||data.experience.notices?.length)){
     if(data.logs.length)data.logs.pop();else data.experience.notices!.shift()
     encoded=JSON.stringify(data)
    }

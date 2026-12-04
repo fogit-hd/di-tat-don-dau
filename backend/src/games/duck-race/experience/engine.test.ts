@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+vi.mock('node:crypto',async original=>{const crypto=await original<typeof import('node:crypto')>();return {...crypto,randomInt:(min:number,max?:number)=>max===undefined?(min===100?99:crypto.randomInt(min)):crypto.randomInt(min,max)}})
 import { DUCK_QUESTIONS as QUESTIONS } from './questions'
 import { createExperience, joinExperience, startExperience, tickExperience, snapshotExperience, openQuestion, armHope, submitAnswer, chooseTarget, customizeExperience, pauseExperience, endExperience, roomEntry, changePoints } from './engine'
 import { EXPERIENCE_RULES as R } from '../experience-contracts'
 function fixture(count=1){const room=createExperience(1000);for(let i=0;i<count;i++)joinExperience(room,'Nhóm '+i,'green',1000);startExperience(room,1000);tickExperience(room,4000);return {room,p:room.players[0],at:4000}}
-function answer(f:ReturnType<typeof fixture>,correct=true,at=f.at){const s=snapshotExperience(f.room,f.p.id,at);const q=QUESTIONS.find(q=>s.question?.id.startsWith(q.id+':'))!;submitAnswer(f.room,f.p,s.question!.id,correct?q.correctOptionId:q.options.find(o=>o.id!==q.correctOptionId)!.id,at)}
+function answer(f:ReturnType<typeof fixture>,correct=true,at=f.at){const s=snapshotExperience(f.room,f.p.id,at);const q=QUESTIONS.find(q=>s.question?.id.startsWith(q.id+':'))!;submitAnswer(f.room,f.p,s.question!.id,correct?q.correctOptionId:q.options.find(o=>o.id!==q.correctOptionId&&!s.question!.eliminated?.includes(o.id))!.id,at)}
 describe('V4 points-only rooms',()=>{
  it('uses exactly 40 unique main questions then stops instead of cycling into bonus questions',()=>{
   // Five minutes cannot reach question 40 from the start; begin partway through the same deck.

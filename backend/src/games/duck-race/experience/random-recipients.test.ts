@@ -5,7 +5,7 @@ import { fixture,choiceTurn,score,view } from './v2-fixture'
 import { chooseChoice,chooseTarget } from './engine'
 const draw=vi.mocked(randomInt as (min:number,max?:number)=>number)
 afterEach(()=>draw.mockReset())
-function setup(n=7){draw.mockImplementation((min,max)=>max===undefined?0:min);return fixture(n)}
+function setup(n=7){draw.mockImplementation((min,max)=>max===undefined?(min===100?99:0):min);return fixture(n)}
 describe('v2 bounded random rewards and conserved transfers',()=>{
  it.each([false,true])('uses exactly 10% shield and %s-dependent challenge odds',protectedBefore=>{
   let shields=0,challenges=0

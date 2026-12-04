@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
+import './treasure.css'
 
-/** Design review only. The future live trigger must be a deduplicated server discovery event. */
-export function TreasureAnnouncementPreview({name,reduced,onDone}:{name:string;reduced:boolean;onDone:()=>void}){
+/** One queued, server-authored discovery. Never reveals a chest reward before opening. */
+export function TreasureAnnouncement({name,reduced,onDone}:{name:string;reduced:boolean;onDone:()=>void}){
  const element=useRef<HTMLDivElement>(null)
  useEffect(()=>{
   const card=element.current;if(!card)return
@@ -14,7 +15,7 @@ export function TreasureAnnouncementPreview({name,reduced,onDone}:{name:string;r
   const finish=setTimeout(onDone,4240)
   return()=>{clearTimeout(timer);clearTimeout(finish);entrance?.cancel();exit?.cancel()}
  },[reduced,onDone])
- return <div className="strategy-host-announcement" role="status" aria-live="polite" ref={element}>
+ return <div className="q4-treasure-announcement" role="status" aria-live="polite" ref={element}>
   <img src="/assets/duck-race/eras-v2/chests/safe/closed.webp" alt=""/>
   <div><span>Chúc mừng!</span><strong>{name} tìm thấy <em>Kho báu!</em></strong><p>Chuẩn bị mở một trong ba rương báu</p></div>
  </div>

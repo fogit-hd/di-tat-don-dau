@@ -1,4 +1,5 @@
-import { describe,expect,it } from 'vitest'
+import { describe,expect,it,vi } from 'vitest'
+vi.mock('node:crypto',async original=>{const crypto=await original<typeof import('node:crypto')>();return {...crypto,randomInt:(min:number,max?:number)=>max===undefined?(min===100?99:crypto.randomInt(min)):crypto.randomInt(min,max)}})
 import { fixture,choiceTurn,answer,view } from './v2-fixture'
 import { createExperience,joinExperience,startExperience,tickExperience,armHope,chooseChoice,chooseTarget,customizeExperience } from './engine'
 import { unityTarget,questionDurationMs,EXPERIENCE_RULES as R } from '../experience-contracts'

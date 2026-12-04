@@ -11,6 +11,7 @@ function load(file){
  if(file.endsWith('DuckExperience.tsx'))source+='\nexport { UnityHUD, Standing };'
  if(file.endsWith('createExperienceGame.ts'))source+='\nexport { ExperienceScene };'
  const localRequire=name=>{
+  if(name==='node:crypto'){const crypto=require(name);return {...crypto,randomInt:(min,max)=>max===undefined?(min===100?99:crypto.randomInt(min)):crypto.randomInt(min,max)}}
   if(name==='phaser')return {Scene:class {}}
   if(!name.startsWith('.'))return require(name)
   if(name.endsWith('.css'))return {}
@@ -158,7 +159,7 @@ function graphic(style={}){
  t.phase='ready';t.streak=2;t.owes=true;t.bonusPending=true
  answer(r,0,true,4001)
  assert.equal(t.given,9);assert.equal(t.totalGiven,9);assert.equal(r.experienceState.bar,9)
- assert.equal(view(r).experience.notices.length,2)
+ assert.equal(view(r).experience.notices.filter(n=>n.title==='Trả lời đúng').length,2)
  assert.equal(view(r).experience.notices[1].text,'Trả lời đúng · Chuỗi đúng · Đáp nghĩa · Thử thách kiến thức · Khối +5,5%')
  const ctx=experienceSnapshotContext(r,4001)
  assert.equal(ctx.privatePart(p.id).experience.myGiven,9)
@@ -217,4 +218,21 @@ function graphic(style={}){
  const regrouped=camera.update([100,200],width,1,16,true,false)
  assert.ok(Math.abs(regrouped-previous)<=width*.8*.016+1e-7,'regrouping also transitions smoothly')
  console.log('PASS host camera continuity during leader changes, regrouping and pause')
+}
+
+{
+ const {TreasurePanel}=load(path.join(base,'TreasurePanel.tsx'))
+ const render=treasure=>renderToStaticMarkup(React.createElement(TreasurePanel,{snapshot:snapshot({me:players[0],experience:{elapsed:1000,treasure,treasurePending:1}}),now:1000,busy:false,reduced:true,action:async()=>{}}))
+ const target=render({id:'chest',phase:'target',reward:'swap',index:0})
+ assert.equal((target.match(/<li>/g)||[]).length,49,'swap offers every other duck, including distant ranks')
+ assert.ok(target.includes('Player 49'));assert.ok(!target.includes('Player 0<'))
+ const result=render({id:'chest',phase:'result',reward:'swap',index:0,before:480,after:340,targetName:'Private opponent'})
+ assert.ok(result.includes('Điểm của bạn: 480 → 340'))
+ assert.ok(!result.includes('Private opponent'));assert.ok(!result.includes('25%'))
+ const {RoomHeader}=load(path.join(base,'DuckExperience.tsx')),{MemoryRouter}=require('react-router-dom')
+ const header=host=>renderToStaticMarkup(React.createElement(MemoryRouter,null,React.createElement(RoomHeader,{snapshot:snapshot(),code:'DEMO',host,busy:false,now:1000,action:async()=>{}})))
+ assert.ok(header(true).includes('aria-label="Thả kho báu"'));assert.ok(!header(false).includes('Thả kho báu'))
+ const {TreasureAnnouncement}=load(path.join(base,'TreasureAnnouncement.tsx'))
+ assert.ok(renderToStaticMarkup(React.createElement(TreasureAnnouncement,{name:'Nhóm được nhận',reduced:true,onDone:()=>{}})).includes('Nhóm được nhận'))
+ console.log('PASS live treasure target list, private result receipt, host-only drop control and announcement markup')
 }

@@ -9,7 +9,7 @@ export function questionDurationMs(q: { prompt: string; options: { text: string 
  return Math.round(Math.min(18000, Math.max(EXPERIENCE_RULES.questionMs, 8000 + 40 * chars)) / 500) * 500
 }
 export function unityPercent(given: number, target: number): string { return (target > 0 ? given / target * 100 : 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '%' }
-export type QuizPhase = 'ready' | 'question' | 'choice' | 'target' | 'wait' | 'wrong' | 'complete'
+export type QuizPhase = 'ready' | 'question' | 'choice' | 'target' | 'wait' | 'wrong' | 'complete' | 'treasure'
 export type ChoiceKind = 'self' | 'help' | 'request'
 export type ChoiceAvailability = { available: boolean; reason: string }
 export type TargetCandidate = { id: string; name: string; points: number; rank: number; shield: boolean; blocked?: 'limit' }
@@ -26,11 +26,14 @@ export type EventFX = 'lightning' | 'wind' | 'rain' | 'dust'
 export type ScoreEvent = { seq: number; at: number; before: number; after: number; delta: number; reason: string; fx?: EventFX }
 /** Recipient-specific, server-authored receipt. Never sent before settlement. */
 export type ExperienceNotice = { id: string; at: number; eventId: string; title: string; actorId: string; actorName: string; counterpartId?: string; delta: number; text: string; fx?: EventFX }
+export type TreasureReward = 'swap' | 'double' | 'gift'
+export type TreasureView = { id: string; phase: 'ready'|'opening'|'target'|'result'; index?: number; openedAt?: number; until?: number; reward?: TreasureReward; before?: number; after?: number; targetName?: string; soloFallback?: boolean }
+export type TreasureFind = { id: string; name: string; at: number }
 export type ExperienceView = {
  elapsed: number; paused: boolean; era: number; capacity: number;
  unity: { stage: number; bar: number; target: number; outcomes: boolean[] };
  puller?: { id: string; name: string; contributions: number }; // Total points given to the unity bar over the race.
- requestChain?: number; myGiven?: number; streak?: number; owes?: boolean;
+ requestChain?: number; treasure?: TreasureView; treasurePending?: number; hintAvailable?: boolean; treasureFinds?: TreasureFind[]; myGiven?: number; streak?: number; owes?: boolean;
  choices?: Record<ChoiceKind, ChoiceAvailability>; choice?: ChoiceKind; candidates?: TargetCandidate[];
  quiz?: { phase: QuizPhase; until: number; reward: number; number: number; bonus?: boolean; pendingChallenge?: boolean };
  notices?: ExperienceNotice[];

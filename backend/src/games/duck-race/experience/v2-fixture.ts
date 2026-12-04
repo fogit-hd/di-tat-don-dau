@@ -11,7 +11,7 @@ export function answer(room:ReturnType<typeof fixture>,index=0,correct=true,now=
  const p=room.players[index],t=room.experienceState.turns[p.id]
  if(t.phase==='ready')openQuestion(room,p,now)
  const view=snapshotExperience(room,p.id,now),q=DUCK_QUESTIONS.find(q=>view.question!.id.startsWith(q.id+':'))!
- submitAnswer(room,p,view.question!.id,correct?q.correctOptionId:q.options.find(o=>o.id!==q.correctOptionId)!.id,now)
+ submitAnswer(room,p,view.question!.id,correct?q.correctOptionId:q.options.find(o=>o.id!==q.correctOptionId&&!view.question!.eliminated?.includes(o.id))!.id,now)
 }
 export const view=(room:ReturnType<typeof fixture>,index=0)=>snapshotExperience(room,room.players[index].id,room.startedAt+room.experienceState.elapsed)
 export function score(room:ReturnType<typeof fixture>,index:number,points:number){changePoints(room,room.players[index],points-room.players[index].points,'setup',room.experienceState.elapsed)}

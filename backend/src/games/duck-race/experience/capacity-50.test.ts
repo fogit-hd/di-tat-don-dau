@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { performance } from 'node:perf_hooks'
-import { createExperience, joinExperience, startExperience, customizeExperience, tickExperience, openQuestion, submitAnswer, chooseChoice, chooseTarget, experienceSnapshotContext, roomEntry } from './engine'
+import { createExperience, joinExperience, startExperience, customizeExperience, tickExperience, openQuestion, submitAnswer, chooseChoice, chooseTarget, experienceSnapshotContext, roomEntry, openTreasure, targetTreasure, continueTreasure } from './engine'
 import { MAIN_QUESTIONS, BONUS_QUESTIONS } from './questions'
 import { applySharedPacket, fullSharedPacket, mergeExperience } from '../contracts'
 
@@ -24,7 +24,13 @@ it('runs 50 individual players for 150 seconds within the publish budgets',()=>{
    t=room.experienceState.turns[p.id]
    if(t.phase==='question'&&random()<.12){
     const q=t.bonusIndex===undefined?MAIN_QUESTIONS[p.deck[p.cursor]]:BONUS_QUESTIONS[t.bonusIndex]
-    submitAnswer(room,p,`${q.id}:${t.cycle}`,random()<.7?q.correctOptionId:q.options[Math.floor(random()*q.options.length)].id,now)
+    submitAnswer(room,p,`${q.id}:${t.cycle}`,random()<.7?q.correctOptionId:q.options.filter(o=>!t.eliminated?.includes(o.id))[Math.floor(random()*q.options.filter(o=>!t.eliminated?.includes(o.id)).length)].id,now)
+   }
+   if(t.phase==='treasure'){
+    const chest=t.treasures![0]
+    if(chest.phase==='ready')openTreasure(room,p,chest.id,Math.floor(random()*3),now)
+    else if(chest.phase==='target')targetTreasure(room,p,chest.id,room.players.find(q=>q.id!==p.id)!.id,now)
+    else if(chest.phase==='result')continueTreasure(room,p,chest.id,now)
    }
    if(t.phase==='choice'){
     const view=experienceSnapshotContext(room,now).privatePart(p.id)

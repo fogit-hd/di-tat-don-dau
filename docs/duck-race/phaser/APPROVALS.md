@@ -231,3 +231,9 @@ every other duck was drawn at ×1 and the viewer's own duck at ×2) and "thao t�
 chạy nhanh hơn với hiệu ứng khi được cộng điểm". Player view: every duck at the same integer scale
 (×2 with a crowded room). Host view unchanged. A score dash kicks up the existing painted dust-air
 puff every stride; a knockout lands with one dust burst. No new art; points stay server-authoritative.
+
+
+## 2026-12-04 — Integrate the approved strategy previews into live rooms
+
+Owner: “toàn bộ các bản preview tôi đã bàn với bạn hồi nãy đến giờ, làm toàn bộ vào bản chơi thật.”
+Authorizes live integration of 5% treasure after normal correct answers; one of three same-form chests with registered opening frames; 25% selected-player score-and-position swap, 25% double current score, 50% +200; host random treasure drops and queued congratulatory banners; and the single hard question awarding 40 points plus a nonstacking hint that eliminates two wrong options on the next normal question. Keep the approved concise swap notice and own-score-only receipt; no odds note under the chests. Server owns draws, settlement, targeting, host authorization and replay protection. Preserve native sprites and integer body sizes.

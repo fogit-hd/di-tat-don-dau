@@ -5,7 +5,7 @@ import { PhaserView } from './PhaserView'
 import { RacePanel } from './RacePanel'
 import { HostRaceScreen } from './HostRaceScreen'
 import { WardrobePortrait } from './WardrobePortrait'
-import { TreasureAnnouncementPreview } from './TreasureAnnouncementPreview'
+import { TreasureAnnouncement as TreasureAnnouncementPreview } from './TreasureAnnouncement'
 import './experience.css'
 import './strategy-preview.css'
 

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+vi.mock('node:crypto',async original=>{const crypto=await original<typeof import('node:crypto')>();return {...crypto,randomInt:(min:number,max?:number)=>max===undefined?(min===100?99:crypto.randomInt(min)):crypto.randomInt(min,max)}})
 import { fixture, answer, view, score } from './v2-fixture'
 import { tickExperience, endExperience, experienceSnapshotContext } from './engine'
 
@@ -12,7 +13,7 @@ describe('authoritative unity percentages',()=>{
   t.phase='ready';t.streak=2;t.owes=true;t.bonusPending=true
   answer(r,0,true,4001)
   expect(view(r).experience).toMatchObject({myGiven:9,unity:{bar:9}})
-  expect(view(r).experience!.notices).toHaveLength(2)
+  expect(view(r).experience!.notices!.filter(n=>n.title==='Trả lời đúng')).toHaveLength(2)
   expect(view(r).experience!.notices![1].text).toBe('Trả lời đúng · Chuỗi đúng · Đáp nghĩa · Thử thách kiến thức · Khối +5,5%')
   t.phase='ready';t.bonusIndex=undefined;answer(r,0,false,4002)
   expect(view(r).experience!.myGiven).toBe(9)
