@@ -8,7 +8,7 @@ import { Glyph, Hourglass, usePanelMotion } from './ui'
 
 type Action=(type:string,extra?:Record<string,unknown>)=>Promise<void>
 const CHOICES:{kind:ChoiceKind;name:string;detail:string;extra?:string}[]=[
- {kind:'self',name:'Tự lực',detail:'Bạn nhận 30–50 điểm',extra:'10% nhận Bảo hộ, 20% nhận câu hỏi thử thách'},
+ {kind:'self',name:'Tự lực',detail:'Bạn nhận 30–50 điểm',extra:'5% nhận Bảo hộ, 20% nhận câu hỏi thử thách'},
  {kind:'help',name:'Tương trợ',detail:'Bạn nhận 35–45 điểm, người được giúp nhận 25–40 điểm\nGóp vào Khối',extra:'Người nhận đúng câu kế tiếp: cả hai thêm 15 điểm'},
  {kind:'request',name:'Yêu cầu hỗ trợ',detail:'Nhận 4–6% điểm từ một người chơi khác do bạn chọn\nKhông tăng Khối đoàn kết. Tối đa hai lượt liên tiếp. Bảo hộ có thể chặn'},
 ]
@@ -16,7 +16,7 @@ export function RacePanel({snapshot:s,now,busy,reduced,ready,action}:{snapshot:R
  const q=s.experience!.quiz!,phase=q.phase,elapsed=elapsedTime(s,now),left=Math.max(0,q.until-elapsed),panel=usePanelMotion(phase==='question'?`${phase}:${s.question?.id}`:phase),[selected,setSelected]=useState('')
  useEffect(()=>setSelected(''),[s.question?.id])
  const ask=()=>void action('question').catch(()=>{}),waiting=phase==='wait'||phase==='wrong',starAllowed=['ready','wait','wrong','choice','target','treasure'].includes(phase)&&!s.starUsed&&!s.starArmed&&!s.experience!.paused
- const choices=CHOICES.map(c=>c.kind==='self'&&s.me?.shield?{...c,extra:'10% nhận Bảo hộ, 40% nhận câu hỏi thử thách (đang có Bảo hộ)'}:c.kind==='help'&&s.experience?.unity.target?{...c,detail:c.detail.replace('Góp vào Khối',`Khối đoàn kết tăng ${unityPercent(3,s.experience.unity.target)}`)}:c)
+ const choices=CHOICES.map(c=>c.kind==='self'&&s.me?.shield?{...c,extra:'5% nhận Bảo hộ, 40% nhận câu hỏi thử thách (đang có Bảo hộ)'}:c.kind==='help'&&s.experience?.unity.target?{...c,detail:c.detail.replace('Góp vào Khối',`Khối đoàn kết tăng ${unityPercent(3,s.experience.unity.target)}`)}:c)
  const choosing=phase==='choice'||phase==='target',notices=s.experience?.notices||[],meId=s.me?.id
  // Your own result stays the headline; a newer event from someone else is shown under it, never instead of it.
  const own=[...notices].reverse().find(n=>n.actorId===meId),receipt=own??notices.at(-1),later=own?notices.filter(n=>n.at>=own.at&&n.actorId!==meId&&n.id!==own.id).at(-1):undefined

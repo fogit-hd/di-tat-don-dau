@@ -5,7 +5,7 @@ import { fixture,answer,view,choiceTurn } from './v2-fixture'
 import { chooseChoice,chooseTarget,tickExperience,openQuestion,pauseExperience,armHope } from './engine'
 const draw=vi.mocked(randomInt as (min:number,max?:number)=>number)
 afterEach(()=>draw.mockReset())
-function setup(n=7){draw.mockImplementation((min,max)=>max===undefined?(min===100?99:0):min);return fixture(n)}
+function setup(n=7){draw.mockImplementation((min,max)=>max===undefined?((min===100||min===200)?min-1:0):min);return fixture(n)}
 describe('five unity contribution sources, challenge and saved rooms',()=>{
  it('self challenge opens next, correct bonus grants normal answer reward plus four unity points, skips choice and resumes main deck',()=>{
   const r=setup(),p=r.players[0];answer(r)

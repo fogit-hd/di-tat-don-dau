@@ -10,21 +10,22 @@ function found(r:ReturnType<typeof fixture>,at=4000){draw.mockReturnValueOnce(0)
 function opened(r:ReturnType<typeof fixture>,roll:number){const chest=found(r);openTreasure(r,r.players[0],chest.id,1,4000);draw.mockReturnValueOnce(roll);tickExperience(r,4840);return view(r).experience!.treasure!}
 
 describe('server-owned treasure and challenge hints',()=>{
- it('rolls exactly five of one hundred discovery outcomes on a correct normal answer',()=>{
+ it('rolls exactly five of two hundred discovery outcomes (2.5%) on a correct normal answer',()=>{
   let wins=0
-  for(let roll=0;roll<100;roll++){
-   const r=setup();openQuestion(r,r.players[0],4000);draw.mockReturnValueOnce(roll);answer(r)
+  for(let roll=0;roll<200;roll++){
+   const r=setup();openQuestion(r,r.players[0],4000);draw.mockClear();draw.mockReturnValueOnce(roll);answer(r)
+   expect(draw.mock.calls[0]).toEqual([200])
    if(view(r).experience!.treasure)wins++
   }
   expect(wins).toBe(5)
  })
  it('does not roll treasure on a wrong answer or a challenge answer',()=>{
   const r=setup();draw.mockClear();answer(r,0,false)
-  expect(draw.mock.calls.filter(c=>c.length===1&&c[0]===100)).toHaveLength(0)
+  expect(draw.mock.calls.filter(c=>c.length===1&&c[0]===200)).toHaveLength(0)
   const t=r.experienceState.turns[r.players[0].id];t.phase='ready';t.bonusPending=true
   openQuestion(r,r.players[0],4001);expect(view(r).experience!.quiz!.reward).toBe(40)
   draw.mockClear();answer(r,0,true,4001)
-  expect(draw.mock.calls.filter(c=>c.length===1&&c[0]===100)).toHaveLength(0)
+  expect(draw.mock.calls.filter(c=>c.length===1&&c[0]===200)).toHaveLength(0)
   expect(view(r).experience!.hintAvailable).toBe(true)
  })
  it('awards 25 swap, 25 double and 50 gift outcomes out of 100 opening draws',()=>{

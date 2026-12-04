@@ -118,7 +118,7 @@ function resolveAnswer(room:RaceRoom,p:Racer,choice:string|null,at:number){
  p.starArmed=false;p.answered++
  p.answer={selected:choice,correct:q.correctOptionId,explanation:q.explanation,reward,stake:star?s.reward:0,nextAt:s.until}
  if(correct&&s.bonusIndex!==undefined){s.hint=true;notice(room,p,p,'Gợi ý','Bạn nhận thẻ Gợi ý: câu thường kế tiếp loại hai đáp án sai',0,at)}
- if(correct&&s.bonusIndex===undefined&&randomInt(100)<5&&(s.treasures?.length??0)<20)grantTreasure(room,p,at)
+ if(correct&&s.bonusIndex===undefined&&randomInt(200)<5&&(s.treasures?.length??0)<20)grantTreasure(room,p,at)
  activateTreasure(room,p,at)
  log(room,p,correct?`Trả lời đúng, nhận ${reward} điểm.`:choice===null?'Hết thời gian trả lời.':'Câu trả lời chưa đúng.',room.startedAt+state(room).pausedMs+at,'answer')
 }
@@ -163,8 +163,8 @@ export function chooseChoice(room:RaceRoom,p:Racer,choice:string,now=Date.now())
  const protectedBefore=p.shield>0
  const delta=changePoints(room,p,randomInt(30,51),'Tự lực',at),draw=randomInt(20)
  notice(room,p,p,'Tự lực',`Bạn nhận ${delta} điểm từ Tự lực`,delta,at)
- if(draw<2){p.shield=1;notice(room,p,p,'Bảo hộ','Bạn nhận Bảo hộ, chặn được một yêu cầu hỗ trợ hoặc một lần bão',0,at)}
- else if(draw<(protectedBefore?10:6)){t.bonusPending=true;notice(room,p,p,'Thử thách kiến thức',`Nhận Thử thách kiến thức · đúng +40 điểm và một thẻ Gợi ý · Khối +${stagePercent(room,4)} (gồm trả lời đúng)`,0,at)}
+ if(draw<1){p.shield=1;notice(room,p,p,'Bảo hộ','Bạn nhận Bảo hộ, chặn được một yêu cầu hỗ trợ hoặc một lần bão',0,at)}
+ else if(draw<(protectedBefore?9:5)){t.bonusPending=true;notice(room,p,p,'Thử thách kiến thức',`Nhận Thử thách kiến thức · đúng +40 điểm và một thẻ Gợi ý · Khối +${stagePercent(room,4)} (gồm trả lời đúng)`,0,at)}
  t.phase='wait';t.until=at+R.waitMs
 }
 export function chooseTarget(room:RaceRoom,p:Racer,targetId:string,now=Date.now()){

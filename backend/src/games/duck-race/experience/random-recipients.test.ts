@@ -5,9 +5,9 @@ import { fixture,choiceTurn,score,view } from './v2-fixture'
 import { chooseChoice,chooseTarget } from './engine'
 const draw=vi.mocked(randomInt as (min:number,max?:number)=>number)
 afterEach(()=>draw.mockReset())
-function setup(n=7){draw.mockImplementation((min,max)=>max===undefined?(min===100?99:0):min);return fixture(n)}
+function setup(n=7){draw.mockImplementation((min,max)=>max===undefined?((min===100||min===200)?min-1:0):min);return fixture(n)}
 describe('v2 bounded random rewards and conserved transfers',()=>{
- it.each([false,true])('uses exactly 10% shield and %s-dependent challenge odds',protectedBefore=>{
+ it.each([false,true])('uses exactly 5% shield and %s-dependent challenge odds',protectedBefore=>{
   let shields=0,challenges=0
   for(let special=0;special<20;special++){
    const r=setup(),p=choiceTurn(r),before=p.points
@@ -18,12 +18,12 @@ describe('v2 bounded random rewards and conserved transfers',()=>{
    shields+=notices.some(n=>n.title==='Bảo hộ')?1:0
    challenges+=r.experienceState.turns[p.id].bonusPending?1:0
    expect(p.points-before).toBe(50)
-   expect(p.shield).toBe(protectedBefore||special<2?1:0)
-   expect(!!r.experienceState.turns[p.id].bonusPending).toBe(special>=2&&special<(protectedBefore?10:6))
+   expect(p.shield).toBe(protectedBefore||special<1?1:0)
+   expect(!!r.experienceState.turns[p.id].bonusPending).toBe(special>=1&&special<(protectedBefore?9:5))
    expect(draw.mock.calls).toEqual([[30,51],[20]])
    expect(view(r).experience!.myGiven).toBe(0)
   }
-  expect(shields).toBe(2)
+  expect(shields).toBe(1)
   expect(challenges).toBe(protectedBefore?8:4)
  })
  it('returns to normal challenge odds once protection is consumed',()=>{

@@ -11,7 +11,7 @@ function load(file){
  if(file.endsWith('DuckExperience.tsx'))source+='\nexport { UnityHUD, Standing };'
  if(file.endsWith('createExperienceGame.ts'))source+='\nexport { ExperienceScene };'
  const localRequire=name=>{
-  if(name==='node:crypto'){const crypto=require(name);return {...crypto,randomInt:(min,max)=>max===undefined?(min===100?99:crypto.randomInt(min)):crypto.randomInt(min,max)}}
+  if(name==='node:crypto'){const crypto=require(name);return {...crypto,randomInt:(min,max)=>max===undefined?((min===100||min===200)?min-1:crypto.randomInt(min)):crypto.randomInt(min,max)}}
   if(name==='phaser')return {Scene:class {}}
   if(!name.startsWith('.'))return require(name)
   if(name.endsWith('.css'))return {}

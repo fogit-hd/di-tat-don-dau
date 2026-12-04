@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-vi.mock('node:crypto',async original=>{const crypto=await original<typeof import('node:crypto')>();return {...crypto,randomInt:(min:number,max?:number)=>max===undefined?(min===100?99:crypto.randomInt(min)):crypto.randomInt(min,max)}})
+vi.mock('node:crypto',async original=>{const crypto=await original<typeof import('node:crypto')>();return {...crypto,randomInt:(min:number,max?:number)=>max===undefined?((min===100||min===200)?min-1:crypto.randomInt(min)):crypto.randomInt(min,max)}})
 import { DUCK_QUESTIONS as QUESTIONS } from './questions'
 import { createExperience, joinExperience, startExperience, tickExperience, snapshotExperience, openQuestion, armHope, submitAnswer, chooseTarget, customizeExperience, pauseExperience, endExperience, roomEntry, changePoints } from './engine'
 import { EXPERIENCE_RULES as R } from '../experience-contracts'

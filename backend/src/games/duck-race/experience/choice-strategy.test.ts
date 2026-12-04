@@ -5,7 +5,19 @@ import { fixture, answer, choiceTurn, view, score } from './v2-fixture'
 import { chooseChoice, chooseTarget, openQuestion, tickExperience } from './engine'
 const draw = vi.mocked(randomInt as (min: number, max?: number) => number)
 afterEach(() => draw.mockReset())
-function setup(n = 7) { draw.mockImplementation((min, max) => max === undefined ? (min===100?99:0) : min); return fixture(n) }
+it('awards 5% protection and preserves 20%/40% challenge chances',()=>{
+ for(const shield of [0,1]){
+  let protection=0,challenges=0
+  for(let roll=0;roll<20;roll++){
+   const r=setup(),p=r.players[0];p.shield=shield;choiceTurn(r)
+   draw.mockReturnValueOnce(30).mockReturnValueOnce(roll);chooseChoice(r,p,'self',4000)
+   if(view(r).experience!.notices!.some(n=>n.title==='Bảo hộ'))protection++
+   if(r.experienceState.turns[p.id].bonusPending)challenges++
+  }
+  expect(protection).toBe(1);expect(challenges).toBe(shield?8:4)
+ }
+})
+function setup(n = 7) { draw.mockImplementation((min, max) => max === undefined ? ((min===100||min===200)?min-1:0) : min); return fixture(n) }
 
 describe('choice strategy and lower question inflation', () => {
  it.each([10,25])('awards the issued normal question reward of %i', reward => {
