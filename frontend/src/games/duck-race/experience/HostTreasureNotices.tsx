@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { ExperienceSnapshot } from '../contracts'
 import type { TreasureFind } from '../experience-contracts'
 import { TreasureAnnouncement } from './TreasureAnnouncement'
@@ -18,5 +19,6 @@ export function HostTreasureNotices({snapshot:s,reduced}:{snapshot:ExperienceSna
   if(seen.current.size>512)seen.current=new Set([...seen.current].slice(-128))
  },[events,s.code,s.experience?.elapsed])
  const done=useCallback(()=>setQueue(previous=>previous.slice(1)),[])
- return queue[0]?<div className="q4-host-treasure-layer"><TreasureAnnouncement key={queue[0].id} name={queue[0].name} reduced={reduced} onDone={done}/></div>:null
+ const arena=queue.length?document.querySelector('.q4-host-arena'):null
+ return queue[0]&&arena?createPortal(<div className="q4-host-treasure-layer"><TreasureAnnouncement key={queue[0].id} name={queue[0].name} reduced={reduced} onDone={done}/></div>,arena):null
 }

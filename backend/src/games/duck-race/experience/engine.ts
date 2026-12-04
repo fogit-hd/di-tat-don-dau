@@ -4,11 +4,12 @@ import { DUCK_COLORS, type DuckColor, type ExperienceSnapshot as RaceSnapshot, t
 import { RaceError, joinRace as legacyJoin, type RaceRoom, type Racer } from '../engine'
 import { EXPERIENCE_RULES as R, unityTarget, unityPercent, questionDurationMs, HEAD_COSMETICS, BODY_COSMETICS, OUTFIT_COSMETICS, type QuizPhase, type ChoiceKind, type Cosmetics, type ScoreEvent, type RoomEntry, type ExperienceNotice, type EventFX, type TreasureView, type TreasureFind } from '../experience-contracts'
 
-type Turn = { phase: QuizPhase; until: number; reward: number; cycle: number; cosmetics: Cosmetics; seq: number; raceDepth?: number; events: ScoreEvent[]; treasures?: TreasureView[]; resumeQuiz?: {phase: QuizPhase; remaining: number}; hint?: boolean; eliminated?: string[]; bonusPending?: boolean; bonusIndex?: number; notices?: ExperienceNotice[]; choice?: ChoiceKind; given: number; totalGiven: number; streak: number; owes: boolean; helpSponsors?: string[]; requestChain?: number; helpReceived: number; requestsReceived: number }
+type Turn = { phase: QuizPhase; until: number; reward: number; cycle: number; cosmetics: Cosmetics; seq: number; raceDepth?: number; events: ScoreEvent[]; shieldUntil?: number; treasures?: TreasureView[]; resumeQuiz?: {phase: QuizPhase; remaining: number}; hint?: boolean; eliminated?: string[]; bonusPending?: boolean; bonusIndex?: number; notices?: ExperienceNotice[]; choice?: ChoiceKind; given: number; totalGiven: number; streak: number; owes: boolean; helpSponsors?: string[]; requestChain?: number; helpReceived: number; requestsReceived: number }
 type StageOutcome = { stage: number; bar: number; target: number; full: boolean }
 type State = { turns:Record<string,Turn>; joins?:Record<string,string>; pauseAt?:number; pausedMs:number; elapsed:number; bar: number; settledStages: number; outcomes: StageOutcome[]; treasureFinds?: TreasureFind[]; dropRequests?: Record<string,string> }
 export type ExperienceRoom = RaceRoom & { mode:'quiz-v4'; experienceState:State }
 const bank=MAIN_QUESTIONS
+const SHIELD_LIFETIME_MS=30_000
 function questionDeck(){const deck=bank.map((_,i)=>i);for(let i=deck.length-1;i>0;i--){const j=randomInt(i+1);[deck[i],deck[j]]=[deck[j],deck[i]]}return deck}
 export function isExperience(room:RaceRoom):room is ExperienceRoom{return (room as ExperienceRoom).mode==='quiz-v4'}
 // Saved rooms without point-based counters start them at zero; old event counts cannot
@@ -70,7 +71,7 @@ export function rankExperience(room:RaceRoom){return [...room.players].sort((a,b
 /** Every point mutation passes here. Presentation never awards a point. */
 export function changePoints(room:RaceRoom,p:Racer,delta:number,reason:string,at:number,protectedEffect=false,fx?:EventFX){
  const s=turn(room,p);delta=Math.trunc(delta)
- if(delta<0&&protectedEffect&&p.shield){p.shield--;delta=0;reason+=' · bảo hộ đã chặn'}
+ if(delta<0&&protectedEffect&&p.shield){p.shield--;s.shieldUntil=undefined;delta=0;reason+=' · bảo hộ đã chặn'}
  const before=p.points;p.points=Math.max(0,p.points+delta);const actual=p.points-before
  p.x=p.points*R.pixelsPerPoint;p.progress=p.target=p.points
  s.events.push({seq:++s.seq,at,before,after:p.points,delta:actual,reason,...(actual&&fx?{fx}:{})});s.events=s.events.slice(-32)
@@ -163,7 +164,7 @@ export function chooseChoice(room:RaceRoom,p:Racer,choice:string,now=Date.now())
  const protectedBefore=p.shield>0
  const delta=changePoints(room,p,randomInt(30,51),'Tự lực',at),draw=randomInt(20)
  notice(room,p,p,'Tự lực',`Bạn nhận ${delta} điểm từ Tự lực`,delta,at)
- if(draw<1){p.shield=1;notice(room,p,p,'Bảo hộ','Bạn nhận Bảo hộ, chặn được một yêu cầu hỗ trợ hoặc một lần bão',0,at)}
+ if(draw<1){p.shield=1;t.shieldUntil=at+SHIELD_LIFETIME_MS;notice(room,p,p,'Bảo hộ','Bạn nhận Bảo hộ, chặn được một yêu cầu hỗ trợ hoặc một lần bão',0,at)}
  else if(draw<(protectedBefore?9:5)){t.bonusPending=true;notice(room,p,p,'Thử thách kiến thức',`Nhận Thử thách kiến thức · đúng +40 điểm và một thẻ Gợi ý · Khối +${stagePercent(room,4)} (gồm trả lời đúng)`,0,at)}
  t.phase='wait';t.until=at+R.waitMs
 }
@@ -186,7 +187,7 @@ export function chooseTarget(room:RaceRoom,p:Racer,targetId:string,now=Date.now(
  }else{
   if(qt.requestsReceived>=2)throw new RaceError('Đã nhận đủ 2 yêu cầu trong chặng này')
   qt.requestsReceived++;t.requestChain=(t.requestChain??0)+1
-  if(q.shield){q.shield--;notice(room,q,p,'Yêu cầu hỗ trợ',`Bảo hộ đã chặn yêu cầu của ${p.name}. Điểm của bạn được giữ nguyên.`,0,at,undefined,q.id);notice(room,p,p,'Yêu cầu hỗ trợ',`Bảo hộ của ${q.name} chặn · bạn không được gì · không góp vào Khối.`,0,at,undefined,q.id)}
+  if(q.shield){q.shield--;qt.shieldUntil=undefined;notice(room,q,p,'Yêu cầu hỗ trợ',`Bảo hộ đã chặn yêu cầu của ${p.name}. Điểm của bạn được giữ nguyên.`,0,at,undefined,q.id);notice(room,p,p,'Yêu cầu hỗ trợ',`Bảo hộ của ${q.name} chặn · bạn không được gì · không góp vào Khối.`,0,at,undefined,q.id)}
   else{
    const amount=Math.min(q.points,Math.round(q.points*(.04+randomInt(0,1000001)/1000000*.02)))
    const paid=-changePoints(room,q,-amount,`Yêu cầu hỗ trợ · chuyển sang ${p.name}`,at)
@@ -307,18 +308,24 @@ export function tickExperience(room:RaceRoom,now=Date.now()){
  const s=state(room);if(s.pauseAt!==undefined)return
  const at=Math.max(s.elapsed,elapsedAt(room,now));room.lastTick=now
  // A saved room that had completed the former 30-question bank can use the extension.
- for(const p of room.players){const t=turn(room,p);if(t.phase==='complete'&&p.cursor<bank.length)t.phase='ready'}
+ for(const p of room.players){const t=turn(room,p);if(t.phase==='complete'&&p.cursor<bank.length)t.phase='ready'
+  // Old saved shields have no award timestamp: begin their one-time 30-second lifetime now.
+  if(p.shield)t.shieldUntil??=at+SHIELD_LIFETIME_MS;else t.shieldUntil=undefined
+ }
  // Replay due boundaries in game-time order, including after a process stall/reconnect.
  // A late server tick must not extend a deadline or skip a star penalty at match end.
  let guard=0
  while(guard++<1500){
   let due=s.settledStages<R.eraCount?(s.settledStages+1)*R.eraMs:Infinity
   for(const p of room.players){const t=turn(room,p)
+   if(p.shield&&t.shieldUntil!==undefined)due=Math.min(due,t.shieldUntil)
    if(['question','wait','wrong'].includes(t.phase))due=Math.min(due,t.until)
    if(t.phase==='treasure'&&t.treasures?.[0]?.phase==='opening')due=Math.min(due,t.treasures[0].until!)
   }
   if(due>at||due>R.durationMs)break
   s.elapsed=due
+  // Expire before an event at the same instant. This is a silent state change, not a score/event receipt.
+  for(const p of room.players){const t=turn(room,p);if(p.shield&&t.shieldUntil!==undefined&&t.shieldUntil<=due){p.shield=0;t.shieldUntil=undefined}}
   if((s.settledStages+1)*R.eraMs===due)settleStage(room,due)
   for(const p of room.players){const t=turn(room,p)
    if(t.phase==='treasure'&&t.treasures?.[0]?.phase==='opening'&&due>=t.treasures[0].until!)settleTreasure(room,p,due)

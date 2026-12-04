@@ -21,6 +21,27 @@ function client(base:string,code:string,token:string){
  return {ws,packets,until,view:()=>view}
 }
 
+it('publishes silent shield expiry promptly to host and player without waiting for the idle heartbeat',async()=>{
+ const app=express(),http=createServer(app),game=createDuckGame(http);app.use(game.app)
+ const room=createExperience(),p=joinExperience(room,'Protected player','green'),turn=room.experienceState.turns[p.id]
+ p.shield=1;turn.shieldUntil=30000
+ startExperience(room,Date.now()-3000);game.rooms.set(room.code,room)
+ await new Promise<void>(resolve=>http.listen(0,'127.0.0.1',resolve))
+ const base=`http://127.0.0.1:${(http.address() as {port:number}).port}`
+ const sockets=[client(base,room.code,p.token),client(base,room.code,room.hostToken)]
+ try{
+  await game.start()
+  for(const socket of sockets)await socket.until(()=>socket.view()?.players[0]?.[5]===1)
+  const logs=room.logs.length,seq=turn.seq
+  turn.shieldUntil=room.experienceState.elapsed+150
+  for(const socket of sockets)await socket.until(()=>socket.view()?.players[0]?.[5]===0)
+  expect(room.logs).toHaveLength(logs);expect(turn.seq).toBe(seq);expect(turn.notices??[]).toHaveLength(0)
+ }finally{
+  for(const socket of sockets)socket.ws.close()
+  game.stop();await new Promise<void>(resolve=>game.io.close(()=>http.close(()=>resolve())))
+ }
+},10000)
+
 it('broadcasts one shared room as deltas, isolates private questions, throttles changes and heartbeats',async()=>{
  const app=express(),http=createServer(app),game=createDuckGame(http)
  app.use(game.app)

@@ -94,7 +94,7 @@ function publish(room:RaceRoom){changed(room);flush(room)}
 // Clock-only elapsed/lastTick changes do not require a publish or Redis write.
 const tickRoom=(room:RaceRoom,now=Date.now())=>{
  if(!experience.isExperience(room)){tickRace(room,now);changed(room);return}
- const key=()=>`${room.phase}:${room.experienceState.settledStages}:`+room.players.map(p=>{const t=room.experienceState.turns[p.id];return `${t.phase}:${t.until}:${t.seq}`}).join('|')
+ const key=()=>`${room.phase}:${room.experienceState.settledStages}:`+room.players.map(p=>{const t=room.experienceState.turns[p.id];return `${t.phase}:${t.until}:${t.seq}:${p.shield}:${t.shieldUntil??0}`}).join('|')
  const before=key();experience.tickExperience(room,now);if(key()!==before)changed(room)
 }
 const roomSnapshot=(room:RaceRoom,id?:string)=>experience.isExperience(room)?experience.snapshotExperience(room,id):snapshot(room,id)
