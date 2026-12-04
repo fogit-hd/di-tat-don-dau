@@ -15,8 +15,20 @@ test('lobby is silent, start gesture unlocks playback, race loops without restar
  const {audio,music}=fixture();music.update('lobby',false,false);assert.equal(audio.plays,0)
  music.gesture();assert.equal(audio.volume,0);await flush();assert.equal(audio.paused,true)
  music.update('countdown',false,false);assert.equal(audio.paused,true)
- music.update('racing',false,false);await flush();assert.equal(audio.paused,false);assert.equal(audio.volume,.3);assert.equal(audio.loop,true)
+ music.update('racing',false,false);await flush();assert.equal(audio.paused,false);assert.equal(audio.volume,0);assert.equal(audio.loop,true)
+ music.tick(600);assert.equal(audio.volume,.15);music.tick(600);assert.equal(audio.volume,.3)
  const plays=audio.plays;music.update('racing',false,false);assert.equal(audio.plays,plays)
+})
+test('ordinary host interactions never replay or re-prime an already unlocked track',async()=>{
+ const {audio,music}=fixture();music.gesture();await flush();const primed=audio.plays
+ for(let i=0;i<50;i++){music.gesture();await flush()}assert.equal(audio.plays,primed)
+ music.update('racing',false,false);await flush();const started=audio.plays
+ for(let i=0;i<50;i++){music.gesture();await flush()}assert.equal(audio.plays,started)
+})
+test('fade-in follows elapsed time independently and freezes on pause',async()=>{
+ const {audio,music}=fixture();music.update('racing',false,false);await flush();music.tick(400)
+ music.update('racing',true,false);const volume=audio.volume;music.tick(900);assert.equal(audio.volume,volume)
+ music.update('racing',false,false);await flush();music.tick(800);assert.equal(audio.volume,.3)
 })
 test('pause/mute preserve position; finish and dispose stop playback',async()=>{
  const {audio,music}=fixture();music.update('racing',false,false);await flush()
@@ -35,4 +47,9 @@ test('an outstanding play promise cannot restart audio after pause or disposal',
  const {audio,music}=fixture();let resolve;audio.play=()=>{audio.paused=false;return new Promise(done=>{resolve=done})}
  music.update('racing',false,false);music.update('racing',true,false);resolve();await flush();assert.equal(audio.paused,true)
  music.update('racing',false,false);music.dispose();resolve();await flush();assert.equal(audio.paused,true)
+})
+test('waiting for media never consumes the fade-in before sound actually starts',async()=>{
+ const {audio,music}=fixture();let resolve;audio.play=()=>{audio.paused=false;return new Promise(done=>{resolve=done})}
+ music.update('racing',false,false);music.tick(2000);assert.equal(audio.volume,0)
+ resolve();await flush();music.tick(600);assert.equal(audio.volume,.15)
 })

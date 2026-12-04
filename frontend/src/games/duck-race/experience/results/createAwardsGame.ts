@@ -4,6 +4,7 @@ import { silverMotion } from './silver-motion';
 import { bronzeMotion } from './bronze-motion';
 import { cosmeticItems } from '../../experience-contracts';
 import { awardApparelUrl } from '../wardrobe-art';
+import { ActiveFrameClock } from '../frame-time';
 const ROOT = '/assets/duck-race/', ART = ROOT + 'results-v1/';
 export type AwardsInput = {
     players: readonly ResultPlayer[];
@@ -39,6 +40,7 @@ class AwardsScene extends Phaser.Scene {
     private read: () => AwardsInput;
     private hooks: Hooks;
     private elapsed = 0;
+    private frameTime = new ActiveFrameClock();
     private replay = 0;
     private failed = false;
     private actors: Actor[] = [];
@@ -82,6 +84,9 @@ class AwardsScene extends Phaser.Scene {
     create() {
         if (this.failed)
             return;
+        const visibility = () => this.frameTime.reset();
+        document.addEventListener('visibilitychange', visibility);
+        this.events.once('shutdown', () => document.removeEventListener('visibilitychange', visibility));
         for (const key of this.textures.getTextureKeys())
             if (key !== 'cups')
                 this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -157,18 +162,20 @@ class AwardsScene extends Phaser.Scene {
             .setScale(scale)
             .setFrame(Math.floor(age / 38) % 12);
     }
-    update(_clock: number, delta: number) {
+    update(clock: number, _delta: number) {
         if (this.failed || !this.cups)
             return;
         const input = this.read(), schedule = awardSchedule(input.players);
+        let step = this.frameTime.step(clock, !input.paused && !document.hidden);
         if (this.replay !== input.replay) {
             this.replay = input.replay;
             this.elapsed = 0;
+            step = 0;
         }
         if (input.reduced)
             this.elapsed = schedule.total;
         else if (!input.paused && !document.hidden)
-            this.elapsed = this.elapsed + Math.min(80, delta);
+            this.elapsed += step;
         this.paint();
     }
     private paint() {

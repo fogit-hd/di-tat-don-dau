@@ -6,9 +6,12 @@ export class RenderClock {
  private snapshot?:ExperienceSnapshot
  private value=0
  private target=0
- update(s:ExperienceSnapshot,now:number,delta:number){
+ private wall?:number
+ update(s:ExperienceSnapshot,now:number,delta:number,wallNow=globalThis.performance?.now()){
   const running=s.phase==='racing'&&!s.experience?.paused
-  const dt=Math.max(0,Math.min(delta,80))
+  // Phaser smooths/caps delta after a slow media/render frame. Race time must not slow with it.
+  const dt=Math.max(0,wallNow!==undefined&&this.wall!==undefined?wallNow-this.wall:delta)
+  this.wall=wallNow
   if(!this.snapshot||!running||this.snapshot.phase!==s.phase||this.snapshot.experience?.paused!==s.experience?.paused){
    this.value=this.target=elapsedTime(s,now)
   }else{

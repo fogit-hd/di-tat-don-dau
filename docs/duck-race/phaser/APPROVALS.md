@@ -243,3 +243,6 @@ Owner cung cấp mario_music.mp3 và yêu cầu phát song song ngay khi gamepla
 
 ## 2026-12-04 — Nhạc tổng kết host
 Owner cung cấp supercar.mp3, yêu cầu bắt đầu phát từ 00:49 và nhỏ dần/tắt sau cutscene. Phát một lượt, cue bằng currentTime=49 sau loadedmetadata; dùng tín hiệu done của lễ trao giải để fade-out 2 giây. Pause/lịch sử/ẩn tab cùng tạm dừng, phát lại cue về 00:49. Không đổi hoạt ảnh đã duyệt.
+
+## 2026-12-04 — Sửa trễ host khi phát nhạc
+Owner xác nhận chuyển động/đồng hồ host chậm hơn người chơi và yêu cầu nhạc chạy song song, lớn dần thay vì bật to ngay. Bỏ play lại trên từng thao tác; fade-in 1,2 giây cho cả hai bản nhạc, không chờ media để chạy gameplay/trao giải. Đồng hồ nhận snapshot tại transport và timeline dùng thời gian thực thay delta Phaser đã làm mượt. Giữ pause, hidden-tab, replay và fade-out 2 giây cuối trao giải; không đổi thứ tự hoặc biên đạo trao giải.

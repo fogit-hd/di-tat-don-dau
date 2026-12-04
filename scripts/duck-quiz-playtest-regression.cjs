@@ -10,6 +10,7 @@ function load(file){
  let source=fs.readFileSync(file,'utf8')
  if(file.endsWith('DuckExperience.tsx'))source+='\nexport { UnityHUD, Standing };'
  if(file.endsWith('createExperienceGame.ts'))source+='\nexport { ExperienceScene };'
+ if(file.endsWith('createAwardsGame.ts'))source+='\nexport { AwardsScene };'
  const localRequire=name=>{
   if(name==='node:crypto'){const crypto=require(name);return {...crypto,randomInt:(min,max)=>max===undefined?((min===100||min===200)?min-1:crypto.randomInt(min)):crypto.randomInt(min,max)}}
   if(name==='phaser')return {Scene:class {}}
@@ -20,7 +21,7 @@ function load(file){
   const next=['.ts','.tsx'].map(ext=>target+ext).find(p=>fs.existsSync(p))
   return load(next)
  }
- vm.runInNewContext(ts.transpile(source,{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,target:ts.ScriptTarget.ES2022}),{exports,require:localRequire,console,Set,Map,Math},{filename:file})
+ vm.runInNewContext(ts.transpile(source,{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,target:ts.ScriptTarget.ES2022}),{exports,require:localRequire,console,Set,Map,Math,document:{hidden:false}},{filename:file})
  return exports
 }
 const {RenderClock}=load(path.join(base,'render-clock.ts')),{ScoreMotion}=load(path.join(base,'motion.ts'))
@@ -37,6 +38,32 @@ const snapshot=(overrides={})=>({mode:'quiz-v4',phase:'racing',serverTime:1000,d
  const paused=snapshot({experience:{...s.experience,elapsed:1400,paused:true}})
  assert.equal(clock.update(paused,1600,16),1400);assert.equal(clock.update(paused,1680,16),1400)
  console.log('PASS 50-player frame clock, packet correction and pause')
+}
+{
+ const clock=new RenderClock(),s=snapshot();clock.update(s,1000,16,0)
+ const elapsed=clock.update(s,3000,16,2000)
+ assert.ok(elapsed>=2999,'audio startup / smoothed Phaser delta must not slow the race clock')
+ const host=new RenderClock(),player=new RenderClock();host.update(s,1000,16,0);player.update(s,1000,16,0)
+ let hostTime=0,playerTime=0
+ for(let t=20;t<=10000;t+=20){playerTime=player.update(s,1000+t,20,t);if(t%200===0)hostTime=host.update(s,1000+t,16,t)}
+ assert.equal(hostTime,playerTime,'a slow host and fast player keep the same race time')
+ console.log('PASS race time uses real elapsed milliseconds during slow audio/render frames')
+}
+{
+ const {stampPresentationTime,presentationTime}=load(path.join(base,'presentation-time.ts')),s=snapshot()
+ stampPresentationTime(s,100)
+ assert.equal(presentationTime(s,s.serverTime,600),1500,'a delayed host React/audio effect does not move the packet clock origin')
+ const {AwardsScene}=load(path.join(base,'results/createAwardsGame.ts'))
+ const input={players:players.slice(0,3),reduced:false,paused:false,replay:0},scene=new AwardsScene(()=>input,{})
+ scene.cups={};scene.paint=()=>{}
+ scene.update(0,16);scene.update(1200,16)
+ assert.equal(scene.elapsed,1200,'ceremony duration follows actual frame timestamps, not smoothed delta')
+ input.paused=true;scene.update(1700,16);assert.equal(scene.elapsed,1200)
+ input.paused=false;scene.update(1800,16);assert.equal(scene.elapsed,1300)
+ input.replay++;scene.update(1900,16);assert.equal(scene.elapsed,0)
+ const {ActiveFrameClock}=load(path.join(base,'frame-time.ts')),frameTime=new ActiveFrameClock()
+ frameTime.step(0);assert.equal(frameTime.step(1200),1200);frameTime.reset();assert.equal(frameTime.step(50000),0,'hidden-tab time is excluded after visibility reset')
+ console.log('PASS shared receipt clock and ceremony real-time progression across audio stalls, pause and replay')
 }
 {
  const m=new ScoreMotion(),p={...players[0]};m.update([p],0,p.id,1280,1);p.points=100;m.update([p],16,p.id,1280,1)

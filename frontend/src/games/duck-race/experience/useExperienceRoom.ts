@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { applySharedPacket, mergeExperience, type ExperienceSnapshot as RaceSnapshot, type ExperienceShared, type ExperienceSharedPacket, type ExperiencePrivatePacket, type ExperiencePrivate } from '../contracts'
+import { stampPresentationTime } from './presentation-time'
 import { createGameSocket } from '../../../shared/realtime'
 import { duckSocketBase } from '../endpoints'
 import { duckRequest, type DuckSession } from './api'
@@ -8,7 +9,7 @@ export function useExperienceRoom(code:string,session:DuckSession|null){
  const [snapshot,setSnapshot]=useState<RaceSnapshot|null>(null),[now,setNow]=useState(()=>Date.now()),[connected,setConnected]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false)
  const timing=useRef({revision:-1,server:now,local:0}),pending=useRef(new Set<string>())
  const parts=useRef<{shared?:ExperienceShared;own?:ExperiencePrivate;privateRevision:number}>({privateRevision:-1})
- const accept=useCallback((s:RaceSnapshot)=>{if((s.revision??0)<timing.current.revision)return;parts.current.own={playerId:s.me?.id,question:s.question,answer:s.answer,starArmed:s.starArmed,starUsed:s.starUsed,logs:s.logs,experience:{treasure:s.experience?.treasure,treasurePending:s.experience?.treasurePending,hintAvailable:s.experience?.hintAvailable,treasureFinds:s.experience?.treasureFinds,requestChain:s.experience?.requestChain,quiz:s.experience?.quiz,choices:s.experience?.choices,choice:s.experience?.choice,candidates:s.experience?.candidates,notices:s.experience?.notices,myGiven:s.experience?.myGiven,streak:s.experience?.streak,owes:s.experience?.owes}};parts.current.privateRevision=s.revision??0;timing.current={revision:s.revision??0,server:s.serverTime,local:performance.now()};setSnapshot(s);setNow(s.serverTime)},[])
+ const accept=useCallback((s:RaceSnapshot)=>{if((s.revision??0)<timing.current.revision)return;stampPresentationTime(s);parts.current.own={playerId:s.me?.id,question:s.question,answer:s.answer,starArmed:s.starArmed,starUsed:s.starUsed,logs:s.logs,experience:{treasure:s.experience?.treasure,treasurePending:s.experience?.treasurePending,hintAvailable:s.experience?.hintAvailable,treasureFinds:s.experience?.treasureFinds,requestChain:s.experience?.requestChain,quiz:s.experience?.quiz,choices:s.experience?.choices,choice:s.experience?.choice,candidates:s.experience?.candidates,notices:s.experience?.notices,myGiven:s.experience?.myGiven,streak:s.experience?.streak,owes:s.experience?.owes}};parts.current.privateRevision=s.revision??0;timing.current={revision:s.revision??0,server:s.serverTime,local:performance.now()};setSnapshot(s);setNow(s.serverTime)},[])
  useEffect(()=>{if(!code||!session||session.role==='host')return;const timer=setInterval(()=>{if(timing.current.revision>=0)setNow(timing.current.server+performance.now()-timing.current.local)},80);return()=>clearInterval(timer)},[code,session])
  useEffect(()=>{
   if(!code||!session)return
@@ -18,7 +19,7 @@ export function useExperienceRoom(code:string,session:DuckSession|null){
   // A reconnect starts from the server's full packet, never from a stale delta baseline.
   socket.on('disconnect',()=>{parts.current.shared=undefined;if(alive)setConnected(false)})
   const merge=()=>{const {shared,own}=parts.current;if(!shared||!own||(shared.revision??0)<timing.current.revision)return
-   const merged=mergeExperience(shared,own)
+   const merged=mergeExperience(shared,own);stampPresentationTime(merged)
    // Shared and private packets of the same revision are separate messages.
    timing.current={revision:shared.revision??0,server:shared.serverTime,local:performance.now()};setSnapshot(merged);setNow(shared.serverTime)
   }

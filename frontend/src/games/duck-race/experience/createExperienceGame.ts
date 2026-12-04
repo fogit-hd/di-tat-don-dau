@@ -3,6 +3,7 @@ import type { SceneInput } from './PhaserView'
 import type { QuizRacerView as RacerView } from '../contracts'
 import { ScoreMotion, floatingScore } from './motion'
 import { RenderClock } from './render-clock'
+import { presentationTime } from './presentation-time'
 import { StageSweep } from './StageSweep'
 import { HostCamera, roadGroundY } from './stage-layout'
 import { RaceEffects } from './RaceEffects'
@@ -192,16 +193,17 @@ class ExperienceScene extends Phaser.Scene{
    }this.particles(clock,delta);return
   }
   const s=input.snapshot;if(!s?.experience)return
+  const raceNow=presentationTime(s,input.now)
   // Browsers suspend Phaser while hidden. Resume from one coherent snapshot,
   // instead of playing the entire hidden interval through old camera/motion state.
-  if(this.lastRaceNow!==undefined&&input.now-this.lastRaceNow>1500){
+  if(this.lastRaceNow!==undefined&&raceNow-this.lastRaceNow>1500){
    this.renderClock=new RenderClock();this.motion=new ScoreMotion();this.hostCamera=new HostCamera()
    for(const p of s.players){const actor=this.actors.get(p.id);if(actor){actor.fxSeq=p.scoreEvents?.at(-1)?.seq||0;actor.hit=undefined}this.raceEffects?.hide(p.id)}
    for(const puff of this.dust){puff.life=0;puff.image.setVisible(false)}
    if(!reduced)this.cameras?.main.fadeIn(250,0,0,0)
   }
-  this.lastRaceNow=input.now
-  const elapsed=this.renderClock.update(s,input.now,delta),active=s.phase==='racing'&&!s.experience.paused,zoom=w<600?.66:w<900?.85:1
+  this.lastRaceNow=raceNow
+  const elapsed=this.renderClock.update(s,raceNow,delta),active=s.phase==='racing'&&!s.experience.paused,zoom=w<600?.66:w<900?.85:1
   this.motion.update(s.players,elapsed,input.host?s.players[0]?.id:s.me?.id,w,zoom,reduced)
   if(input.host){const framed=this.hostCamera.update([...this.motion.actors.values()].map(a=>a.worldX),w,zoom,delta,active,reduced);if(framed!==undefined)this.motion.camera=framed}
   const road=this.scenery(Math.min(PAINTINGS-1,EXPERIENCE_RULES.eraCount-1,Math.floor(elapsed/EXPERIENCE_RULES.eraMs)),this.motion.camera,zoom,clock,reduced,elapsed,input.host)
