@@ -7,6 +7,7 @@ import type { AwardsFrame, AwardsInput } from './createAwardsGame'
 import './results.css'
 import { GroupName } from '../GroupName'
 import { UnityResults } from '../UnityResults'
+import { useResultsMusic } from './useResultsMusic'
 
 const points = (value: number) => value.toLocaleString('vi-VN') + ' điểm'
 
@@ -69,6 +70,7 @@ export function HostResults({ snapshot, reduced }: { snapshot: RaceSnapshot; red
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [frame, setFrame] = useState<AwardsFrame | null>(null)
+  const music = useResultsMusic({ready:ready&&!!frame&&!error&&players.length>0,paused:paused||history,done:!!frame?.done,replay})
   const mount = useRef<HTMLDivElement>(null)
   const historyTrigger = useRef<HTMLButtonElement>(null)
   const current = useRef<AwardsInput>({ players, reduced, paused, replay })
@@ -150,8 +152,10 @@ export function HostResults({ snapshot, reduced }: { snapshot: RaceSnapshot; red
       </div>
       <div className="q4-awards-class"><UnityResults snapshot={snapshot}/></div>
       <div className="q4-awards-actions">
+        <button className="q4-back-link" aria-pressed={!music.muted&&!music.blocked} onClick={music.toggle}>{music.muted||music.blocked?'Bật nhạc':'Tắt nhạc'}</button>
         <button className="q4-action q4-forest" disabled={!ready} onClick={() => {
           setPaused(false)
+          setFrame(null)
           setReplay(value => value + 1)
         }}>Phát lại trao giải</button>
         <button className="q4-back-link" disabled={!ready || reduced || frame?.done}

@@ -237,3 +237,9 @@ puff every stride; a knockout lands with one dust burst. No new art; points stay
 
 Owner: “toàn bộ các bản preview tôi đã bàn với bạn hồi nãy đến giờ, làm toàn bộ vào bản chơi thật.”
 Authorizes live integration of 5% treasure after normal correct answers; one of three same-form chests with registered opening frames; 25% selected-player score-and-position swap, 25% double current score, 50% +200; host random treasure drops and queued congratulatory banners; and the single hard question awarding 40 points plus a nonstacking hint that eliminates two wrong options on the next normal question. Keep the approved concise swap notice and own-score-only receipt; no odds note under the chests. Server owns draws, settlement, targeting, host authorization and replay protection. Preserve native sprites and integer body sizes.
+
+## 2026-12-04 — Nhạc nền gameplay host
+Owner cung cấp mario_music.mp3 và yêu cầu phát song song ngay khi gameplay bắt đầu. Chỉ host tải/phát nhạc, lặp ở âm lượng 30%, tạm dừng theo trận và dừng khi kết thúc/rời phòng; có nút bật/tắt để xử lý autoplay bị chặn. Không thay renderer hoặc asset vịt.
+
+## 2026-12-04 — Nhạc tổng kết host
+Owner cung cấp supercar.mp3, yêu cầu bắt đầu phát từ 00:49 và nhỏ dần/tắt sau cutscene. Phát một lượt, cue bằng currentTime=49 sau loadedmetadata; dùng tín hiệu done của lễ trao giải để fade-out 2 giây. Pause/lịch sử/ẩn tab cùng tạm dừng, phát lại cue về 00:49. Không đổi hoạt ảnh đã duyệt.
