@@ -246,3 +246,7 @@ Owner cung cấp supercar.mp3, yêu cầu bắt đầu phát từ 00:49 và nh�
 
 ## 2026-12-04 — Sửa trễ host khi phát nhạc
 Owner xác nhận chuyển động/đồng hồ host chậm hơn người chơi và yêu cầu nhạc chạy song song, lớn dần thay vì bật to ngay. Bỏ play lại trên từng thao tác; fade-in 1,2 giây cho cả hai bản nhạc, không chờ media để chạy gameplay/trao giải. Đồng hồ nhận snapshot tại transport và timeline dùng thời gian thực thay delta Phaser đã làm mượt. Giữ pause, hidden-tab, replay và fade-out 2 giây cuối trao giải; không đổi thứ tự hoặc biên đạo trao giải.
+
+## 2026-12-08 — M5 giao diện mới (bỏ chủ đề HCM202)
+Owner xem canvas M5 rồi giao: “sau khi xong, tiếp tục toàn bộ các task khác, thêm 1 subagent chuyên về duyệt giao diện … hoàn thành toàn bộ giao diện. tôi sẽ off … không cần confirm với tôi. bạn hãy quyết định mọi việc.”
+Phạm vi: tranh chặng mới `stages-v2` (đồng quê, không cờ, không người, không vịt vẽ), tên chặng trung tính, đường đất tông nâu nhạt cho vịt dễ nhìn; biểu tượng chặng 2 đổi thành lông vịt, bỏ ngôi sao trên thuyền và sen; tranh cuộn mỗi chặng trôi chậm (parallax 0,25) còn dải đường vẫn gắn camera; thẻ GameHub mới. Xóa ảnh chân dung và tiêu đề HCM. Vịt vẫn là sprite duckee gốc; điểm, thứ hạng do server quyết định.

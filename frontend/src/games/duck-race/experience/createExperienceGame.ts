@@ -50,8 +50,8 @@ class ExperienceScene extends Phaser.Scene{
     this.load.json('duckee-registration',ART+'registration.json')
     RaceEffects.preload(this)
     StageSweep.preload(this)
-    this.load.json('eras',ROOT+'host-v1/eras/manifest.json')
-    for(let era=0;era<PAINTINGS;era++)this.load.image(`scene-${era}`,`${ROOT}host-v1/eras/stage-${era+1}.webp`)
+    this.load.json('eras',ROOT+'stages-v2/manifest.json')
+    for(let era=0;era<PAINTINGS;era++)this.load.image(`scene-${era}`,`${ROOT}stages-v2/stage-${era+1}.webp`)
    }
  }
  create(){
@@ -93,10 +93,11 @@ class ExperienceScene extends Phaser.Scene{
   let st=this.scrolls.get(era)
   if(!st){
    // A late joiner starts near where the class is in this stage, not at the painting's start.
-   const K=meta?h/meta.height:1
-   st={p:fresh?0:Math.max(0,stageMs)/1000*EXPERIENCE_RULES.cruiseSpeed*zoom/K,cam:camera};this.scrolls.set(era,st)
+   // Scenery above the road drifts at the stage's parallax; the road tile stays glued to the camera.
+   const K=meta?h/meta.height:1,par=meta?.parallax??1
+   st={p:fresh?0:Math.max(0,stageMs)/1000*EXPERIENCE_RULES.cruiseSpeed*zoom/K*par,cam:camera};this.scrolls.set(era,st)
   }
-  if(meta)st.p=Math.min(this.long!.limit(era,w,h),Math.max(0,st.p+(camera-st.cam)*zoom*meta.height/h))
+  if(meta)st.p=Math.min(this.long!.limit(era,w,h),Math.max(0,st.p+(camera-st.cam)*zoom*meta.height/h*(meta.parallax??1)))
   st.cam=camera
   return st
  }

@@ -13,7 +13,6 @@ const inside = (d: string, x: number, y: number) => {
  if (!path) { path = new Path2D(d); paths.set(d, path) }
  return context.isPointInPath(path, x, y)
 }
-const star=(cx: number,cy: number,R: number,r: number)=>{let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r:R;d+=(i?'L':'M')+(cx+Math.cos(a)*rr).toFixed(1)+' '+(cy+Math.sin(a)*rr).toFixed(1)}return d+'Z'}
 function shuffle(n: number,seed: number){const a=[...Array(n).keys()];let s=seed;for(let i=n-1;i>0;i--){s=s*16807%2147483647;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]]}const r: number[]=[];a.forEach((v,i)=>r[v]=i);return r}
 const tri=(t: number[][])=>'M'+t.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join(' L')+'Z'
 function grid(s: number,keep: (t: number[][], x: number, y: number) => boolean){const h=s*.866,out=[];for(let row=-1;row*h<104;row++){const y0=row*h,y1=y0+h,off=row%2?s/2:0;for(let x=-s+off;x<104;x+=s){for(const t of [[[x,y1],[x+s/2,y0],[x+s,y1]],[[x+s/2,y0],[x+s*1.5,y0],[x+s,y1]]]){const cx=(t[0][0]+t[1][0]+t[2][0])/3,cy=(t[0][1]+t[1][1]+t[2][1])/3;if(keep(t,cx,cy))out.push({d:tri(t),cx,cy})}}}return out}
@@ -47,14 +46,11 @@ function nonDone(){const g='q4-emblem-g'+uid++
  ${enter(`<ellipse class="q4-emblem-shadow" cx="50" cy="95" rx="30" ry="2.6" fill="#000" opacity=".4"/>`)}
  <g class="q4-emblem-rock">${clipped(NON,solid(NON)+seams(NON)+`<rect class="q4-emblem-shine" x="-45" y="0" width="26" height="100" fill="url(#${g})"/>`)}<path d="${NON.d}" fill="none" stroke="#2b1f14" stroke-width="1"/>${ghost(NON)}${enter(`<path d="M22 82 Q50 99 78 82" stroke="#c8302a" stroke-width="1.6" fill="none"/>`)}</g>`+burst(50,55)}
 
-// 2 · ngôi sao thành quốc kỳ (approved)
-const STAR_TRIS=(()=>{const cx=50,cy=53,R=44,r=R*.382,pts=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r:R;pts.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr])}
- const out=[];for(let i=0;i<10;i++){const A=[cx,cy],B=pts[i],C=pts[(i+1)%10],ab=[(A[0]+B[0])/2,(A[1]+B[1])/2],bc=[(B[0]+C[0])/2,(B[1]+C[1])/2],ca=[(C[0]+A[0])/2,(C[1]+A[1])/2];out.push([A,ab,ca],[ab,B,bc],[ca,bc,C],[ab,bc,ca])}return out.map(tri)})()
-const GOLD=['#f2c94c','#f5d36a','#e8b93a','#f7dc7d']
-function starBuild(k: number,from: number){const R=shuffle(40,11);return BG+STAR_TRIS.map((d,i)=>R[i]<k?`<path class="${R[i]>=from?'q4-emblem-new':''}" d="${d}" fill="${GOLD[i%4]}" stroke="#2b1f14" stroke-width=".5"/>`:`<path d="${d}" ${EMPTY}/>`).join('')}
-function starDone(){const f=(a: number)=>`M2 18 Q26 ${18-a} 50 18 T98 18 V82 Q74 ${82+a} 50 82 T2 82Z`
- return BG+`<g class="q4-emblem-unfurl"><path fill="#da251d" d="${f(3)}"><animate attributeName="d" dur="1.8s" repeatCount="indefinite" values="${f(3)};${f(-3)};${f(3)}"/></path></g>
- <g class="q4-emblem-float"><g class="q4-emblem-shrink">${STAR_TRIS.map((d,i)=>`<path d="${d}" fill="${GOLD[i%4]}" stroke="${GOLD[i%4]}" stroke-width=".4"/>`).join('')}<g class="q4-emblem-seams">${STAR_TRIS.map(d=>`<path d="${d}" fill="none" stroke="#2b1f14" stroke-width=".5"/>`).join('')}</g><path class="q4-emblem-flat" d="${star(50,53,44,44*.382)}" fill="#ffdd33"/></g></g>`+burst(50,53)}
+// 2 · lông vịt
+const FEATHER={d:'M74 10 C48 20 28 44 26 72 L20 90 L30 80 C54 78 74 58 82 30 Q84 16 74 10Z',seed:5,color:pick(['#f2c94c','#f5d36a','#e8b93a','#f7dc7d'])}
+function featherDone(){const g='q4-emblem-g'+uid++
+ return BG+`<defs><linearGradient id="${g}" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+ <g class="q4-emblem-hover">${clipped(FEATHER,solid(FEATHER)+seams(FEATHER)+`<rect class="q4-emblem-shine" x="-45" y="0" width="26" height="100" fill="url(#${g})"/>`)}<path d="M74 14 C60 34 44 56 24 86" fill="none" stroke="#a8802a" stroke-width="1.6"/><path d="${FEATHER.d}" fill="none" stroke="#2b1f14" stroke-width="1"/>${ghost(FEATHER)}</g>`+burst(50,50)}
 
 // 3 · chim bồ câu
 const DOVE={d:'M14 54 Q16 46 26 45 Q36 44 44 48 L56 16 Q64 10 70 16 L62 46 Q74 42 86 32 Q93 28 95 33 Q88 50 76 56 L92 66 Q80 70 70 64 Q58 76 40 72 Q26 70 18 62 Q10 62 6 57 Q10 54 14 54Z',seed:9,color:pick(['#f6f1e4','#e2ebf3','#d3e2ef','#fbf8ef'])}
@@ -73,7 +69,7 @@ function doveDone(){
 const BOAT={d:'M50 8 Q74 24 80 58 H50Z M47 16 Q30 30 24 56 H47Z M8 62 H92 Q86 82 68 86 H32 Q14 82 8 62Z',seed:4,color:(c: Cell)=>c.cy<60?['#b5452f','#c8553a','#a33c28','#bd4b34'][Math.floor(c.cx+c.cy)%4]:['#8a5a32','#9c6a3c','#7d5030'][Math.floor(c.cx)%3],extra:'<path d="M48.8 3 V62" stroke="#6b4a2a" stroke-width="1.6"/>'}
 function boatDone(){const f=(a: number)=>`M49.6 3 Q54 ${3+a} 58.6 3 V9 Q54 ${9+a} 49.6 9Z`
  return BG+enter(`<path class="q4-emblem-wback" d="${wave(80,1.8,24,-48,148)}" fill="#4f7fb0" opacity=".45"/>`)+`
- <g class="q4-emblem-bob">${BOAT.extra}${enter(`<path fill="#da251d" d="${f(1.2)}"><animate attributeName="d" dur="1.2s" repeatCount="indefinite" values="${f(1.2)};${f(-1.2)};${f(1.2)}"/></path><path d="${star(54,6,1.8,.7)}" fill="#ffdd33"/>`)}${clipped(BOAT,solid(BOAT)+seams(BOAT))}<path d="${BOAT.d}" fill="none" stroke="#2b1f14" stroke-width="1"/>${ghost(BOAT)}</g>
+ <g class="q4-emblem-bob">${BOAT.extra}${enter(`<path fill="#e8a33a" d="${f(1.2)}"><animate attributeName="d" dur="1.2s" repeatCount="indefinite" values="${f(1.2)};${f(-1.2)};${f(1.2)}"/></path>`)}${clipped(BOAT,solid(BOAT)+seams(BOAT))}<path d="${BOAT.d}" fill="none" stroke="#2b1f14" stroke-width="1"/>${ghost(BOAT)}</g>
  `+enter(`<path class="q4-emblem-wfront" d="${wave(85,2.2,20,-40,140)}" fill="#2f5d8a" opacity=".92"/>`)+burst(50,50)}
 
 // 5 · hoa sen (approved)
@@ -86,20 +82,20 @@ function lotusDone(){const L=petals(18,shuffle(18,13)),amp=['1.5deg','2.5deg','3
  const gl='q4-emblem-l'+uid++
  return BG+enter(`<defs><radialGradient id="${gl}"><stop offset="0" stop-color="#f4a6b8"/><stop offset="1" stop-color="#f4a6b8" stop-opacity="0"/></radialGradient></defs><circle class="q4-emblem-glow" cx="50" cy="56" r="40" fill="url(#${gl})"/><ellipse class="q4-emblem-ripple" cx="50" cy="92" rx="10" ry="2.4" fill="none" stroke="#8fb3e8" stroke-width=".8"/><ellipse class="q4-emblem-ripple" style="animation-delay:1.2s" cx="50" cy="92" rx="10" ry="2.4" fill="none" stroke="#8fb3e8" stroke-width=".8"/>`)+STEM
   +L.map((g,i)=>`<g class="q4-emblem-sway" style="--a:${amp[i]};animation-delay:${i*.3}s">${g}</g>`).join('')
-  +enter(`<path d="${star(50,70,7,3)}" fill="#f2c94c"/>`+[[44,60,0],[56,58,1],[50,52,2]].map(([x,y,d])=>`<circle class="q4-emblem-rise" style="animation-delay:${d}s" cx="${x}" cy="${y}" r="1.1" fill="#ffe08a" opacity="0"/>`).join(''))+burst(50,62)}
+  +enter(`<ellipse cx="50" cy="70" rx="7" ry="4" fill="#c9b458" stroke="#2b1f14" stroke-width=".6"/><circle cx="47" cy="69.5" r=".9" fill="#5d4a1c"/><circle cx="50" cy="68.8" r=".9" fill="#5d4a1c"/><circle cx="53" cy="69.5" r=".9" fill="#5d4a1c"/>`+[[44,60,0],[56,58,1],[50,52,2]].map(([x,y,d])=>`<circle class="q4-emblem-rise" style="animation-delay:${d}s" cx="${x}" cy="${y}" r="1.1" fill="#ffe08a" opacity="0"/>`).join(''))+burst(50,62)}
 
 
 export type StageEmblemProps = {
  stage: number; bar: number; target: number; size?: number; reduced?: boolean; label: string
 }
 function pieceCount(stage: number) {
- return stage===2 ? 40 : stage===5 ? 18 : fit(stage===1 ? NON.d : stage===3 ? DOVE.d : BOAT.d).length
+ return stage===5 ? 18 : fit(stage===1 ? NON.d : stage===2 ? FEATHER.d : stage===3 ? DOVE.d : BOAT.d).length
 }
 function build(stage: number, k: number, from: number) {
- return stage===2 ? starBuild(k,from) : stage===5 ? lotusBuild(k,from)
-  : buildMosaic(stage===1 ? NON : stage===3 ? DOVE : BOAT,k,from)
+ return stage===5 ? lotusBuild(k,from)
+  : buildMosaic(stage===1 ? NON : stage===2 ? FEATHER : stage===3 ? DOVE : BOAT,k,from)
 }
-const finish = [nonDone,starDone,doveDone,boatDone,lotusDone]
+const finish = [nonDone,featherDone,doveDone,boatDone,lotusDone]
 
 // Stage keys discard the previous stage's timer and animation state immediately.
 export const StageEmblem = memo(function StageEmblem({stage,bar,target,size,reduced,label}: StageEmblemProps) {

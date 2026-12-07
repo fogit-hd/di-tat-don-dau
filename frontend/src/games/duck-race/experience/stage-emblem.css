@@ -10,10 +10,6 @@
 .q4-emblem-shine{animation:q4-emblem-shine 3.2s ease-in-out infinite}@keyframes q4-emblem-shine{0%,25%{transform:translateX(0) skewX(-20deg)}75%,100%{transform:translateX(160px) skewX(-20deg)}}
 .q4-emblem-shadow{transform-box:fill-box;transform-origin:center;animation:q4-emblem-shadow 3.2s ease-in-out infinite}@keyframes q4-emblem-shadow{0%,100%{transform:none}25%{transform:translateX(2px) scaleX(.94)}75%{transform:translateX(-2px)}}
 /* 2 sao thành cờ */
-.q4-emblem-shrink{transform-origin:50px 53px;animation:q4-emblem-shrink 1s .25s cubic-bezier(.5,0,.2,1) both}@keyframes q4-emblem-shrink{to{transform:translateY(-3px) scale(.436)}}
-.q4-emblem-flat{opacity:0;animation:q4-emblem-fadein .5s .85s forwards}@keyframes q4-emblem-fadein{to{opacity:1}}
-.q4-emblem-unfurl{transform-origin:2px 50px;animation:q4-emblem-unfurl .8s .7s cubic-bezier(.2,.8,.2,1) both}@keyframes q4-emblem-unfurl{from{transform:scaleX(0)}}
-.q4-emblem-float{animation:q4-emblem-float 1.8s 1.5s ease-in-out infinite}@keyframes q4-emblem-float{50%{transform:translateY(1.4px)}}
 /* 3 bồ câu */
 .q4-emblem-clouds{animation:q4-emblem-clouds 4.5s linear infinite}@keyframes q4-emblem-clouds{to{transform:translateX(120px)}}
 .q4-emblem-hover{animation:q4-emblem-hover .6s ease-in-out infinite alternate}@keyframes q4-emblem-hover{to{transform:translateY(-3px)}}
@@ -28,8 +24,7 @@
 .q4-emblem-ripple{transform-box:fill-box;transform-origin:center;animation:q4-emblem-ripple 2.4s ease-out infinite}@keyframes q4-emblem-ripple{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2.2);opacity:0}}
 .q4-emblem-rise{animation:q4-emblem-rise 3s ease-out infinite}@keyframes q4-emblem-rise{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-34px);opacity:0}}
 
-/* Freeze completion at its final readable pose, including the star inside the flag. */
+/* Freeze completion at its final readable pose. */
 .q4-emblem-reduced *{animation:none!important}
-.q4-emblem-reduced .q4-emblem-enter,.q4-emblem-reduced .q4-emblem-flat{opacity:1}
+.q4-emblem-reduced .q4-emblem-enter{opacity:1}
 .q4-emblem-reduced .q4-emblem-seams,.q4-emblem-reduced .q4-emblem-burst{opacity:0}
-.q4-emblem-reduced .q4-emblem-shrink{transform:translateY(-3px) scale(.436)}

@@ -6,9 +6,9 @@ import { LIVING_FS } from './long-painting-shader'
  * camera, never game state. Tiles stream by camera (visible ±1), the old periodic painting stays
  * underneath until the needed tiles are ready, and the painting stops at its last edge (no loop).
  */
-const ROOT='/assets/duck-race/host-v1/long/'
+const ROOT='/assets/duck-race/stages-v2/long/'
 export const LONG_PREFIX='long-'
-type Meta={width:number;height:number;tiles:number[];roadTop:number;road:{file:string;width:number;top:number}}
+type Meta={width:number;height:number;tiles:number[];roadTop:number;road:{file:string;width:number;top:number};parallax?:number}
 type Piece={shader?:Phaser.GameObjects.Shader;image?:Phaser.GameObjects.Image;u:{px:[number,number];pw:number;alpha:number}}
 type Layer={root:Phaser.GameObjects.Container;pieces:Piece[];road?:Phaser.GameObjects.TileSprite}
 export type StageScroll={p:number;cam:number;liveAt?:number}

@@ -1,11 +1,11 @@
 {
   "stages": 5,
-  "note": "Painted HCM stage backdrops 1536x864 from design-preview/duck-race-host-v1 (approved 2026-12-01). Road dirt starts at row 567 (0.656).",
+  "note": "Countryside race-day backdrops 1536x864 (M5, 2026-12-08; references in docs/duck-race/m5-canvas/README.md). No flags, text or characters; road dirt starts at row 567 (0.656).",
   "eras": [
-    { "id": 1, "name": "Vấn đề chiến lược", "file": "stage-1.webp", "road": [0.66, 0.97] },
-    { "id": 2, "name": "Mục tiêu, nhiệm vụ hàng đầu", "file": "stage-2.webp", "road": [0.66, 0.97] },
-    { "id": 3, "name": "Chủ thể là toàn dân", "file": "stage-3.webp", "road": [0.66, 0.97] },
-    { "id": 4, "name": "Nền tảng công – nông – trí", "file": "stage-4.webp", "road": [0.66, 0.97] },
-    { "id": 5, "name": "Mặt trận dân tộc thống nhất", "file": "stage-5.webp", "road": [0.66, 0.97] }
+    { "id": 1, "name": "Khởi động", "file": "stage-1.webp", "road": [0.66, 0.97] },
+    { "id": 2, "name": "Tăng tốc", "file": "stage-2.webp", "road": [0.66, 0.97] },
+    { "id": 3, "name": "Bứt phá", "file": "stage-3.webp", "road": [0.66, 0.97] },
+    { "id": 4, "name": "Nước rút", "file": "stage-4.webp", "road": [0.66, 0.97] },
+    { "id": 5, "name": "Về đích", "file": "stage-5.webp", "road": [0.66, 0.97] }
   ]
 }

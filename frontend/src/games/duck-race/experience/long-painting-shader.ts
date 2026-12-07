@@ -1,6 +1,6 @@
 /**
  * Living painting filter, ported from the approved design reference
- * (design-preview/duck-race-host-v1/living-fx.js FS). Motion map: R water, G flag, B sky.
+ * (design-preview/duck-race-host-v1/living-fx.js FS). Motion map: R water, G flag (unused: stages-v2 maps keep G at 0), B sky.
  * `phone` keeps flags only (no sky drift or foliage sway); `on` 0 shows the painting still.
  * Phaser's quad gives outTexCoord with v=1 at the top, matching how it uploads textures, so
  * sampling uses it as is; painting rows (P.y, from the top) use 1-v.

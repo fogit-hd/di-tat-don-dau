@@ -11,8 +11,8 @@ export function GameHub() {
         <div className="portal-description"><h2><S text="Đi Tắt Đón Đầu" bold/></h2><p><S text="Điều hành doanh nghiệp, đầu tư và vượt qua những biến cố để vươn lên dẫn đầu."/></p><span className="portal-tags"><S text="Quản lý doanh nghiệp · Chiến lược kinh tế"/></span><span className="portal-enter"><S text="Đang dừng"/></span></div>
       </div>
       <Link className="portal-game portal-duck" to="/duck-race">
-        <div className="portal-scene"><img className="portal-race-art" src="/assets/duck-race/background-v3/terrain.webp" alt="Đường đua đất và cỏ Quiz Duck Race" draggable="false"/><div className="portal-ducks" aria-hidden="true">{['purple','yellow','aqua'].map((color,i)=><img key={color} style={{marginTop:`${i%2?30:0}px`}} src={`/assets/duck-race/duckee/${color}/walk_run/0.png`} alt="" draggable="false"/>)}</div></div>
-        <div className="portal-description"><h2><S text="Quiz Duck Race" bold/></h2><p><S text="Tư tưởng Hồ Chí Minh về đại đoàn kết toàn dân tộc: trả lời đúng để tiến lên, cùng nhau về đích."/></p><span className="portal-tags"><S text="5 phút · 5 chặng · Đua vịt kiến thức"/></span><span className="portal-enter"><S text="Vào Quiz Duck Race"/></span></div>
+        <div className="portal-scene"><img className="portal-race-art" src="/assets/duck-race/hub-v2/card.webp" alt="Đường đua vịt qua đồi cỏ" draggable="false"/><div className="portal-ducks" aria-hidden="true">{['purple','yellow','aqua'].map((color,i)=><img key={color} style={{marginTop:`${i%2?30:0}px`}} src={`/assets/duck-race/duckee/${color}/walk_run/0.png`} alt="" draggable="false"/>)}</div></div>
+        <div className="portal-description"><h2><S text="Quiz Duck Race" bold/></h2><p><S text="Đua vịt bằng câu hỏi của chính bạn: trả lời đúng để tăng tốc, góp sức cho cả bầy cùng về đích."/></p><span className="portal-tags"><S text="5 phút · 5 chặng · Bộ câu tự soạn"/></span><span className="portal-enter"><S text="Vào Quiz Duck Race"/></span></div>
       </Link>
     </div>
     <footer><S text="Game phát triển bởi fon, welcome bạn nhee."/></footer>
