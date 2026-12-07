@@ -1,4 +1,5 @@
 import { createAuthRouter } from '../../shared/auth-routes'
+import { createQuizRouter } from './quiz/routes'
 import { requireHostUser } from '../../shared/auth'
 import { HttpError } from '../../shared/http-error'
 import type { Server as HttpServer } from 'node:http'
@@ -19,6 +20,7 @@ export function createDuckGame(http: HttpServer) {
 const app = express()
 const origins = allowedOrigins()
 app.use(cors({ origin: origins.includes('*') ? true : origins }))
+app.use('/api/duck-race/quiz-sets', createQuizRouter())
 app.use(express.json({ limit: '16kb' }))
 // Canonical identity path is identical in combined and optional standalone mode.
 app.use('/api/auth',createAuthRouter())
