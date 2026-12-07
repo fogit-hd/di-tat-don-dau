@@ -3,11 +3,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { GoogleHostLogin } from '../../../shared/auth/GoogleHostLogin'
 import { useHostAuth } from '../../../shared/auth/useHostAuth'
 import { apiBase } from '../../../shared/http/endpoints'
-import { quizRequest } from './api'
+import { aiStatus, quizRequest, type AiStatus } from './api'
+import { AiDialog } from './AiDialog'
 import { ChooseSetDialog } from './ChooseSetDialog'
 import { ImportDialog } from './ImportDialog'
 import { QuestionEditor } from './QuestionEditor'
-import { TYPE_LABELS, TYPE_ORDER, type QuizSet } from './types'
+import { TYPE_LABELS, type QuizSet } from './types'
 import { useQuestionDrafts } from './useQuestionDrafts'
 import './quiz-sets.css'
 
@@ -46,7 +47,14 @@ function LoadedEditor({ initial }: { initial: QuizSet }) {
   const [choosing, setChoosing] = useState(false)
   const [listOpen, setListOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [aiOpen, setAiOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches)
+  const [aiOpen, setAiOpen] = useState(false)
+  const [ai, setAi] = useState<AiStatus>()
+  const [aiError, setAiError] = useState('')
+  useEffect(() => {
+    let active = true
+    void aiStatus().then(status => { if (active) setAi(status) }).catch(cause => { if (active) setAiError(cause instanceof Error ? cause.message : 'Không kiểm tra được AI.') })
+    return () => { active = false }
+  }, [])
   const dragged = useRef('')
   const titleFlight = useRef(false)
   const titlePending = useRef(false)
@@ -102,8 +110,10 @@ function LoadedEditor({ initial }: { initial: QuizSet }) {
       {(drafts.error || titleError) && <button type="button" onClick={() => { drafts.retry(); void saveTitle() }}>Thử lại</button>}
       <button type="button" className="qs-mobile-only" aria-expanded={listOpen} aria-controls="qs-question-list" onClick={() => setListOpen(value => !value)}>Danh sách</button>
       <button type="button" disabled={dirty} onClick={() => setImporting(true)}>Nhập file</button>
+      <button type="button" disabled={dirty || !ai?.enabled} onClick={() => setAiOpen(true)}>{ai?.enabled ? 'Soạn bằng AI' : ai ? 'AI chưa được bật trên máy chủ' : aiError ? 'Không kiểm tra được AI' : 'Đang kiểm tra AI…'}</button>
       <button type="button" className="qs-primary qs-desktop-host" disabled={cannotHost} onClick={() => setChoosing(true)}>Host với bộ này</button>
     </div>
+    {aiError && <p className="qs-error" role="alert">{aiError}</p>}
     {error && <p className="qs-error" role="alert">{error}</p>}
     {drafts.error && <p className="qs-error" role="alert">{drafts.error}</p>}
     <div className="qs-editor-grid">
@@ -121,13 +131,11 @@ function LoadedEditor({ initial }: { initial: QuizSet }) {
         {current ? <><nav className="qs-question-pager" aria-label="Chuyển câu hỏi"><button type="button" aria-label="Câu trước" disabled={currentIndex === 0} onClick={() => setSelected(drafts.records[currentIndex - 1].key)}>‹</button><span>Câu {currentIndex + 1}/{drafts.records.length}</span><button type="button" aria-label="Câu tiếp" disabled={currentIndex + 1 >= drafts.records.length} onClick={() => setSelected(drafts.records[currentIndex + 1].key)}>›</button></nav>
           <QuestionEditor key={current.key} question={current.question} number={currentIndex + 1} total={drafts.records.length} setId={initial.id} saved={current.savedVersion === current.version && !current.saving} busy={deleting || current.saving} onChange={question => drafts.update(current.key, question)} onDuplicate={() => { const key = drafts.add(current.question); if (key) setSelected(key) }} onDelete={() => void remove()} onNext={() => { const next = drafts.records[currentIndex + 1]; if (next) setSelected(next.key) }} /></> : <section className="qs-card qs-empty"><h2>Soạn câu đầu tiên</h2><p>Thêm câu mới hoặc nhập file Excel/CSV.</p><button className="qs-primary" type="button" onClick={add}>+ Thêm câu</button></section>}
       </div>
-      <details className="qs-ai-panel" open={aiOpen} onToggle={event => setAiOpen(event.currentTarget.open)}>
-        <summary><span>Soạn bằng AI</span> <span className="qs-chip">Mốc M3</span></summary>
-        <div className="qs-ai-content"><div className="qs-disabled-drop" aria-disabled="true">Thả file vào đây<br /><small>pptx · pdf · docx · xlsx · txt</small></div><fieldset disabled><legend>Dạng câu hỏi</legend>{TYPE_ORDER.map(type => <label key={type}><input type="checkbox" />{TYPE_LABELS[type]}</label>)}<label>Số câu<input type="number" value={20} readOnly /></label><button type="button">Soạn câu hỏi</button></fieldset><p className="qs-muted">Sắp có. Câu AI soạn sẽ vào danh sách bên trái để sửa như câu thường.</p></div>
-      </details>
+
     </div>
     <div className="qs-editor-bottom"><button type="button" disabled={drafts.records.length >= 200 || deleting} onClick={add}>+ Thêm câu</button><button type="button" className="qs-primary" disabled={cannotHost} onClick={() => setChoosing(true)}>Host với bộ này</button></div>
     {importing && <ImportDialog setId={initial.id} currentCount={drafts.records.length} onClose={() => setImporting(false)} onImported={set => { setImporting(false); if (set.id !== initial.id) navigate(`/duck-race/bo-cau-hoi/${set.id}`); else { drafts.replace(set.questions); setSelected(set.questions[0]?.id ?? ''); setTitle(set.title); titleRef.current = set.title; savedTitleRef.current = set.title; setSavedTitle(set.title) } }} />}
+    {aiOpen && <AiDialog setId={initial.id} currentCount={drafts.records.length} onClose={() => setAiOpen(false)} onGenerated={set => { const firstAdded = set.questions[drafts.records.length]; drafts.replace(set.questions); setSelected(firstAdded?.id ?? set.questions[0]?.id ?? '') }} />}
     {choosing && <ChooseSetDialog preselectedId={initial.id} onClose={() => setChoosing(false)} />}
   </main>
 }

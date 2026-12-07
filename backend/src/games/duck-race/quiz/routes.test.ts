@@ -6,13 +6,17 @@ vi.mock('../../../shared/auth', () => ({ signInGoogle: vi.fn(), revokeHostSessio
   if (token !== 'host-a' && token !== 'host-b') throw new HttpError(401, 'Hãy đăng nhập.')
   return { id: token }
 }) }))
+import type { QuizAi } from './ai'
+import { questionInputSchema } from './types'
 import { createQuizRouter } from './routes'
 import { memoryQuizStore, prismaQuizStore } from './store'
 import { createDuckGame } from '../server'
 
 let store = memoryQuizStore()
+let ai: QuizAi = { enabled: false, model: 'fake', generate: vi.fn() }
+let router = createQuizRouter(store, ai)
 const app = express()
-app.use('/sets', (req, res, next) => createQuizRouter(store)(req, res, next))
+app.use('/sets', (req, res, next) => router(req, res, next))
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (err instanceof HttpError) return res.status(err.status).json({ error: err.message })
   res.status(500).json({ error: 'Lỗi máy chủ.' })
@@ -28,7 +32,7 @@ beforeAll(async () => {
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   base = `http://127.0.0.1:${(server.address() as { port: number }).port}`
 })
-beforeEach(() => { store = memoryQuizStore() })
+beforeEach(() => { store = memoryQuizStore(); ai = { enabled: false, model: 'fake', generate: vi.fn(async () => ({ questions: [questionInputSchema.parse(tf)], dropped: 0 })) }; router = createQuizRouter(store, ai) })
 afterAll(async () => { await new Promise<void>(resolve => server.close(() => resolve())) })
 
 describe('owner quiz API', () => {
@@ -174,5 +178,46 @@ describe('owner quiz API', () => {
       game.stop()
       await new Promise<void>(resolve => game.io.close(() => http.close(() => resolve())))
     }
+  })
+})
+
+describe('quiz AI routes', () => {
+  const payload = { fileName: 'facts.txt', data: Buffer.from('Facts').toString('base64'), types: ['TRUE_FALSE'], count: 1 }
+  it('reports disabled status and refuses generation', async () => {
+    expect((await request('/ai/status')).data).toEqual({ enabled: false, model: 'fake', maxCount: 40, dailyLimit: 10 })
+    const set = (await request('', 'POST', { title: 'AI' })).data
+    expect(await request(`/${set.id}/ai`, 'POST', payload)).toEqual({ status: 503, data: { error: 'Tính năng AI chưa được bật trên máy chủ.' } })
+  })
+  it('appends generated drafts and reports shortfall', async () => {
+    ai.enabled = true
+    const set = (await request('', 'POST', { title: 'AI', questions: [tf] })).data
+    const result = await request(`/${set.id}/ai`, 'POST', { ...payload, count: 2 })
+    expect(result.status).toBe(200)
+    expect(result.data).toMatchObject({ added: 1, requested: 2, dropped: 0 })
+    expect(result.data.set.questions).toHaveLength(2)
+    expect((await request('/' + set.id)).data).toEqual(result.data.set)
+    expect((await request(`/${set.id}/ai`, 'POST', payload, 'host-b')).status).toBe(404)
+  })
+  it('validates count, type, note, base64 and set capacity before generating', async () => {
+    ai.enabled = true
+    const set = (await request('', 'POST', { title: 'AI' })).data
+    for (const invalid of [{ count: 0 }, { count: 41 }, { count: 1.5 }, { types: [] }, { types: ['OTHER'] }, { note: 'x'.repeat(301) }, { data: '@@@@' }]) expect((await request(`/${set.id}/ai`, 'POST', { ...payload, ...invalid })).status).toBe(400)
+    const full = (await request('', 'POST', { title: 'Full', questions: Array(200).fill(tf) })).data
+    expect((await request(`/${full.id}/ai`, 'POST', payload)).status).toBe(400)
+    expect(ai.generate).not.toHaveBeenCalled()
+  })
+  it('allows ten attempts per host per local day', async () => {
+    ai.enabled = true
+    const set = (await request('', 'POST', { title: 'AI' })).data
+    for (let i = 0; i < 10; i++) expect((await request(`/${set.id}/ai`, 'POST', payload)).status).toBe(200)
+    expect((await request(`/${set.id}/ai`, 'POST', payload)).status).toBe(429)
+    const other = (await request('', 'POST', { title: 'Other' }, 'host-b')).data
+    expect((await request(`/${other.id}/ai`, 'POST', payload, 'host-b')).status).toBe(200)
+  })
+  it('parses AI uploads over 2 MB and rejects decoded files above 10 MB', async () => {
+    ai.enabled = true
+    const set = (await request('', 'POST', { title: 'AI' })).data
+    expect((await request(`/${set.id}/ai`, 'POST', { ...payload, fileName: 'a.pdf', data: Buffer.alloc(2 * 1024 * 1024).toString('base64') })).status).toBe(200)
+    expect((await request(`/${set.id}/ai`, 'POST', { ...payload, fileName: 'a.pdf', data: Buffer.alloc(10 * 1024 * 1024 + 1).toString('base64') })).status).toBe(413)
   })
 })
