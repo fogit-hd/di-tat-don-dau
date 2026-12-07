@@ -4,7 +4,7 @@ import { requireHostUser } from '../../../shared/auth'
 import { HttpError } from '../../../shared/http-error'
 import { gradeAnswer } from './grade'
 import { prismaQuizStore, type QuizStore } from './store'
-import { checkInputSchema, orderInputSchema, questionInputSchema, setInputSchema, setUpdateSchema, type QuizQuestion, type QuizSet } from './types'
+import { batchInputSchema, checkInputSchema, orderInputSchema, questionInputSchema, setInputSchema, setUpdateSchema, type QuizQuestion, type QuizSet } from './types'
 
 function questionBody(question: QuizQuestion) {
   return { id: question.id, position: question.position, type: question.type, prompt: question.prompt, options: question.options, answer: question.answer, explanation: question.explanation ?? null }
@@ -19,7 +19,8 @@ export function createQuizRouter(store: QuizStore = prismaQuizStore) {
       next()
     }).catch(next)
   })
-  router.use(express.json({ limit: '512kb' }))
+  // A full 200-question import can exceed 512kb with Vietnamese UTF-8 text.
+  router.use(express.json({ limit: '2mb' }))
   router.param('id', (req, res, next, id: string) => {
     store.getSet(res.locals.quizOwnerId as string, id).then(set => {
       res.locals.quizSet = set
@@ -43,6 +44,10 @@ export function createQuizRouter(store: QuizStore = prismaQuizStore) {
     res.json({ ok: true })
   }))
   router.post('/:id/questions', handle(async (req, res, ownerId) => res.status(201).json(questionBody(await store.addQuestion(ownerId, req.params.id, questionInputSchema.parse(req.body))))))
+  router.post('/:id/questions/batch', handle(async (req, res, ownerId) => {
+    const { questions } = batchInputSchema.parse(req.body)
+    res.status(201).json(setBody(await store.addQuestions(ownerId, req.params.id, questions)))
+  }))
   router.put('/:id/questions/:questionId', handle(async (req, res, ownerId) => res.json(questionBody(await store.replaceQuestion(ownerId, req.params.id, req.params.questionId, questionInputSchema.parse(req.body))))))
   router.delete('/:id/questions/:questionId', handle(async (req, res, ownerId) => {
     await store.deleteQuestion(ownerId, req.params.id, req.params.questionId)

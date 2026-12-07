@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Prisma, QuizQuestion as DatabaseQuestion, QuizSet as DatabaseSet } from '@prisma/client'
 import { prisma } from '../../../shared/prisma'
 import { HttpError } from '../../../shared/http-error'
-import { MAX_QUESTIONS_PER_SET, MAX_SETS_PER_HOST, questionInputSchema, type QuestionInput, type QuizQuestion, type QuizSet, type QuizSetSummary, type SetInput, type SetUpdate } from './types'
+import { MAX_QUESTIONS_PER_SET, MAX_SETS_PER_HOST, QUIZ_QUESTION_TYPES, questionInputSchema, type QuestionInput, type QuizQuestion, type QuizQuestionType, type QuizSet, type QuizSetSummary, type SetInput, type SetUpdate } from './types'
 
 export interface QuizStore {
   listSets(ownerId: string): Promise<QuizSetSummary[]>
@@ -12,6 +12,7 @@ export interface QuizStore {
   updateSet(ownerId: string, id: string, input: SetUpdate): Promise<QuizSet>
   deleteSet(ownerId: string, id: string): Promise<void>
   addQuestion(ownerId: string, id: string, input: QuestionInput): Promise<QuizQuestion>
+  addQuestions(ownerId: string, id: string, questions: QuestionInput[]): Promise<QuizSet>
   replaceQuestion(ownerId: string, id: string, questionId: string, input: QuestionInput): Promise<QuizQuestion>
   deleteQuestion(ownerId: string, id: string, questionId: string): Promise<void>
   reorderQuestions(ownerId: string, id: string, questionIds: string[]): Promise<QuizSet>
@@ -19,6 +20,10 @@ export interface QuizStore {
 
 const missingSet = () => new HttpError(404, 'Không tìm thấy bộ câu hỏi.')
 const missingQuestion = () => new HttpError(404, 'Không tìm thấy câu hỏi.')
+function distinctTypes(questions: { type: QuizQuestionType }[]): QuizQuestionType[] {
+  const types = new Set(questions.map(question => question.type))
+  return QUIZ_QUESTION_TYPES.filter(type => types.has(type))
+}
 function checkSetCount(count: number) {
   if (count >= MAX_SETS_PER_HOST) throw new HttpError(409, 'Bạn đã có đủ 50 bộ câu hỏi.')
 }
@@ -63,8 +68,8 @@ async function touchSet(tx: Prisma.TransactionClient, id: string) {
 
 export const prismaQuizStore: QuizStore = {
   async listSets(ownerId) {
-    const rows = await prisma.quizSet.findMany({ where: { ownerId }, orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }], select: { id: true, title: true, description: true, updatedAt: true, _count: { select: { questions: true } } } })
-    return rows.map(({ _count, ...set }) => ({ ...set, questionCount: _count.questions }))
+    const rows = await prisma.quizSet.findMany({ where: { ownerId }, orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }], select: { id: true, title: true, description: true, updatedAt: true, questions: { select: { type: true } }, _count: { select: { questions: true } } } })
+    return rows.map(({ _count, questions, ...set }) => ({ ...set, questionCount: _count.questions, types: distinctTypes(questions) }))
   },
   countSets: ownerId => prisma.quizSet.count({ where: { ownerId } }),
   async getSet(ownerId, id) { return fromSet(await findSet(prisma, ownerId, id)) },
@@ -95,6 +100,15 @@ export const prismaQuizStore: QuizStore = {
       const question = await tx.quizQuestion.create({ data: { ...questionData(input), setId: id, position: set.questions.length } })
       await touchSet(tx, id)
       return fromQuestion(question)
+    })
+  },
+  addQuestions(ownerId, id, questions) {
+    return ownerTransaction(ownerId, async tx => {
+      const set = await findSet(tx, ownerId, id)
+      checkQuestionCount(set.questions.length + questions.length)
+      await tx.quizQuestion.createMany({ data: questions.map((input, index) => ({ ...questionData(input), setId: id, position: set.questions.length + index })) })
+      await touchSet(tx, id)
+      return fromSet(await findSet(tx, ownerId, id))
     })
   },
   replaceQuestion(ownerId, id, questionId, input) {
@@ -147,7 +161,7 @@ export function memoryQuizStore(): QuizStore {
   }
   return {
     async listSets(ownerId) {
-      return structuredClone(owned(ownerId).sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || a.id.localeCompare(b.id)).map(set => ({ id: set.id, title: set.title, description: set.description, questionCount: set.questions.length, updatedAt: set.updatedAt })))
+      return structuredClone(owned(ownerId).sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || a.id.localeCompare(b.id)).map(set => ({ id: set.id, title: set.title, description: set.description, questionCount: set.questions.length, types: distinctTypes(set.questions), updatedAt: set.updatedAt })))
     },
     async countSets(ownerId) { return owned(ownerId).length },
     async getSet(ownerId, id) { return structuredClone(get(ownerId, id)) },
@@ -173,6 +187,13 @@ export function memoryQuizStore(): QuizStore {
       const question = { ...structuredClone(input), id: randomUUID(), position: set.questions.length }
       set.questions.push(question); touch(set)
       return structuredClone(question)
+    },
+    async addQuestions(ownerId, id, questions) {
+      const set = get(ownerId, id)
+      checkQuestionCount(set.questions.length + questions.length)
+      const appended = questions.map((input, index) => ({ ...structuredClone(input), id: randomUUID(), position: set.questions.length + index }))
+      set.questions.push(...appended); touch(set)
+      return structuredClone(set)
     },
     async replaceQuestion(ownerId, id, questionId, input) {
       const set = get(ownerId, id), old = getQuestion(set, questionId)

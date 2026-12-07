@@ -8,7 +8,7 @@ import { GoogleHostLogin } from '../../../shared/auth/GoogleHostLogin'
 import { useHostAuth } from '../../../shared/auth/useHostAuth'
 import { apiBase as duckAuthBase } from '../../../shared/http/endpoints'
 import { useGameSurfaceInput } from '../useGameSurfaceInput'
-import { duckRequest, readSession, storeSession, forgetSession, joinRoom } from './api'
+import { duckRequest, readSession, forgetSession, joinRoom } from './api'
 import { useExperienceRoom } from './useExperienceRoom'
 import { usePresentationNow } from './usePresentationNow'
 import { PhaserView } from './PhaserView'
@@ -29,6 +29,7 @@ import { UnityResults } from './UnityResults'
 import { elapsedTime } from './motion'
 import { Glyph, clock, usePanelMotion } from './ui'
 import './experience.css'
+import { ChooseSetDialog } from '../quiz-sets/ChooseSetDialog'
 
 const BRAND='/assets/duck-race/lettering-ai-v5/brand-title.webp'
 /** Painted title board for the Duck Race landing only; never reused in gameplay. */
@@ -41,22 +42,24 @@ function StageTrack({elapsed}:{elapsed:number}){return <ol className="q4-stage-t
 function useReduced(){const [value,setValue]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);useEffect(()=>{const q=matchMedia('(prefers-reduced-motion: reduce)'),change=()=>setValue(q.matches);q.addEventListener('change',change);return()=>q.removeEventListener('change',change)},[]);return value}
 export function DuckExperience(){const {code=''}=useParams(),location=useLocation();return <Experience key={location.pathname} code={code.toUpperCase()}/>}
 function Experience({code}:{code:string}){
- const nav=useNavigate(),location=useLocation(),reduced=useReduced(),surface=useGameSurfaceInput(),auth=useHostAuth({baseUrl:duckAuthBase()}),[session]=useState(()=>code?readSession(code):null),[login,setLogin]=useState<'create'|'login'|null>(null),[help,setHelp]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ const nav=useNavigate(),location=useLocation(),reduced=useReduced(),surface=useGameSurfaceInput(),auth=useHostAuth({baseUrl:duckAuthBase()}),[session]=useState(()=>code?readSession(code):null),[login,setLogin]=useState<'create'|'login'|null>(null),[help,setHelp]=useState(false),[error,setError]=useState('')
+ const [chooseSet,setChooseSet]=useState(false)
  const isJoin=location.pathname.includes('/join/'),room=useExperienceRoom(code,!isJoin?session:null)
  useEffect(()=>{if(isJoin&&session)nav(`/duck-race/${session.role==='host'?'host':'play'}/${code}`,{replace:true})},[isJoin,session,nav,code])
  const legacy=!!room.snapshot&&!room.snapshot.mode
  useEffect(()=>{if(legacy)return;document.body.classList.add('q4-body');return()=>document.body.classList.remove('q4-body')},[legacy])
- async function create(){if(!auth.token){setLogin('create');return}setBusy(true);try{const r=await duckRequest<{code:string;token:string}>('/rooms',{});storeSession(r.code,{token:r.token,role:'host'});nav(`/duck-race/host/${r.code}`)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
- const webbar=<GameWebBar theme="forest" logo={BRAND} home="/duck-race" title="Quiz Duck Race" links={[{label:'Cách chơi',onClick:()=>setHelp(true)},{label:'Đổi game',to:'/'}]} signedIn={!!auth.token} busy={busy} onCreate={()=>void create()} onAccount={()=>{if(auth.token)void auth.logout().catch(e=>setError(e.message));else setLogin('login')}}/>
+ function create(){if(!auth.token){setLogin('create');return}setChooseSet(true)}
+ const webbar=<GameWebBar theme="forest" logo={BRAND} home="/duck-race" title="Quiz Duck Race" links={[{label:'Cách chơi',onClick:()=>setHelp(true)},...(auth.token?[{label:'Bộ câu hỏi',to:'/duck-race/bo-cau-hoi'}]:[]),{label:'Đổi game',to:'/'}]} signedIn={!!auth.token} busy={chooseSet} onCreate={create} onAccount={()=>{if(auth.token)void auth.logout().catch(e=>setError(e.message));else setLogin('login')}}/>
  if(room.snapshot&&!room.snapshot.mode)return <Suspense fallback={<p>Đang mở phòng…</p>}><Legacy/></Suspense>
  const inputStage=!code||isJoin||!session
  return <main {...surface} className={`q4-shell ${inputStage?'q4-entry-shell':'q4-room-shell'}`}>
   {inputStage?webbar:<RoomHeader snapshot={room.snapshot} code={code} host={session?.role==='host'} busy={room.busy} now={room.now} action={room.action}/>}
-  {inputStage?<Entry code={code} reduced={reduced} onError={setError} onCreate={()=>void create()} creating={busy}/>:room.snapshot?<Room snapshot={room.snapshot} now={room.now} host={session?.role==='host'} busy={room.busy} reduced={reduced} action={room.action}/>:<section className="q4-loading q4-paper"><img src={BRAND} alt="Quiz Duck Race"/><h1>Đang vào phòng…</h1><p>Phòng {code}</p>{room.error&&<><p role="alert">{room.error}</p><Link className="q4-action q4-amber" to={`/duck-race/join/${code}`} onClick={()=>forgetSession(code)}>Vào lại phòng</Link></>}</section>}
+  {inputStage?<Entry code={code} reduced={reduced} onError={setError} onCreate={create} creating={chooseSet}/>:room.snapshot?<Room snapshot={room.snapshot} now={room.now} host={session?.role==='host'} busy={room.busy} reduced={reduced} action={room.action}/>:<section className="q4-loading q4-paper"><img src={BRAND} alt="Quiz Duck Race"/><h1>Đang vào phòng…</h1><p>Phòng {code}</p>{room.error&&<><p role="alert">{room.error}</p><Link className="q4-action q4-amber" to={`/duck-race/join/${code}`} onClick={()=>forgetSession(code)}>Vào lại phòng</Link></>}</section>}
   {!inputStage&&session?.role==='host'&&room.snapshot?.phase==='racing'&&<HostTreasureNotices snapshot={room.snapshot} reduced={reduced}/>}
   {!inputStage&&room.snapshot?.me&&<EventNotices snapshot={room.snapshot} now={room.now} reduced={reduced}/>}
   {(error||room.error)&&<div className="q4-toast" role="alert"><span>{error||room.error}</span><button onClick={()=>{setError('');room.setError('')}} aria-label="Đóng thông báo"><Glyph kind="close"/></button></div>}
-  {login&&<GoogleHostLogin intent={login} authBase={duckAuthBase()} brand={{src:BRAND,title:'Quiz Duck Race'}} onClose={()=>setLogin(null)} onSuccess={r=>{auth.setToken(r.token);setLogin(null);if(login==='create'){setBusy(true);void duckRequest<{code:string;token:string}>('/rooms',{}).then(room=>{storeSession(room.code,{token:room.token,role:'host'});nav(`/duck-race/host/${room.code}`)}).catch(e=>setError(e.message)).finally(()=>setBusy(false))}}}/>}
+  {login&&<GoogleHostLogin intent={login} authBase={duckAuthBase()} brand={{src:BRAND,title:'Quiz Duck Race'}} onClose={()=>setLogin(null)} onSuccess={r=>{auth.setToken(r.token);setLogin(null);if(login==='create')setChooseSet(true)}}/>}
+  {chooseSet&&auth.token&&<ChooseSetDialog onClose={()=>setChooseSet(false)}/>}
   {help&&<div className="q4-scrim" onClick={e=>{if(e.target===e.currentTarget)setHelp(false)}}><section className="q4-help q4-paper" role="dialog" aria-modal="true" aria-labelledby="q4-help-title"><button className="q4-icon-button" onClick={()=>setHelp(false)} aria-label="Đóng cách chơi" autoFocus><Glyph kind="close"/></button><h2 id="q4-help-title">Đoàn kết về đích</h2><ol><li>Nhập mã phòng, đặt tên người chơi, rồi chọn diện mạo vịt.</li><li>Mỗi câu có 10–18 giây tùy độ dài. Đúng câu thường: nhận 10–25 điểm và chọn Tự lực / Tương trợ / Yêu cầu hỗ trợ.</li><li>Câu thường đúng có 2,5% tìm thấy Kho báu. Mở một trong ba rương để nhận 200 điểm, nhân đôi điểm hiện tại hoặc chọn người để đổi cả điểm và vị trí. Thử thách đúng nhận 40 điểm và Gợi ý loại hai đáp án sai ở câu thường kế tiếp.</li><li>Sai: chờ 10 giây. Chọn cách xong: chờ 5 giây.</li><li>Mỗi câu đúng góp +1 vào Khối, kể cả Thử thách. Thêm: Tương trợ +3, mỗi 3 câu đúng liên tiếp +2, Đáp nghĩa +2, đúng Thử thách kiến thức +3.</li><li>Mục tiêu Khối tăng qua từng chặng. Phần của bạn là 100% chia số người chơi: góp từ nửa phần để an toàn trước bão, đủ phần để nhận gió xuôi lớn nhất khi Khối đầy. Bảo hộ chặn một yêu cầu hoặc một lần bão.</li><li>Ngôi sao dùng một lần: câu kế tiếp đúng được nhân đôi, sai bị trừ điểm tương ứng.</li><li>Cộng điểm tiến lên, trừ điểm té lùi. Đường đua gồm 5 chặng, mỗi chặng 1 phút. Hết 5 phút, điểm cao nhất thắng.</li></ol><button className="q4-action q4-amber" onClick={()=>setHelp(false)}>Đã hiểu</button></section></div>}
  </main>
 }

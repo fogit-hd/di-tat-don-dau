@@ -33,7 +33,7 @@ afterAll(async () => { await new Promise<void>(resolve => server.close(() => res
 
 describe('owner quiz API', () => {
   it('requires authentication on every route', async () => {
-    for (const [path, method] of [['', 'GET'], ['', 'POST'], ['/x', 'GET'], ['/x', 'PATCH'], ['/x', 'DELETE'], ['/x/questions', 'POST'], ['/x/questions/q', 'PUT'], ['/x/questions/q', 'DELETE'], ['/x/order', 'PUT'], ['/x/check', 'POST']]) {
+    for (const [path, method] of [['', 'GET'], ['', 'POST'], ['/x', 'GET'], ['/x', 'PATCH'], ['/x', 'DELETE'], ['/x/questions', 'POST'], ['/x/questions/batch', 'POST'], ['/x/questions/q', 'PUT'], ['/x/questions/q', 'DELETE'], ['/x/order', 'PUT'], ['/x/check', 'POST']]) {
       expect((await request(path, method, undefined, '')).status).toBe(401)
     }
   })
@@ -101,6 +101,41 @@ describe('owner quiz API', () => {
     expect((await request(path, 'POST', { questionId, response: {} })).data).toEqual({ correct: false })
     expect((await request(path, 'POST', { questionId: 'missing', response: {} })).status).toBe(404)
   })
+  it('appends a batch in order atomically and returns the full set', async () => {
+    const { data: set } = await request('', 'POST', { title: 'Nhập file', questions: [tf] })
+    const questions = [{ ...tf, prompt: 'Dòng một' }, { type: 'TEXT', prompt: 'Dòng hai', answer: { accepted: ['Vịt'] } }]
+    const result = await request(`/${set.id}/questions/batch`, 'POST', { questions })
+    expect(result.status).toBe(201)
+    expect(result.data.questions.map((q: { prompt: string; position: number }) => [q.prompt, q.position])).toEqual([['Đúng?', 0], ['Dòng một', 1], ['Dòng hai', 2]])
+    expect((await request(`/${set.id}/questions/batch`, 'POST', { questions: [tf, { ...tf, prompt: '' }] })).status).toBe(400)
+    expect((await request('/' + set.id)).data.questions).toHaveLength(3)
+    expect((await request(`/${set.id}/questions/batch`, 'POST', { questions }, 'host-b')).status).toBe(404)
+    expect((await request(`/${set.id}/questions/batch`, 'POST', { questions: [] })).status).toBe(400)
+    expect((await request(`/${set.id}/questions/batch`, 'POST', { questions: Array(201).fill(tf) })).status).toBe(400)
+  })
+  it('imports 200 Vietnamese questions at field limits without hitting the small game parser', async () => {
+    const { data: set } = await request('', 'POST', { title: 'Nhập nhiều câu' })
+    const input = { type: 'SINGLE', prompt: 'ộ'.repeat(500), explanation: 'ộ'.repeat(500), options: 'abcdef'.split('').map(id => ({ id, text: 'ộ'.repeat(200) })), answer: { optionId: 'a' } }
+    const imported = await request(`/${set.id}/questions/batch`, 'POST', { questions: Array(200).fill(input) })
+    expect(imported.status).toBe(201)
+    expect(imported.data.questions).toHaveLength(200)
+  })
+  it('serializes concurrent batches and rejects overflowing batches without partial writes', async () => {
+    const { data: set } = await request('', 'POST', { title: 'Gần đầy', questions: Array(198).fill(tf) })
+    const results = await Promise.all([1, 2].map(() => request(`/${set.id}/questions/batch`, 'POST', { questions: [tf, tf] })))
+    expect(results.map(r => r.status).sort()).toEqual([201, 400])
+    expect((await request('/' + set.id)).data.questions).toHaveLength(200)
+  })
+  it('lists distinct question types in the fixed display order without answer keys', async () => {
+    await request('', 'POST', { title: 'Đủ dạng', questions: [
+      { type: 'TEXT', prompt: 'Tên?', answer: { accepted: ['Vịt'] } }, tf, tf,
+      { type: 'MULTI', prompt: 'Chọn?', options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }], answer: { optionIds: ['a', 'b'] } },
+      { type: 'SINGLE', prompt: 'Chọn một?', options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }], answer: { optionId: 'a' } },
+    ] })
+    const result = (await request()).data.sets[0]
+    expect(result.types).toEqual(['SINGLE', 'TRUE_FALSE', 'MULTI', 'TEXT'])
+    expect(JSON.stringify(result)).not.toContain('answer')
+  })
   it('lists sets by latest update, including question edits', async () => {
     const first = (await request('', 'POST', { title: 'First' })).data
     const second = (await request('', 'POST', { title: 'Second' })).data
@@ -112,7 +147,7 @@ describe('owner quiz API', () => {
   })
   it('accepts bodies above 16kb and returns Vietnamese JSON errors for invalid and oversized input', async () => {
     expect((await request('', 'POST', { title: 'A', questions: Array(100).fill({ ...tf, prompt: 'x'.repeat(400) }) })).status).toBe(201)
-    const large = await request('', 'POST', { title: 'x'.repeat(530000) })
+    const large = await request('', 'POST', { title: 'x'.repeat(2100000) })
     expect(large.status).toBe(413); expect(large.data.error).toBeTypeOf('string')
     expect((await request('', 'POST', { title: '' })).status).toBe(400)
     const malformed = await fetch(base + '/sets', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-host-session': 'host-a' }, body: '{' })
@@ -132,7 +167,7 @@ describe('owner quiz API', () => {
       expect((await accepted.json()).questions).toHaveLength(100)
       const oldLimit = await fetch(url + '/rooms', { method: 'POST', headers, body })
       expect(oldLimit.status).toBe(413); expect(await oldLimit.json()).toHaveProperty('error')
-      const tooLarge = await fetch(url + '/quiz-sets', { method: 'POST', headers, body: JSON.stringify({ title: 'x'.repeat(530000) }) })
+      const tooLarge = await fetch(url + '/quiz-sets', { method: 'POST', headers, body: JSON.stringify({ title: 'x'.repeat(2100000) }) })
       expect(tooLarge.status).toBe(413); expect(await tooLarge.json()).toHaveProperty('error')
     } finally {
       create.mockRestore()

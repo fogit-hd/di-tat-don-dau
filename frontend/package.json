@@ -7,7 +7,8 @@
     "dev": "vite --host 0.0.0.0 --port 4517 --strictPort",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test src/games/duck-race/quiz-sets/*.test.*"
   },
   "dependencies": {
     "gsap": "^3.15.0",

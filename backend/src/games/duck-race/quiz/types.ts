@@ -2,6 +2,9 @@ import { z } from 'zod'
 
 export const MAX_QUESTIONS_PER_SET = 200
 export const MAX_SETS_PER_HOST = 50
+export const MIN_QUESTIONS_TO_HOST = 5
+export const QUIZ_QUESTION_TYPES = ['SINGLE', 'TRUE_FALSE', 'MULTI', 'TEXT'] as const
+export type QuizQuestionType = typeof QUIZ_QUESTION_TYPES[number]
 
 const optionId = z.string().regex(/^[a-z0-9]{1,8}$/)
 const options = z.array(z.object({ id: optionId.optional(), text: z.string().trim().min(1).max(200) }).strict()).min(2).max(6).transform(items => {
@@ -33,6 +36,7 @@ const metadata = { title: z.string().trim().min(1).max(120), description: z.stri
 export const setInputSchema = z.object({ ...metadata, questions: z.array(questionInputSchema).max(MAX_QUESTIONS_PER_SET).optional() }).strict()
 export const setUpdateSchema = z.object(metadata).partial().strict()
 export const orderInputSchema = z.object({ questionIds: z.array(z.string().min(1)).max(MAX_QUESTIONS_PER_SET) }).strict()
+export const batchInputSchema = z.object({ questions: z.array(questionInputSchema).min(1).max(MAX_QUESTIONS_PER_SET) }).strict()
 export const checkInputSchema = z.object({ questionId: z.string().min(1), response: z.unknown() }).strict().refine(value => Object.hasOwn(value, 'response'))
 
 export type QuestionInput = z.output<typeof questionInputSchema>
@@ -40,4 +44,4 @@ export type SetInput = z.output<typeof setInputSchema>
 export type SetUpdate = z.output<typeof setUpdateSchema>
 export type QuizQuestion = QuestionInput & { id: string; position: number }
 export type QuizSet = { id: string; title: string; description: string | null; createdAt: Date; updatedAt: Date; questions: QuizQuestion[] }
-export type QuizSetSummary = Pick<QuizSet, 'id' | 'title' | 'description' | 'updatedAt'> & { questionCount: number }
+export type QuizSetSummary = Pick<QuizSet, 'id' | 'title' | 'description' | 'updatedAt'> & { questionCount: number; types: QuizQuestionType[] }

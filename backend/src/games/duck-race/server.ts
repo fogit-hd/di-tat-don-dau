@@ -1,5 +1,7 @@
 import { createAuthRouter } from '../../shared/auth-routes'
 import { createQuizRouter } from './quiz/routes'
+import { prismaQuizStore, type QuizStore } from './quiz/store'
+import { MIN_QUESTIONS_TO_HOST, type QuizSet } from './quiz/types'
 import { requireHostUser } from '../../shared/auth'
 import { HttpError } from '../../shared/http-error'
 import type { Server as HttpServer } from 'node:http'
@@ -15,18 +17,21 @@ import * as experience from './experience/engine'
 import { fullSharedPacket, type ExperienceShared, type ExperienceSharedPacket } from './contracts'
 
 loadEnv()
+// This metadata is persisted on the server only. The race engine continues to use its built-in bank.
+type ServerRoom = RaceRoom & { quizSet?: Pick<QuizSet, 'id' | 'title' | 'questions'> }
 /** Own state and simulation; can be mounted beside another game on one HTTP port. */
-export function createDuckGame(http: HttpServer) {
+export function createDuckGame(http: HttpServer, options: { quizStore?: QuizStore } = {}) {
+const quizStore = options.quizStore ?? prismaQuizStore
 const app = express()
 const origins = allowedOrigins()
 app.use(cors({ origin: origins.includes('*') ? true : origins }))
-app.use('/api/duck-race/quiz-sets', createQuizRouter())
+app.use('/api/duck-race/quiz-sets', createQuizRouter(quizStore))
 app.use(express.json({ limit: '16kb' }))
 // Canonical identity path is identical in combined and optional standalone mode.
 app.use('/api/auth',createAuthRouter())
 app.use('/api/duck-race/auth',createAuthRouter()) // Compatibility for older clients.
 const io = new Server(http, { path: '/duck-socket', destroyUpgrade: false, cors: { origin: origins.includes('*') ? true : origins } })
-const ns = io.of('/duck-race'), rooms = new Map<string, RaceRoom>(), locks = new Map<string, Promise<unknown>>()
+const ns = io.of('/duck-race'), rooms = new Map<string, ServerRoom>(), locks = new Map<string, Promise<unknown>>()
 const redis = process.env.DUCK_REDIS_URL ? new Redis(process.env.DUCK_REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 1 }) : undefined
 redis?.on('error', error => console.error('[duck-race Redis]', error.message))
 const key = (code: string) => `duck-race:v3:room:${code}`
@@ -103,9 +108,13 @@ const roomSnapshot=(room:RaceRoom,id?:string)=>experience.isExperience(room)?exp
 const route = (fn: (req: express.Request, res: express.Response) => Promise<unknown> | unknown): express.RequestHandler => (req, res, next) => { Promise.resolve().then(() => fn(req, res)).catch(next) }
 app.get('/api/duck-race/health', (_req, res) => res.json({ ok: true, game: 'duck-race', storage: redis ? 'redis' : 'memory' }))
 app.post('/api/duck-race/rooms', route(async (req, res) => {
-  await requireHostUser(req.header('x-host-session') || '')
+  const user = await requireHostUser(req.header('x-host-session') || '')
+  const { quizSetId } = z.object({ quizSetId: z.string().trim().min(1).max(128).optional() }).parse(req.body ?? {})
+  const set = quizSetId ? await quizStore.getSet(user.id, quizSetId) : undefined
+  if (set && set.questions.length < MIN_QUESTIONS_TO_HOST) throw new HttpError(400, 'Bộ câu cần ít nhất 5 câu.')
   if (rooms.size >= 500) throw new RaceError('Máy chủ đã đủ phòng. Vui lòng thử lại sau.', 503)
-  let room:RaceRoom = experience.createExperience(); while (rooms.has(room.code) || redis && await redis.exists(key(room.code))) room = experience.createExperience()
+  let room:ServerRoom = experience.createExperience(); while (rooms.has(room.code) || redis && await redis.exists(key(room.code))) room = experience.createExperience()
+  if (set) room.quizSet = structuredClone({ id: set.id, title: set.title, questions: set.questions })
   room.storage = redis ? 'redis' : 'memory'; await save(room); rooms.set(room.code, room)
   res.json({ code: room.code, token: room.hostToken })
 }))
