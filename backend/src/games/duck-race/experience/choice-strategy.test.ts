@@ -11,7 +11,7 @@ it('awards 5% protection and preserves 20%/40% challenge chances',()=>{
   for(let roll=0;roll<20;roll++){
    const r=setup(),p=r.players[0];p.shield=shield;choiceTurn(r)
    draw.mockReturnValueOnce(30).mockReturnValueOnce(roll);chooseChoice(r,p,'self',4000)
-   if(view(r).experience!.notices!.some(n=>n.title==='Bảo hộ'))protection++
+   if(view(r).experience!.notices!.some(n=>n.title==='Khiên'))protection++
    if(r.experienceState.turns[p.id].bonusPending)challenges++
   }
   expect(protection).toBe(1);expect(challenges).toBe(shield?8:4)

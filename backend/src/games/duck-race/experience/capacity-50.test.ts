@@ -1,12 +1,13 @@
+import { createTestExperience, TEST_QUESTIONS, responseFor } from './test-quiz-set'
 import { expect, it } from 'vitest'
 import { performance } from 'node:perf_hooks'
-import { createExperience, joinExperience, startExperience, customizeExperience, tickExperience, openQuestion, submitAnswer, chooseChoice, chooseTarget, experienceSnapshotContext, roomEntry, openTreasure, targetTreasure, continueTreasure } from './engine'
-import { MAIN_QUESTIONS, BONUS_QUESTIONS } from './questions'
+import {  joinExperience, startExperience, customizeExperience, tickExperience, openQuestion, submitAnswer, chooseChoice, chooseTarget, experienceSnapshotContext, roomEntry, openTreasure, targetTreasure, continueTreasure } from './engine'
+const MAIN_QUESTIONS = TEST_QUESTIONS, BONUS_QUESTIONS = TEST_QUESTIONS
 import { applySharedPacket, fullSharedPacket, mergeExperience } from '../contracts'
 
 const bytes=(value:unknown)=>Buffer.byteLength(JSON.stringify(value))
 it('runs 50 individual players for 150 seconds within the publish budgets',()=>{
- const room=createExperience(1000)
+ const room=createTestExperience(1000)
  for(let i=0;i<50;i++){const p=joinExperience(room,'\u1ee9'.repeat(30)+String(i).padStart(2,'0'),'green',1000);customizeExperience(room,p,{color:'green',glasses:'helmet',scarf:'satchel'})}
  expect(roomEntry(room)).toMatchObject({count:50,available:false})
  expect(()=>joinExperience(room,'Người chơi 51','green',1000)).toThrow('đủ 50 người chơi')
@@ -23,8 +24,8 @@ it('runs 50 individual players for 150 seconds within the publish budgets',()=>{
    if(t.phase==='ready')openQuestion(room,p,now)
    t=room.experienceState.turns[p.id]
    if(t.phase==='question'&&random()<.12){
-    const q=t.bonusIndex===undefined?MAIN_QUESTIONS[p.deck[p.cursor]]:BONUS_QUESTIONS[t.bonusIndex]
-    submitAnswer(room,p,`${q.id}:${t.cycle}`,random()<.7?q.correctOptionId:q.options.filter(o=>!t.eliminated?.includes(o.id))[Math.floor(random()*q.options.filter(o=>!t.eliminated?.includes(o.id)).length)].id,now)
+    const q=t.bonusIndex===undefined?MAIN_QUESTIONS[p.deck[p.cursor % p.deck.length]]:BONUS_QUESTIONS[t.bonusIndex]
+    submitAnswer(room,p,`${q.id}:${t.cycle}`,responseFor(q,random()<.7,t.eliminated),now)
    }
    if(t.phase==='treasure'){
     const chest=t.treasures![0]

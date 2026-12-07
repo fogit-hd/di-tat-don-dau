@@ -2,16 +2,17 @@ import { createServer } from 'node:http'
 import express from 'express'
 import { createFactoryGame } from './games/di-tat-don-dau/server'
 import { createDuckGame } from './games/duck-race/server'
+import type { QuizStore } from './games/duck-race/quiz/store'
 
 /** Đi Tắt Đón Đầu is paused unless FACTORY_GAME_ENABLED=true; its card stays visible on the hub. */
 export const factoryGameEnabled = () => process.env.FACTORY_GAME_ENABLED === 'true'
 
 /** Deployment composition only: games never import one another. One Render port. */
-export function createBackend(options: { factory?: boolean } = {}) {
+export function createBackend(options: { factory?: boolean; quizStore?: QuizStore } = {}) {
   const app = express()
   const server = createServer(app)
   const factory = (options.factory ?? factoryGameEnabled()) ? createFactoryGame(server) : undefined
-  const duck = createDuckGame(server)
+  const duck = createDuckGame(server, { quizStore: options.quizStore })
 
   // Render's health check probes /health; the factory owns it only while it is enabled.
   if (!factory) app.get(['/health', '/api/health'], (_req, res) => { res.json({ ok: true }) })

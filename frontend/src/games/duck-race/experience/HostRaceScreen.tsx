@@ -5,23 +5,21 @@ import { usePresentationNow } from './usePresentationNow'
 import { WardrobePortrait } from './WardrobePortrait'
 import { PhaserView } from './PhaserView'
 import { clock } from './ui'
-import { BacStory } from './BacStory'
-import { storyStage } from './bac-stories'
 import { StageEmblem } from './StageEmblem'
 import './host-race.css'
 
-const STAGES = ['Vấn đề chiến lược', 'Mục tiêu, nhiệm vụ hàng đầu', 'Chủ thể là toàn dân', 'Nền tảng công – nông – trí', 'Mặt trận dân tộc thống nhất']
+const STAGES = ['Khởi động', 'Tăng tốc', 'Bứt phá', 'Nước rút', 'Về đích']
 
 function HostPresentation({snapshot:s,reduced}:{snapshot:RaceSnapshot;reduced:boolean}) {
  const now=usePresentationNow(s),elapsed=elapsedTime(s,now)
- const stage=storyStage(elapsed)
+ const stage=Math.min(4,Math.max(0,Math.floor(elapsed/60000)))
  const unity=s.experience?.unity,percent=unity?Math.min(100,Math.round(Math.max(0,unity.bar)/Math.max(1,unity.target)*100)):0
  const full=!!unity&&unity.bar>=unity.target
  return <><div className="q4-host-hud q4-hud">
   <div className="q4-host-stage"><span>Chặng {stage+1}/5</span><strong>{STAGES[stage]}</strong><ol aria-label="Năm chặng đường">{STAGES.map((name,i)=><li key={name} aria-label={`Chặng ${i+1}: ${name}`} aria-current={i===stage?'step':undefined} className={i<=stage?'is-lit':''}/>)}</ol></div>
   <time className="q4-host-clock" aria-label={s.phase==='countdown'?'Đếm ngược xuất phát':'Thời gian còn lại'}>{s.phase==='countdown'?Math.max(1,Math.ceil((s.startedAt-now)/1000)):clock(s.duration-elapsed)}</time>
-  <div className={`q4-host-unity ${full?'is-full':''}`}><StageEmblem stage={unity?.stage??1} bar={unity?.bar??0} target={unity?.target??1} size={72} reduced={reduced} label={`Khối đoàn kết ${unity?.bar??0} trên ${unity?.target??0} điểm góp`}/><strong>Khối đoàn kết {percent}%{full?' · Đã đủ':''}</strong></div>
- </div><BacStory stage={stage} reduced={reduced} collapsible rememberFold/></>
+  <div className={`q4-host-unity ${full?'is-full':''}`}><StageEmblem stage={unity?.stage??1} bar={unity?.bar??0} target={unity?.target??1} size={72} reduced={reduced} label={`Sức bầy ${unity?.bar??0} trên ${unity?.target??0} điểm góp`}/><strong>Sức bầy {percent}%{full?' · Đã đủ':''}</strong></div>
+ </div></>
 }
 
 /** Only rank/score snapshots feed these views; no local scoring or sorting authority. */
@@ -71,7 +69,7 @@ export const HostMinimap=memo(function HostMinimap({snapshot:s}:{snapshot:RaceSn
 export function HostRaceScreen({snapshot:s,now,reduced}:{snapshot:RaceSnapshot;now:number;reduced:boolean}) {
  return <div className="q4-host-play" data-reduced={reduced}>
   <HostPresentation snapshot={s} reduced={reduced}/>
-  <div className="q4-host-arena-area"><div className="q4-arena q4-host-arena"><PhaserView input={{snapshot:s,now,host:true,reduced}}/>{s.phase==='countdown'&&<div className="q4-host-start" role="status">Đoàn kết, xuất phát!</div>}{s.experience?.paused&&<div className="q4-paused" role="status">Trận đang tạm dừng</div>}</div><HostMinimap snapshot={s}/></div>
+  <div className="q4-host-arena-area"><div className="q4-arena q4-host-arena"><PhaserView input={{snapshot:s,now,host:true,reduced}}/>{s.phase==='countdown'&&<div className="q4-host-start" role="status">Cả bầy, xuất phát!</div>}{s.experience?.paused&&<div className="q4-paused" role="status">Trận đang tạm dừng</div>}</div><HostMinimap snapshot={s}/></div>
   <HostLeaderboard snapshot={s} reduced={reduced}/>
  </div>
 }

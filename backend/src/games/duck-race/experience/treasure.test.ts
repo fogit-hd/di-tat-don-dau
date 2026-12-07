@@ -121,7 +121,7 @@ describe('server-owned treasure and challenge hints',()=>{
   expect(q.eliminated!.every(id=>q.options.some(o=>o.id===id))).toBe(true)
   expect(s.experience!.hintAvailable).toBeFalsy()
   const beforeAttempt=p.answered,balance=p.points
-  expect(()=>submitAnswer(r,p,q.id,q.eliminated![0],9000)).toThrow('Gợi ý loại')
+  expect(()=>submitAnswer(r,p,q.id,{optionId:q.eliminated![0]},9000)).toThrow('Gợi ý loại')
   expect(p.answered).toBe(beforeAttempt);expect(p.points).toBe(balance)
   const restored:typeof r=JSON.parse(JSON.stringify(r))
   expect(view(restored).question!.eliminated).toEqual(q.eliminated)

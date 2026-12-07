@@ -69,7 +69,7 @@ describe('v2 choices, neighbours and recipient receipts',()=>{
   expect(view(r,6).experience!.candidates!.find(c=>c.id===target.id)!.shield).toBe(true)
   const before=r.players.map(p=>p.points);chooseTarget(r,p,target.id,4000)
   expect(r.players.map(p=>p.points)).toEqual(before);expect(target.shield).toBe(0);expect(t.requestsReceived).toBe(1)
-  expect(view(r,3).experience!.notices!.at(-1)!.text).toContain('Bảo hộ đã chặn')
+  expect(view(r,3).experience!.notices!.at(-1)!.text).toContain('Khiên đã chặn')
   choiceTurn(r,6);chooseChoice(r,p,'request',4000);chooseTarget(r,p,target.id,4000)
   expect(t.requestsReceived).toBe(2)
   choiceTurn(r,6);expect(()=>chooseChoice(r,p,'request',4000)).toThrow()
@@ -113,7 +113,7 @@ describe('v2 choices, neighbours and recipient receipts',()=>{
   tickExperience(r,64000)
   expect(r.players.map(p=>p.points)).toEqual([791,896,1000,1000,1000,1000,1000])
   expect(r.players.map(p=>p.shield)).toEqual([0,0,0,0,0,0,1])
-  expect(view(r,4).experience!.notices!.at(-1)!.text).toBe('Bảo hộ đã chặn bão')
+  expect(view(r,4).experience!.notices!.at(-1)!.text).toBe('Khiên đã chặn bão')
   for(const t of Object.values(r.experienceState.turns))expect(t).toMatchObject({given:0,helpReceived:0,requestsReceived:0,streak:2,owes:true})
   expect(view(r).me!.scoreEvents!.at(-1)!.fx).toBe('lightning')
   expect(r.experienceState.outcomes[0]).toEqual({stage:1,bar:10,target:21,full:false})
@@ -126,7 +126,7 @@ describe('v2 choices, neighbours and recipient receipts',()=>{
   expect(r.players[0].points).toBe(78) // trunc losses on each successive balance
   expect(r.experienceState.turns[r.players[0].id].events.slice(-5).map(e=>e.at)).toEqual([60000,120000,180000,240000,300000])
  })
- it('server awards Kéo đoàn by total contributions with rank as the tie break',()=>{
+ it('server awards Đầu đàn by total contributions with rank as the tie break',()=>{
   const r=fixture(3)
   r.experienceState.turns[r.players[1].id].totalGiven=7
   r.experienceState.turns[r.players[2].id].totalGiven=7

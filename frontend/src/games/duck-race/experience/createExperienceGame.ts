@@ -16,7 +16,7 @@ const ROOT='/assets/duck-race/',ART=ROOT+'experience-v4/'
 type Hooks={ready:()=>void;error:(message:string)=>void}
 type Mode='race'|'portrait'|'landing'|'field'
 type Panorama=EraPainting
-/** One approved HCM painting per server-timed stage. */
+/** One approved background painting per server-timed stage. */
 const PAINTINGS=5
 type Actor={body:Phaser.GameObjects.Image;shadow:Phaser.GameObjects.Image;head:Phaser.GameObjects.Image;scarf:Phaser.GameObjects.Image;marker:Phaser.GameObjects.Image;name:Phaser.GameObjects.Text;gain:Phaser.GameObjects.Text;beat:number;hit?:number;fxSeq?:number;wardrobe?:string;items?:string[]}
 type Puff={image:Phaser.GameObjects.Image;at:number;life:number;x:number;y:number;size:number;screen:boolean}

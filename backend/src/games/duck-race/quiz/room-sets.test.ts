@@ -17,6 +17,7 @@ vi.mock('../../../shared/auth', () => ({ signInGoogle: vi.fn(), revokeHostSessio
   return { id: token }
 }) }))
 import { createDuckGame } from '../server'
+import { isExperience } from '../experience/engine'
 import { memoryQuizStore } from './store'
 import { questionInputSchema } from './types'
 
@@ -40,7 +41,7 @@ async function fixture(store = memoryQuizStore()) {
 
 function assertPrivate(value: unknown) {
   const encoded = JSON.stringify(value)
-  expect(encoded).not.toContain('quizSet')
+  expect(encoded).not.toContain('"questions"')
   expect(encoded).not.toContain(secret)
   expect(encoded).not.toContain('"answer"')
   expect(encoded).not.toContain('accepted')
@@ -68,7 +69,7 @@ async function socketPackets(base: string, code: string, token: string) {
 }
 
 describe('room question set copy', () => {
-  it('requires an owned set with five questions and preserves optional legacy creation', async () => {
+  it('requires an owned set with five questions and rejects missing selection', async () => {
     const store = memoryQuizStore(), app = await fixture(store)
     try {
       const short = await store.createSet('host-a', { title: 'Chưa đủ', questions: Array(4).fill(question) })
@@ -76,16 +77,17 @@ describe('room question set copy', () => {
       expect((await app.request('/rooms', { quizSetId: short.id }, undefined, 'host-b')).status).toBe(404)
       expect((await app.request('/rooms', { quizSetId: 'missing' })).status).toBe(404)
       expect((await app.request('/rooms', { quizSetId: 123 })).status).toBe(400)
-      expect((await app.request('/rooms', {})).status).toBe(200)
+      expect(await app.request('/rooms', {})).toEqual({status:400,data:{error:'Hãy chọn bộ câu hỏi trước khi mở phòng.'}})
       expect((await app.request('/rooms', {}, undefined, '')).status).toBe(401)
     } finally { await app.close() }
   })
-  it('copies answers once, keeps the built-in engine bank and hides the copy in HTTP and socket packets', async () => {
+  it('copies answers once, plays the host set and hides answers in HTTP and socket packets', async () => {
     const store = memoryQuizStore(), set = await store.createSet('host-a', { title: 'Bộ riêng', questions: Array(5).fill(question) }), app = await fixture(store)
     try {
       const created = await app.request('/rooms', { quizSetId: set.id })
       expect(created.status).toBe(200)
       const { code, token } = created.data, room = app.game.rooms.get(code)!
+      if(!isExperience(room))throw new Error('Expected experience room')
       expect(room.quizSet).toEqual({ id: set.id, title: set.title, questions: set.questions })
       await store.replaceQuestion('host-a', set.id, set.questions[0].id, questionInputSchema.parse({ type: 'TEXT', prompt: 'Đã sửa', answer: { accepted: ['khác'] } }))
       expect(room.quizSet!.questions[0].answer).toEqual({ accepted: [secret] })
@@ -102,7 +104,8 @@ describe('room question set copy', () => {
       const opened = await app.request(`/rooms/${code}/action`, { type: 'question' }, player.token)
       expect(opened.status).toBe(200)
       assertPrivate(opened.data)
-      expect(JSON.stringify(opened.data)).not.toContain(question.prompt)
+      expect(opened.data.question.prompt).toBe(question.prompt)
+      for(const viewer of [token,player.token])assertPrivate(await socketPackets(app.base,code,viewer))
     } finally { await app.close() }
   })
   it('round-trips the server-only copy through Redis JSON and still hides it after restoration', async () => {
@@ -114,14 +117,14 @@ describe('room question set copy', () => {
       const created = await first.request('/rooms', { quizSetId: set.id })
       expect(created.status).toBe(200)
       ;({ code, token } = created.data)
-      const saved = JSON.parse(persisted.get(`duck-race:v3:room:${code}`)!)
+      const saved = JSON.parse(persisted.get(`duck-race:v4:room:${code}`)!)
       expect(saved.quizSet).toEqual({ id: set.id, title: set.title, questions: set.questions })
     } finally { await first.close() }
     const restored = await fixture(store)
     try {
       const snapshot = await restored.request(`/rooms/${code!}`, undefined, token!)
       expect(snapshot.status).toBe(200)
-      expect(restored.game.rooms.get(code!)!.quizSet!.questions[0].answer).toEqual({ accepted: [secret] })
+      expect((restored.game.rooms.get(code!)! as import('../experience/engine').ExperienceRoom).quizSet.questions[0].answer).toEqual({ accepted: [secret] })
       assertPrivate(snapshot.data)
     } finally { await restored.close() }
   })

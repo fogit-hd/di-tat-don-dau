@@ -1,5 +1,5 @@
 import { createExperienceGame } from './createExperienceGame'
-import type { RaceSnapshot, RacerView } from '../contracts'
+import type { ExperienceSnapshot as RaceSnapshot, RacerView } from '../contracts'
 
 // Dev-only fixture using the live renderer and original dressed duck frames.
 if (import.meta.env.DEV) {
@@ -31,7 +31,7 @@ if (import.meta.env.DEV) {
       const after = before[i] + (i ? -100 : 70)
       p.points = after
       p.scoreEvents = [{ seq: (p.scoreEvents?.at(-1)?.seq ?? 0) + 1, at, before: before[i], after,
-        delta: after - before[i], reason: i ? 'Bão chia rẽ' : 'Gió xuôi', fx: i ? 'lightning' : 'wind' }]
+        delta: after - before[i], reason: i ? 'Bão' : 'Gió xuôi', fx: i ? 'lightning' : 'wind' }]
     }
     snapshot.players = [...players].sort((x, y) => y.points - x.points)
     snapshot.players.forEach((p, i) => { p.rank = i + 1 })

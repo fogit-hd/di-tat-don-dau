@@ -52,6 +52,7 @@ export function ChooseSetDialog({ preselectedId, onClose }: { preselectedId?: st
         <span><strong>{set.title}</strong><small>{set.questionCount} câu{set.types?.length ? ` · ${set.types.map(type => TYPE_LABELS[type]).join(' · ')}` : ''}</small>{set.questionCount < 5 && <small className="qs-error">Cần ít nhất 5 câu</small>}</span>
       </label>)}
     </fieldset>}
+    {chosen && chosen.questionCount < 15 && <p className="qs-note" role="status">Bộ có {chosen.questionCount} câu, người chơi sẽ gặp lại câu cũ.</p>}
     {error && <div role="alert" className="qs-error"><p>{error}</p>{!sets.length && <button onClick={() => setAttempt(value => value + 1)} disabled={loading}>Thử lại</button>}</div>}
     <Link className="qs-manage-link" to="/duck-race/bo-cau-hoi" aria-disabled={busy} tabIndex={busy ? -1 : undefined} onClick={event => { if (busy) event.preventDefault() }}>Quản lý bộ câu hỏi</Link>
     <p className="qs-note">Câu hỏi được chép vào phòng lúc mở. Sửa bộ câu sau đó không làm đổi phòng đang chạy.</p>

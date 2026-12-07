@@ -1,7 +1,7 @@
 import { createAuthRouter } from '../../shared/auth-routes'
 import { createQuizRouter } from './quiz/routes'
 import { prismaQuizStore, type QuizStore } from './quiz/store'
-import { MIN_QUESTIONS_TO_HOST, type QuizSet } from './quiz/types'
+import { MIN_QUESTIONS_TO_HOST } from './quiz/types'
 import { requireHostUser } from '../../shared/auth'
 import { HttpError } from '../../shared/http-error'
 import type { Server as HttpServer } from 'node:http'
@@ -16,9 +16,16 @@ import { customizeRace, armStar, answerRace, attackRace, buyMove, finishRace, jo
 import * as experience from './experience/engine'
 import { fullSharedPacket, type ExperienceShared, type ExperienceSharedPacket } from './contracts'
 
+const responseId = z.string().min(1).max(8)
+const answerResponseSchema = z.union([
+  z.object({ optionId: responseId }).strict(),
+  z.object({ value: z.boolean() }).strict(),
+  z.object({ optionIds: z.array(responseId).max(6) }).strict(),
+  z.object({ text: z.string().max(100) }).strict(),
+])
+
 loadEnv()
-// This metadata is persisted on the server only. The race engine continues to use its built-in bank.
-type ServerRoom = RaceRoom & { quizSet?: Pick<QuizSet, 'id' | 'title' | 'questions'> }
+type ServerRoom = RaceRoom | experience.ExperienceRoom
 /** Own state and simulation; can be mounted beside another game on one HTTP port. */
 export function createDuckGame(http: HttpServer, options: { quizStore?: QuizStore } = {}) {
 const quizStore = options.quizStore ?? prismaQuizStore
@@ -34,7 +41,7 @@ const io = new Server(http, { path: '/duck-socket', destroyUpgrade: false, cors:
 const ns = io.of('/duck-race'), rooms = new Map<string, ServerRoom>(), locks = new Map<string, Promise<unknown>>()
 const redis = process.env.DUCK_REDIS_URL ? new Redis(process.env.DUCK_REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 1 }) : undefined
 redis?.on('error', error => console.error('[duck-race Redis]', error.message))
-const key = (code: string) => `duck-race:v3:room:${code}`
+const key = (code: string) => `duck-race:v4:room:${code}`
 const recent = new Map<string, { at: number; count: number }>()
 app.use('/api/duck-race', (req, res, next) => {
   const credential = req.header('x-duck-token') || ''
@@ -110,11 +117,11 @@ app.get('/api/duck-race/health', (_req, res) => res.json({ ok: true, game: 'duck
 app.post('/api/duck-race/rooms', route(async (req, res) => {
   const user = await requireHostUser(req.header('x-host-session') || '')
   const { quizSetId } = z.object({ quizSetId: z.string().trim().min(1).max(128).optional() }).parse(req.body ?? {})
-  const set = quizSetId ? await quizStore.getSet(user.id, quizSetId) : undefined
-  if (set && set.questions.length < MIN_QUESTIONS_TO_HOST) throw new HttpError(400, 'Bộ câu cần ít nhất 5 câu.')
+  if (!quizSetId) throw new HttpError(400, 'Hãy chọn bộ câu hỏi trước khi mở phòng.')
+  const set = await quizStore.getSet(user.id, quizSetId)
+  if (set.questions.length < MIN_QUESTIONS_TO_HOST) throw new HttpError(400, 'Bộ câu cần ít nhất 5 câu.')
   if (rooms.size >= 500) throw new RaceError('Máy chủ đã đủ phòng. Vui lòng thử lại sau.', 503)
-  let room:ServerRoom = experience.createExperience(); while (rooms.has(room.code) || redis && await redis.exists(key(room.code))) room = experience.createExperience()
-  if (set) room.quizSet = structuredClone({ id: set.id, title: set.title, questions: set.questions })
+  let room:ServerRoom = experience.createExperience(Date.now(), structuredClone({ id: set.id, title: set.title, questions: set.questions })); while (rooms.has(room.code) || redis && await redis.exists(key(room.code))) room = experience.createExperience(Date.now(), structuredClone({ id: set.id, title: set.title, questions: set.questions }))
   room.storage = redis ? 'redis' : 'memory'; await save(room); rooms.set(room.code, room)
   res.json({ code: room.code, token: room.hostToken })
 }))
@@ -131,7 +138,7 @@ app.get('/api/duck-race/rooms/:code', route(async (req, res) => {
   await serial(code,async()=>{const room=await find(code),p=viewer(room,req.header('x-duck-token')||'');tickRoom(room);res.json(roomSnapshot(room,p?.id))})
 }))
 app.post('/api/duck-race/rooms/:code/action', route(async (req, res) => {
-  const body = z.object({ type: z.enum(['start', 'end', 'pause','resume','treasure-drop','treasure-open','treasure-target','treasure-continue','question','choice','target','answer', 'buy', 'star', 'card', 'jump', 'attack', 'customize']), color:z.string().max(16).optional(),model:z.string().max(16).optional(),glasses:z.string().max(16).optional(),scarf:z.string().max(16).optional(),outfit:z.string().max(16).optional(),requestId:z.string().uuid().optional(),treasureId:z.string().uuid().optional(),targetId:z.string().max(80).optional(),gearHead:z.string().max(16).optional(),gearBody:z.string().max(16).optional(), questionId: z.string().max(80).optional(), choice: z.string().max(16).optional(), kind: z.string().max(16).optional(), index: z.number().int().min(0).max(2).optional() }).parse(req.body)
+  const body = z.object({ type: z.enum(['start', 'end', 'pause','resume','treasure-drop','treasure-open','treasure-target','treasure-continue','question','choice','target','answer', 'buy', 'star', 'card', 'jump', 'attack', 'customize']), color:z.string().max(16).optional(),model:z.string().max(16).optional(),glasses:z.string().max(16).optional(),scarf:z.string().max(16).optional(),outfit:z.string().max(16).optional(),requestId:z.string().uuid().optional(),treasureId:z.string().uuid().optional(),targetId:z.string().max(80).optional(),gearHead:z.string().max(16).optional(),gearBody:z.string().max(16).optional(), questionId: z.string().max(80).optional(), choice: z.string().max(16).optional(), response: answerResponseSchema.optional(), kind: z.string().max(16).optional(), index: z.number().int().min(0).max(2).optional() }).superRefine((body, ctx) => { if (body.type === 'answer' && !body.response) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Thiếu câu trả lời.' }) }).parse(req.body)
   const code = String(req.params.code).toUpperCase()
   await serial(code, async () => {
     const room = await find(code), p = viewer(room, req.header('x-duck-token') || '')
@@ -150,7 +157,7 @@ app.post('/api/duck-race/rooms/:code/action', route(async (req, res) => {
           case 'treasure-target':experience.targetTreasure(room,p,body.treasureId||'',body.targetId||'');break
           case 'treasure-continue':experience.continueTreasure(room,p,body.treasureId||'');break
           case 'question':experience.openQuestion(room,p);break
-          case 'answer':experience.submitAnswer(room,p,body.questionId||'',body.choice||'');break
+          case 'answer':experience.submitAnswer(room,p,body.questionId||'',body.response!);break
           case 'star':experience.armHope(room,p);break
           case 'choice':experience.chooseChoice(room,p,body.choice||'');break
           case 'target':experience.chooseTarget(room,p,body.targetId||'');break

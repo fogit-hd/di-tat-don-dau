@@ -15,7 +15,7 @@ describe('v2 bounded random rewards and conserved transfers',()=>{
    draw.mockClear();draw.mockReturnValueOnce(50).mockReturnValueOnce(special)
    chooseChoice(r,p,'self',4000)
    const notices=view(r).experience!.notices!
-   shields+=notices.some(n=>n.title==='Bảo hộ')?1:0
+   shields+=notices.some(n=>n.title==='Khiên')?1:0
    challenges+=r.experienceState.turns[p.id].bonusPending?1:0
    expect(p.points-before).toBe(50)
    expect(p.shield).toBe(protectedBefore||special<1?1:0)

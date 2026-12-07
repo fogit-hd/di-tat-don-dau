@@ -14,7 +14,7 @@ describe('five unity contribution sources, challenge and saved rooms',()=>{
   tickExperience(r,9000);expect(view(r).experience!.quiz!.bonus).toBe(true)
   const before=p.points;answer(r,0,true,9000)
   expect(p.points-before).toBe(40);expect(view(r).experience).toMatchObject({quiz:{phase:'wait'},unity:{bar:5},myGiven:5})
-  tickExperience(r,14000);expect(view(r).question!.number).toBe(2);expect(view(r).experience!.quiz!.bonus).toBe(false)
+  tickExperience(r,14000);expect(view(r).question!.number).toBe(3);expect(view(r).experience!.quiz!.bonus).toBe(false)
  })
  it('every third correct answer including bonus contributes; failure and timeout reset the streak',()=>{
   const r=setup(),t=r.experienceState.turns[r.players[0].id];let now=4000
@@ -81,8 +81,8 @@ describe('five unity contribution sources, challenge and saved rooms',()=>{
   const r=setup(1),p=r.players[0];armHope(r,p,4000);openQuestion(r,p,4000)
   const deadline=r.experienceState.turns[p.id].until;tickExperience(r,304000)
   const events=r.experienceState.turns[p.id].events
-  expect(events.find(e=>e.reason.includes('Ngôi sao hi vọng'))).toMatchObject({at:deadline,delta:-10})
-  expect(events.filter(e=>e.reason==='Bão chia rẽ').map(e=>e.at)).toEqual([60000,120000,180000,240000,300000])
+  expect(events.find(e=>e.reason.includes('Ngôi sao'))).toMatchObject({at:deadline,delta:-10})
+  expect(events.filter(e=>e.reason==='Bão').map(e=>e.at)).toEqual([60000,120000,180000,240000,300000])
   expect(r.phase).toBe('finished');expect(r.experienceState.outcomes).toHaveLength(5)
  })
 

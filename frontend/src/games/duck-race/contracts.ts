@@ -47,8 +47,8 @@ export type RacerView = {
 }
 export type WindGust = { id: string; direction: -1 | 1; startedAt: number; endsAt: number; strength: number }
 export type HazardView = { id: string; position: number; offset: number; worldX?:number;worldY?:number;rowId?:string;lane?:0|1|2;freeLane?:0|1|2;category?: 'obstacle' | 'environment'; kind: keyof typeof OBSTACLE_RULES | 'rock' | 'whirlwind' | 'gate' | 'hurdle' | 'beam' | 'boulder' | 'rain' | 'tailwind' | 'headwind'; spanY?:number; thicknessX?:number; heightZ?:number; alertedAt?:number; caughtAt?:number; caughtRacerId?:string; width?:number; moving?:boolean; phase?:number; expiresAt: number }
-export type QuestionView = { id: string; prompt: string; eliminated?: string[]; options: { id: string; text: string }[]; deadline: number; number: number; ms?: number }
-export type AnswerView = { selected: string | null; correct: string; explanation: string; reward: number; stake: number; nextAt: number }
+export type QuestionView = { id: string; type?: QuizQuestionType; prompt: string; eliminated?: string[]; revealed?: string; textHint?: string; options: { id: string; text: string }[]; deadline: number; number: number; ms?: number }
+export type AnswerView = { selected: string | AnswerResponse | null; correct: string | boolean | string[]; explanation: string; reward: number; stake: number; nextAt: number }
 export type RaceSnapshot<T = RacerView> = {
   mode?: 'quiz-v4'; experience?: ExperienceView;
   code: string; phase: RacePhase; serverTime: number; revision?: number; startedAt: number; endsAt: number; duration: number;
@@ -57,11 +57,11 @@ export type RaceSnapshot<T = RacerView> = {
   starArmed?: boolean; starUsed?: boolean; stake?: number; logs: RaceLog[]; cards?: CardKind[];
   questionCount: number; winnerId?: string; finishReason?: 'finish' | 'time' | 'host'; storage: 'memory' | 'redis'
 }
-import type { Cosmetics, ExperienceView, ScoreEvent, EventFX } from './experience-contracts'
+import type { Cosmetics, ExperienceView, ScoreEvent, EventFX, QuizQuestionType, AnswerResponse } from './experience-contracts'
 
 /** Quiz DTO excludes the legacy movement simulation. */
 export type QuizRacerView = Pick<RacerView, 'id'|'name'|'color'|'points'|'rank'|'y'|'shield'|'connected'|'correct'|'answered'|'cosmetics'|'contributions'> & { scoreEvents?: Pick<ScoreEvent, 'seq'|'at'|'delta'|'fx'>[] }
-export type ExperienceSnapshot = RaceSnapshot<QuizRacerView>
+export type ExperienceSnapshot = Omit<RaceSnapshot<QuizRacerView>, 'question'> & { quizSet?: { id: string; title: string }; question?: QuestionView & { type: QuizQuestionType } }
 export type ExperiencePrivate = Pick<ExperienceSnapshot, 'question'|'answer'|'starArmed'|'starUsed'|'logs'> & {
  playerId?: string; experience: Pick<ExperienceView, 'quiz'|'choices'|'choice'|'candidates'|'notices'|'myGiven'|'streak'|'owes'|'requestChain'|'treasure'|'treasurePending'|'hintAvailable'|'treasureFinds'>
 }
