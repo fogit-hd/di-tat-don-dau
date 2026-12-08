@@ -8,3 +8,5 @@
 .portal-paused{cursor:not-allowed}.portal-paused:hover{transform:none}.portal-paused .portal-scene{filter:grayscale(.55) brightness(.92)}.portal-paused .portal-enter{filter:grayscale(1);opacity:.75}
 .portal-island{font-family:system-ui,sans-serif}.portal-island .portal-scene svg{display:block;width:100%;height:100%}.portal-island h2{font-family:system-ui,sans-serif}.portal-island .portal-enter{background:#0b4f6f;color:#fffaf0;border-radius:12px;font-family:system-ui,sans-serif}
 .portal-thb{font-family:system-ui,sans-serif}.portal-thb .portal-scene svg{display:block;width:100%;height:100%}.portal-thb h2{font-family:"Noto Serif","Times New Roman",Cambria,serif;color:#711c22}.portal-thb .portal-enter{background:#9b1c1c;color:#fbf3df;border-radius:6px;font-family:system-ui,sans-serif}
+
+.portal-cd{font-family:system-ui,sans-serif}.portal-cd .portal-scene svg{display:block;width:100%;height:100%}.portal-cd h2{font-family:"Noto Serif","Times New Roman",Cambria,serif;color:#304d32}.portal-cd .portal-enter{background:#304d32;color:#fffaf0;border-radius:6px;font-family:system-ui,sans-serif}

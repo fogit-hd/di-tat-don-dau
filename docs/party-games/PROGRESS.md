@@ -1,6 +1,6 @@
 # Party games — tiến độ (file bàn giao giữa các phiên)
 
-Cập nhật lần cuối: 2026-12-09T05:02+07:00
+Cập nhật lần cuối: 2026-12-09T05:36+07:00
 
 Worktree: `C:\Users\PHONG\Desktop\Coding_Proj\chip-game-party`, nhánh `feat/party-games` (cắt từ origin/main 5378432).
 Lộ trình: `docs/party-games/ROADMAP.md`. Làm từng game một; xong đủ 6 bước "xong" mới sang game sau.
@@ -32,12 +32,21 @@ Không đụng `frontend/src/games/duck-race`, `backend/src/games/duck-race` (m�
 
 ## Game 3 — Chiếm Đất (`chiem-dat`)
 
-- [ ] Luật: `docs/party-games/chiem-dat.md`
-- [ ] Bản thiết kế, backend, frontend, bot, test trình duyệt, commit
+- [x] Luật: `docs/party-games/chiem-dat.md` (host không lộ kế hoạch cắm cờ trước khi phân xử)
+- [x] Bản thiết kế: `design-preview/party/chiem-dat.html` (gitignored)
+- [x] Backend engine + test (commit 676b1f9; 41 test)
+- [x] Bot: 49 bot hết 8 vòng, 652 thao tác, 0 từ chối, 0 lỗi; điểm làng 22/17/16/12 (commit 810347a)
+- [x] Frontend host/điện thoại + thẻ hub. Xem thử DEV: `/chiem-dat/preview/host?phase=question|plant|resolve|finished&teams=2|4&n=N`
+- [x] Test trình duyệt: phòng C106788, 1 người thật (375px) + 9 bot, 4 làng, hết 8 vòng tới bục vinh danh
+- [x] Commit — **game 3 xong**
+
+## Game 4 — Phiên Chợ Tri Thức (`phien-cho`)
+
+- [ ] Luật, bản thiết kế, backend, bot, frontend, test trình duyệt, commit
 
 ## Bước tiếp theo
 
-Game 3 Chiếm Đất: viết luật (xem ROADMAP), rồi lặp lại quy trình game 2. Cách test cục bộ:
+Game 4 Phiên Chợ Tri Thức: viết luật (xem ROADMAP), rồi lặp lại quy trình. Sau khi đổi `vite.config.ts` phải khởi động lại Vite; máy chủ cục bộ 4607 cũng phải khởi động lại để nạp game mới. Cách test cục bộ:
 1. `cd backend && npx tsx ../scripts/party-local-test-server.mjs --port 4607` (đăng nhập giả, chỉ 127.0.0.1)
 2. `cd frontend && npm run dev` (cổng 4517). Nếu trang trắng với lỗi "Outdated Optimize Dep" thì khởi động lại Vite.
 3. Trình duyệt: localStorage `host-session`=`local`, tạo phòng; bot: `node scripts/party-bots.mjs <link join> --count 20 --api http://127.0.0.1:4607`.

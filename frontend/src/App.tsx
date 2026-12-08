@@ -12,6 +12,11 @@ const ThbHost = lazy(() => import('./games/that-hay-bia/ThbHost'))
 const ThbJoin = lazy(() => import('./games/that-hay-bia/ThbJoin'))
 const ThbPlay = lazy(() => import('./games/that-hay-bia/ThbPlay'))
 const ThbHostPreview = import.meta.env.DEV ? lazy(() => import('./games/that-hay-bia/ThbHostPreview')) : null
+const CdLanding = lazy(() => import('./games/chiem-dat/CdLanding'))
+const CdHost = lazy(() => import('./games/chiem-dat/CdHost'))
+const CdJoin = lazy(() => import('./games/chiem-dat/CdJoin'))
+const CdPlay = lazy(() => import('./games/chiem-dat/CdPlay'))
+const CdHostPreview = import.meta.env.DEV ? lazy(() => import('./games/chiem-dat/CdHostPreview')) : null
 const HostPreview = lazy(() => import('./games/duck-race/experience/HostPreview.tsx').then(m => ({ default: m.HostPreview })))
 const StrategyPreview = lazy(() => import('./games/duck-race/experience/StrategyPreview.tsx').then(m => ({ default: m.StrategyPreview })))
 const PhaserPreview = lazy(() => import('./games/duck-race/phaser/PhaserPreview.tsx').then(m => ({ default: m.PhaserPreview })))
@@ -20,7 +25,7 @@ function RoutePresentation() {
   const { pathname } = useLocation()
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = pathname.startsWith('/that-hay-bia') ? 'Thật hay Bịa' : pathname.startsWith('/dao-dung-sai') ? 'Đảo Đúng Sai' : pathname.startsWith('/duck-race') ? 'Quiz Duck Race — Đua Vịt Chiến Thuật' : 'Chọn trò chơi'
+    document.title = pathname.startsWith('/chiem-dat') ? 'Chiếm Đất' : pathname.startsWith('/that-hay-bia') ? 'Thật hay Bịa' : pathname.startsWith('/dao-dung-sai') ? 'Đảo Đúng Sai' : pathname.startsWith('/duck-race') ? 'Quiz Duck Race — Đua Vịt Chiến Thuật' : 'Chọn trò chơi'
   }, [pathname])
   return null
 }
@@ -31,6 +36,11 @@ export default function App() {
       <RoutePresentation />
       <Suspense fallback={<p role="status">Đang mở trò chơi…</p>}>
       <Routes>
+        <Route path="/chiem-dat" element={<CdLanding />} />
+        {import.meta.env.DEV && CdHostPreview && <Route path="/chiem-dat/preview/host" element={<CdHostPreview />} />}
+        <Route path="/chiem-dat/host/:code" element={<CdHost />} />
+        <Route path="/chiem-dat/join/:code" element={<CdJoin />} />
+        <Route path="/chiem-dat/play/:code" element={<CdPlay />} />
         <Route path="/that-hay-bia" element={<ThbLanding />} />
         {import.meta.env.DEV && ThbHostPreview && <Route path="/that-hay-bia/preview/host" element={<ThbHostPreview />} />}
         <Route path="/that-hay-bia/host/:code" element={<ThbHost />} />
