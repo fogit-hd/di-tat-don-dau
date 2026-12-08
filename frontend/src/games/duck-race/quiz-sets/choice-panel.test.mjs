@@ -27,12 +27,10 @@ dependencies['./choice-copy'] = choiceCopy
 const { choiceSummary, choiceDetails } = choiceCopy
 const { RacePanel } = load('../experience/RacePanel.tsx', dependencies)
 
-test('compact Vietnamese summaries use the current unity target', () => {
+test('compact Vietnamese summaries describe point choices', () => {
   assert.equal(choiceSummary('self', {}), '30–50 điểm cho bạn')
   assert.equal(choiceSummary('request', {}), 'Lấy 4–6% điểm của một bạn')
-  assert.equal(choiceSummary('help', {}), 'Cả hai cùng lên · Góp Sức bầy')
-  assert.equal(choiceSummary('help', { unityTarget: 0 }), 'Cả hai cùng lên · Góp Sức bầy')
-  assert.equal(choiceSummary('help', { unityTarget: 120 }), 'Cả hai cùng lên · Sức bầy +2,5%')
+  assert.equal(choiceSummary('help', {}), 'Cả hai cùng lên')
 })
 
 test('an unavailable option uses its server reason as its summary', () => {
@@ -46,8 +44,8 @@ test('full self details retain the shield variant without changing the summary',
   assert.match(choiceDetails('self', {}), /Bạn nhận 30–50 điểm\n5% nhận Khiên, 20% nhận câu thử thách/)
   assert.match(choiceDetails('self', { shield: true }), /5% nhận Khiên, 40% nhận câu hỏi thử thách \(đang có Khiên\)/)
   assert.equal(choiceSummary('self', { shield: true }), '30–50 điểm cho bạn')
-  assert.match(choiceDetails('help', { unityTarget: 120 }), /Sức bầy tăng 2,5%/)
-  assert.match(choiceDetails('help', {}), /cả hai thêm 15 điểm/)
+  assert.match(choiceDetails('help', {}), /35–45/ )
+  assert.match(choiceDetails('help', {}), /25–40/ )
   assert.match(choiceDetails('request', {}), /Tối đa hai lượt liên tiếp. Khiên có thể chặn/)
 })
 
@@ -73,7 +71,7 @@ function harness() {
     return component(props)
   }
   const snapshot = { players: [], starUsed: true, me: { rank: 1 }, experience: {
-    quiz: { phase: 'choice', number: 1, until: 1000 }, unity: { target: 120 },
+    quiz: { phase: 'choice', number: 1, until: 1000 },
     choices: Object.fromEntries(['self', 'help', 'request'].map(kind => [kind, { available: true, reason: '' }])),
     candidates: [{ id: 'friend', name: 'Bạn', points: 100, rank: 2 }],
   } }

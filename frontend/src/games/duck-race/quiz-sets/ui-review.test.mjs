@@ -51,14 +51,13 @@ test('canvas replays the latest preboot size on ready and refreshes every resize
 
 test('no submitted answer shows timeout; false, empty text and unknown answer do not', () => {
   const { RacePanel } = load('RacePanel', {
-    '../experience-contracts': { unityPercent: () => '0%' },
     './TreasurePanel': {}, './WardrobePortrait': {}, './motion': { elapsedTime: () => 0 },
     './ui': { usePanelMotion: () => null, Glyph: () => null, Hourglass: () => null },
     './race-answers': { correctAnswerLabel: () => 'Đúng' },
     './choice-copy': { CHOICES: [], choiceSummary: () => '', choiceDetails: () => '' },
   })
   for (const selected of [null, false, '', undefined]) {
-    const snapshot = { players: [], starUsed: true, experience: { quiz: { phase: 'wrong', until: 1000 }, unity: {} },
+    const snapshot = { players: [], starUsed: true, experience: { quiz: { phase: 'wrong', until: 1000 } },
       ...(selected !== undefined ? { answer: { selected, correct: true, reward: 0 } } : {}) }
     const html = renderToStaticMarkup(React.createElement(RacePanel, { snapshot, now: 0, ready: true, reduced: true, busy: false }))
     assert.match(html, selected === null ? /Hết giờ/ : /Chưa chính xác/)

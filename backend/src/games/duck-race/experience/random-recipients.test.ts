@@ -21,7 +21,6 @@ describe('v2 bounded random rewards and conserved transfers',()=>{
    expect(p.shield).toBe(protectedBefore||special<1?1:0)
    expect(!!r.experienceState.turns[p.id].bonusPending).toBe(special>=1&&special<(protectedBefore?9:5))
    expect(draw.mock.calls).toEqual([[30,51],[20]])
-   expect(view(r).experience!.myGiven).toBe(0)
   }
   expect(shields).toBe(1)
   expect(challenges).toBe(protectedBefore?8:4)

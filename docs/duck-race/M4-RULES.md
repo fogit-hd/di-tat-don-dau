@@ -1,5 +1,7 @@
 # M4: Duck Race chạy bằng bộ câu của host (bảng luật, chờ duyệt)
 
+> Cập nhật 2026-12-08: Đã bỏ Sức bầy, điểm góp, danh hiệu Đầu đàn và thưởng/phạt cuối chặng. Luật hiện tại chỉ dùng điểm cá nhân; 5 chặng tự chuyển sau mỗi 60 giây. Kéo bạn vẫn cho bạn 35–45, người nhận 25–40 điểm; Trả ơn vẫn +15 cho cả hai. Các điểm thưởng và vật phẩm khác giữ nguyên; Khiên chặn Nhờ đẩy. Phần bên dưới là đề xuất lịch sử, các mô tả thanh chung không còn áp dụng.
+
 Ngày 2026-12-08. Trạng thái: **đề xuất, chưa code.** Mốc M4 trong `QUIZ-REDESIGN-PLAN.md`.
 
 ## 1. Mục tiêu

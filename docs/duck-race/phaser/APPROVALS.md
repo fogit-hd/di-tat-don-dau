@@ -254,3 +254,7 @@ Phạm vi: tranh chặng mới `stages-v2` (đồng quê, không cờ, không ng
 ## 2026-12-08 — Canvas M6: bảng ba lựa chọn trên điện thoại
 Owner duyệt canvas M6: “quy tắc "vịt chỉ là sprite pixel duckee" chỉ sử dụng cho gameplay, không áp dụng cho logo. ở phần 1: áp dụng như hiện tại, không thay đổi theo đề xuất. ở phần 2: áp dụng theo bản đề xuất, tối ưu logic của các selection”.
 Phạm vi: chỉ bảng chọn Chạy riêng / Kéo bạn / Nhờ đẩy (và bước chọn người) trên màn hình người chơi: mỗi lựa chọn một dòng tóm tắt, chi tiết sau nút “?”, vừa khung 375×812 không cuộn. Nhãn tên vịt và logo giữ nguyên. Luật, điểm, mục tiêu hợp lệ vẫn do server quyết định.
+
+## 2026-12-08 — Bỏ Sức bầy
+Owner: “bỏ cái góp và tiến trình đi, giờ chỉ tính logic cộng điểm, qua màn, không tính logic tiến trình 100% nữa...”
+Phạm vi: bỏ thanh Sức bầy, phần góp, thưởng Gió xuôi / phạt Bão cuối chặng và giải Đầu đàn. Chặng vẫn chuyển theo thời gian (60 giây). Mọi khoản cộng điểm (trả lời đúng, Chạy riêng, Kéo bạn, Nhờ đẩy, Trả ơn, thử thách, kho báu, Khiên, Ngôi sao, Gợi ý) giữ nguyên. Biểu tượng chặng hiện nguyên hình, không lấp dần. Điểm vẫn do server quyết định.

@@ -3,19 +3,17 @@ import { gradeAnswer, toPlayerQuestion } from '../quiz/grade'
 import type { QuizSet } from '../quiz/types'
 import { DUCK_COLORS, type DuckColor, type ExperienceSnapshot as RaceSnapshot, type ExperienceShared, type ExperiencePrivate, type RaceLog } from '../contracts'
 import { RaceError, joinRace as legacyJoin, type RaceRoom, type Racer } from '../engine'
-import { EXPERIENCE_RULES as R, unityTarget, unityPercent, questionDurationMs, HEAD_COSMETICS, BODY_COSMETICS, OUTFIT_COSMETICS, type QuizPhase, type ChoiceKind, type Cosmetics, type ScoreEvent, type RoomEntry, type ExperienceNotice, type EventFX, type TreasureView, type TreasureFind, type AnswerResponse, QUESTION_REWARD_RANGES, QUESTION_WRONG_MS } from '../experience-contracts'
+import { EXPERIENCE_RULES as R, questionDurationMs, HEAD_COSMETICS, BODY_COSMETICS, OUTFIT_COSMETICS, type QuizPhase, type ChoiceKind, type Cosmetics, type ScoreEvent, type RoomEntry, type ExperienceNotice, type EventFX, type TreasureView, type TreasureFind, type AnswerResponse, QUESTION_REWARD_RANGES, QUESTION_WRONG_MS } from '../experience-contracts'
 
-type Turn = { phase: QuizPhase; until: number; reward: number; cycle: number; cosmetics: Cosmetics; seq: number; raceDepth?: number; events: ScoreEvent[]; shieldUntil?: number; treasures?: TreasureView[]; resumeQuiz?: {phase: QuizPhase; remaining: number}; hint?: boolean; eliminated?: string[]; revealed?: string; textHint?: string; lastQuestionIndex?: number; bonusPending?: boolean; bonusIndex?: number; notices?: ExperienceNotice[]; choice?: ChoiceKind; given: number; totalGiven: number; streak: number; owes: boolean; helpSponsors?: string[]; requestChain?: number; helpReceived: number; requestsReceived: number }
-type StageOutcome = { stage: number; bar: number; target: number; full: boolean }
-type State = { turns:Record<string,Turn>; joins?:Record<string,string>; pauseAt?:number; pausedMs:number; elapsed:number; bar: number; settledStages: number; outcomes: StageOutcome[]; treasureFinds?: TreasureFind[]; dropRequests?: Record<string,string> }
+type Turn = { phase: QuizPhase; until: number; reward: number; cycle: number; cosmetics: Cosmetics; seq: number; raceDepth?: number; events: ScoreEvent[]; shieldUntil?: number; treasures?: TreasureView[]; resumeQuiz?: {phase: QuizPhase; remaining: number}; hint?: boolean; eliminated?: string[]; revealed?: string; textHint?: string; lastQuestionIndex?: number; bonusPending?: boolean; bonusIndex?: number; notices?: ExperienceNotice[]; choice?: ChoiceKind; streak: number; owes: boolean; helpSponsors?: string[]; requestChain?: number; helpReceived: number; requestsReceived: number }
+type State = { turns:Record<string,Turn>; joins?:Record<string,string>; pauseAt?:number; pausedMs:number; elapsed:number; settledStages: number; treasureFinds?: TreasureFind[]; dropRequests?: Record<string,string> }
 export type ExperienceQuizSet = Pick<QuizSet, 'id' | 'title' | 'questions'>
 export type ExperienceRoom = RaceRoom & { mode:'quiz-v4'; experienceState:State; quizSet:ExperienceQuizSet }
 function questions(room:RaceRoom){if(!isExperience(room)||!room.quizSet?.questions.length)throw new RaceError('Hãy chọn bộ câu hỏi trước khi mở phòng.');return room.quizSet.questions}
 const SHIELD_LIFETIME_MS=30_000
 function questionDeck(room:RaceRoom){const deck=questions(room).map((_,i)=>i);for(let i=deck.length-1;i>0;i--){const j=randomInt(i+1);[deck[i],deck[j]]=[deck[j],deck[i]]}return deck}
 export function isExperience(room:RaceRoom):room is ExperienceRoom{return (room as ExperienceRoom).mode==='quiz-v4'}
-// Saved rooms without point-based counters start them at zero; old event counts cannot
-// recover weighted points. Past stages are not replayed.
+// Past stages are not replayed when loading saved rooms. Stale team fields are ignored.
 // The repair is idempotent and runtime writes never undo it, so it runs once per loaded room state
 // instead of on every turn lookup (that was O(players²) per tick).
 const repaired=new WeakSet<State>()
@@ -23,11 +21,9 @@ const state=(room:RaceRoom)=>{
  if(!isExperience(room))throw new RaceError('Phòng không dùng luật hiện tại.')
  const s=room.experienceState
  if(repaired.has(s))return s
- if(s.outcomes===undefined){s.settledStages=Math.min(R.eraCount,Math.floor(s.elapsed/R.eraMs));s.outcomes=[]}
- s.settledStages??=s.outcomes.length
- s.bar??=0
+ s.settledStages??=Math.min(R.eraCount,Math.floor(s.elapsed/R.eraMs))
  for(const p of room.players){const t=s.turns[p.id];if(!t)continue
-  t.given??=0;t.totalGiven??=0;t.streak??=0;t.owes??=false;t.helpReceived??=0;t.requestsReceived??=0
+  t.streak??=0;t.owes??=false;t.helpReceived??=0;t.requestsReceived??=0
   p.shield=Math.min(1,p.shield)
   if(['chests','opening'].includes(t.phase as string)||(t.phase==='target'&&!t.choice)){t.phase='choice';t.until=0}
  }
@@ -42,7 +38,7 @@ function log(room:RaceRoom,p:Racer|null,text:string,at:number,kind:RaceLog['kind
 }
 export function createExperience(now=Date.now(),quizSet:ExperienceQuizSet):ExperienceRoom{
  if(!quizSet?.questions.length)throw new RaceError('Hãy chọn bộ câu hỏi trước khi mở phòng.')
- return {code:'D'+randomBytes(3).toString('hex').toUpperCase(),hostToken:randomBytes(24).toString('hex'),phase:'lobby',createdAt:now,startedAt:0,endsAt:0,duration:R.durationMs,lastTick:now,lastSpawn:now,players:[],hazards:[],logs:[],storage:'memory',mode:'quiz-v4',quizSet:structuredClone(quizSet),experienceState:{turns:{},pausedMs:0,elapsed:0,bar:0,settledStages:0,outcomes:[]}}
+ return {code:'D'+randomBytes(3).toString('hex').toUpperCase(),hostToken:randomBytes(24).toString('hex'),phase:'lobby',createdAt:now,startedAt:0,endsAt:0,duration:R.durationMs,lastTick:now,lastSpawn:now,players:[],hazards:[],logs:[],storage:'memory',mode:'quiz-v4',quizSet:structuredClone(quizSet),experienceState:{turns:{},pausedMs:0,elapsed:0,settledStages:0}}
 }
 export function roomEntry(room:RaceRoom):RoomEntry{
  const capacity=isExperience(room)?R.capacity:50,count=room.players.length
@@ -60,7 +56,7 @@ export function joinExperience(room:RaceRoom,name:string,color:string,now=Date.n
  const p=legacyJoin(room,name,color,'duckee',now)
  p.x=p.y=p.progress=p.target=0;p.gearHead=p.gearBody=undefined
  p.deck=questionDeck(room)
- state(room).turns[p.id]={phase:'ready',until:0,reward:0,cycle:0,raceDepth:Math.round(((room.players.indexOf(p)*.61803398875)%1)*6000)/1000,cosmetics:{glasses:'',scarf:''},seq:0,events:[],given:0,totalGiven:0,streak:0,owes:false,helpReceived:0,requestsReceived:0}
+ state(room).turns[p.id]={phase:'ready',until:0,reward:0,cycle:0,raceDepth:Math.round(((room.players.indexOf(p)*.61803398875)%1)*6000)/1000,cosmetics:{glasses:'',scarf:''},seq:0,events:[],streak:0,owes:false,helpReceived:0,requestsReceived:0}
  if(joinId)(state(room).joins??={})[joinId]=p.id
  return p
 }
@@ -135,19 +131,14 @@ function resolveAnswer(room:RaceRoom,p:Racer,response:AnswerResponse|null,at:num
  if(correct){
   reward=changePoints(room,p,s.reward*(star?2:1),'Trả lời đúng'+(star?' · Ngôi sao':''),at)
   p.correct++;s.streak++
-  let given=1;const sources=['Trả lời đúng']
-  if(s.streak%3===0){given+=2;sources.push('Chuỗi đúng')}
   if(owes){
-   given+=2;sources.push('Trả ơn')
    for(const id of sponsors){const helper=room.players.find(q=>q.id===id&&q.id!==p.id);if(!helper)continue
     changePoints(room,p,15,'Trả ơn',at);changePoints(room,helper,15,'Trả ơn',at)
     notice(room,p,helper,'Trả ơn',`Bạn và ${helper.name} mỗi người nhận 15 điểm nhờ Trả ơn`,15,at)
     notice(room,helper,p,'Trả ơn',`${p.name} trả lời đúng sau khi được bạn giúp. Bạn nhận 15 điểm`,15,at)
    }
   }
-  if(s.bonusIndex!==undefined){given+=3;sources.push('Câu thử thách')}
-  contribute(room,p,given)
-  notice(room,p,p,'Trả lời đúng',`${sources.join(' · ')} · Sức bầy +${stagePercent(room,given)}`,0,at)
+  notice(room,p,p,'Trả lời đúng',`+${reward} điểm`,reward,at)
   s.phase=s.bonusIndex===undefined?'choice':'wait';s.until=s.bonusIndex===undefined?0:at+R.waitMs
  }else{ s.streak=0;if(star)reward=changePoints(room,p,-s.reward,'Ngôi sao · chưa đúng',at);s.phase='wrong';s.until=at+QUESTION_WRONG_MS[q.type] }
  p.starArmed=false;p.answered++
@@ -172,10 +163,6 @@ function notice(room:RaceRoom,p:Racer,actor:Racer|null,title:string,text:string,
  t.notices=t.notices.slice(-64)
  log(room,p,text,room.startedAt+state(room).pausedMs+at,'card')
 }
-function stagePercent(room:RaceRoom,amount:number){return unityPercent(amount,unityTarget(room.players.length,Math.min(R.eraCount,state(room).settledStages+1)))}
-function contribute(room:RaceRoom,p:Racer,amount:number){
- const t=turn(room,p);state(room).bar+=amount;t.given+=amount;t.totalGiven+=amount
-}
 function neighbours(room:RaceRoom,p:Racer,choice:ChoiceKind,ranks=rankExperience(room),reach=3){
  const i=ranks.indexOf(p)
  return choice==='help'?ranks.slice(i+1,i+1+reach):choice==='request'&&i>=ranks.length/2?ranks.filter(q=>q.id!==p.id):[]
@@ -199,8 +186,8 @@ export function chooseChoice(room:RaceRoom,p:Racer,choice:string,now=Date.now())
  const protectedBefore=p.shield>0
  const delta=changePoints(room,p,randomInt(30,51),'Chạy riêng',at),draw=randomInt(20)
  notice(room,p,p,'Chạy riêng',`Bạn nhận ${delta} điểm từ Chạy riêng`,delta,at)
- if(draw<1){p.shield=1;t.shieldUntil=at+SHIELD_LIFETIME_MS;notice(room,p,p,'Khiên','Bạn nhận Khiên, chặn được một nhờ đẩy hoặc một lần bão',0,at)}
- else if(draw<(protectedBefore?9:5)){t.bonusPending=true;notice(room,p,p,'Câu thử thách',`Nhận Câu thử thách · đúng +40 điểm và một thẻ Gợi ý · Sức bầy +${stagePercent(room,4)} (gồm trả lời đúng)`,0,at)}
+ if(draw<1){p.shield=1;t.shieldUntil=at+SHIELD_LIFETIME_MS;notice(room,p,p,'Khiên','Bạn nhận Khiên, chặn được một lần nhờ đẩy',0,at)}
+ else if(draw<(protectedBefore?9:5)){t.bonusPending=true;notice(room,p,p,'Câu thử thách',`Nhận Câu thử thách · đúng +40 điểm và một thẻ Gợi ý`,0,at)}
  t.phase='wait';t.until=at+R.waitMs
 }
 export function chooseTarget(room:RaceRoom,p:Racer,targetId:string,now=Date.now()){
@@ -216,13 +203,12 @@ export function chooseTarget(room:RaceRoom,p:Racer,targetId:string,now=Date.now(
   if(qt.helpReceived>=1)throw new RaceError('Đã nhận Kéo bạn trong chặng này')
   qt.helpReceived++;qt.owes=true;qt.helpSponsors=[...new Set([...(qt.helpSponsors??[]),p.id])];t.requestChain=0
   const gift=changePoints(room,q,randomInt(25,41),'Kéo bạn',at),gain=changePoints(room,p,randomInt(35,46),'Kéo bạn',at)
-  contribute(room,p,3)
   notice(room,q,p,'Kéo bạn',`${p.name} tặng bạn ${gift} điểm. Trả lời đúng câu tiếp theo để trả ơn`,gift,at)
-  notice(room,p,p,'Kéo bạn',`Bạn nhận ${gain} điểm, ${q.name} nhận ${gift} điểm. Sức bầy tăng ${stagePercent(room,3)}`,gain,at,undefined,q.id)
+  notice(room,p,p,'Kéo bạn',`Bạn nhận ${gain} điểm, ${q.name} nhận ${gift} điểm.`,gain,at,undefined,q.id)
  }else{
   if(qt.requestsReceived>=2)throw new RaceError('Đã nhận đủ 2 yêu cầu trong chặng này')
   qt.requestsReceived++;t.requestChain=(t.requestChain??0)+1
-  if(q.shield){q.shield--;qt.shieldUntil=undefined;notice(room,q,p,'Nhờ đẩy',`Khiên đã chặn yêu cầu của ${p.name}. Điểm của bạn được giữ nguyên.`,0,at,undefined,q.id);notice(room,p,p,'Nhờ đẩy',`Khiên của ${q.name} chặn · bạn không được gì · không góp vào Sức bầy.`,0,at,undefined,q.id)}
+  if(q.shield){q.shield--;qt.shieldUntil=undefined;notice(room,q,p,'Nhờ đẩy',`Khiên đã chặn yêu cầu của ${p.name}. Điểm của bạn được giữ nguyên.`,0,at,undefined,q.id);notice(room,p,p,'Nhờ đẩy',`Khiên của ${q.name} chặn · bạn không được gì.`,0,at,undefined,q.id)}
   else{
    const amount=Math.min(q.points,Math.round(q.points*(.04+randomInt(0,1000001)/1000000*.02)))
    const paid=-changePoints(room,q,-amount,`Nhờ đẩy · chuyển sang ${p.name}`,at)
@@ -302,21 +288,10 @@ export function continueTreasure(room:RaceRoom,p:Racer,id:string,now=Date.now())
  if(t.treasures!.length)return
  const resume=t.resumeQuiz??{phase:'ready' as QuizPhase,remaining:0};t.resumeQuiz=undefined;t.phase=resume.phase;t.until=state(room).elapsed+resume.remaining
 }
-function settleStage(room:RaceRoom,at:number){
- const s=state(room),stage=s.settledStages+1,target=unityTarget(room.players.length,stage),bar=s.bar,full=bar>=target
- for(const p of room.players){
-  const t=turn(room,p),given=t.given,weighted=given*room.players.length,tier=given===0?0:weighted>=target?3:weighted*2>=target?2:1,share=unityPercent(given,target),fairShare=unityPercent(1,room.players.length)
-  if(full){
-   const delta=changePoints(room,p,(stage===R.eraCount?[0,60,100,110]:[0,40,70,80])[tier],'Gió xuôi',at,false,'wind')
-   notice(room,p,null,'Gió xuôi',`Gió xuôi · bạn góp ${share} (phần của bạn ${fairShare}) · +${delta}`,delta,at,'wind')
-  }else{
-   const loss=Math.trunc(p.points*.40*(1-bar/target)*[1,.5,0,0][tier]),blocked=loss>0&&p.shield>0
-   const delta=changePoints(room,p,-loss,'Bão',at,true,'lightning')
-   notice(room,p,null,'Bão',blocked?'Khiên đã chặn bão':loss===0?`Bão · Sức bầy ${bar}/${target} · bạn góp ${share} · an toàn`:`Bão · Sức bầy ${bar}/${target} · bạn góp ${share} · −${-delta}`,delta,at,blocked||loss===0?undefined:'lightning')
-  }
-  t.given=0;t.helpReceived=0;t.requestsReceived=0
- }
- s.outcomes.push({stage,bar,target,full});s.settledStages=stage;s.bar=0
+function settleStage(room:RaceRoom){
+ const s=state(room)
+ for(const p of room.players){const t=turn(room,p);t.helpReceived=0;t.requestsReceived=0}
+ s.settledStages++
 }
 export function customizeExperience(room:RaceRoom,p:Racer,data:{color?:string;glasses?:string;scarf?:string;outfit?:string}){
  if(room.phase!=='lobby'&&room.phase!=='countdown')throw new RaceError('Chỉ đổi diện mạo trong sảnh chờ.')
@@ -360,7 +335,7 @@ export function tickExperience(room:RaceRoom,now=Date.now()){
   s.elapsed=due
   // Expire before an event at the same instant. This is a silent state change, not a score/event receipt.
   for(const p of room.players){const t=turn(room,p);if(p.shield&&t.shieldUntil!==undefined&&t.shieldUntil<=due){p.shield=0;t.shieldUntil=undefined}}
-  if((s.settledStages+1)*R.eraMs===due)settleStage(room,due)
+  if((s.settledStages+1)*R.eraMs===due)settleStage(room)
   for(const p of room.players){const t=turn(room,p)
    if(t.phase==='treasure'&&t.treasures?.[0]?.phase==='opening'&&due>=t.treasures[0].until!)settleTreasure(room,p,due)
    if(t.phase==='question'&&due>=t.until)resolveAnswer(room,p,null,t.until)
@@ -374,16 +349,15 @@ export function tickExperience(room:RaceRoom,now=Date.now()){
 /** One ranking and one shared build per broadcast, also reused by HTTP snapshots. */
 export function experienceSnapshotContext(room:RaceRoom,now=Date.now()){
  const s=state(room),ranks=rankExperience(room)
- const players=ranks.map((p,i)=>{const t=s.turns[p.id];return {id:p.id,name:p.name,color:p.color,points:p.points,y:t.raceDepth??0,rank:i+1,connected:p.connected,correct:p.correct,answered:p.answered,shield:p.shield,cosmetics:t.cosmetics,scoreEvents:t.events.slice(-3).map(({seq,at,delta,fx})=>({seq,at,delta,...(fx?{fx}:{})})),contributions:t.totalGiven}})
- const puller=room.phase==='finished'?[...ranks].sort((a,b)=>s.turns[b.id].totalGiven-s.turns[a.id].totalGiven)[0]:undefined
+ const players=ranks.map((p,i)=>{const t=s.turns[p.id];return {id:p.id,name:p.name,color:p.color,points:p.points,y:t.raceDepth??0,rank:i+1,connected:p.connected,correct:p.correct,answered:p.answered,shield:p.shield,cosmetics:t.cosmetics,scoreEvents:t.events.slice(-3).map(({seq,at,delta,fx})=>({seq,at,delta,...(fx?{fx}:{})}))}})
  const base={mode:'quiz-v4' as const,quizSet:{id:(room as ExperienceRoom).quizSet.id,title:(room as ExperienceRoom).quizSet.title},code:room.code,phase:room.phase,serverTime:now,revision:room.revision||0,startedAt:room.startedAt,endsAt:room.phase==='racing'||room.phase==='countdown'?room.startedAt+R.durationMs+s.pausedMs:room.endsAt,duration:R.durationMs,hazards:[],questionCount:questions(room).length,winnerId:room.winnerId,finishReason:room.finishReason,storage:room.storage,
- experience:{elapsed:s.elapsed,paused:s.pauseAt!==undefined,era:Math.min(R.eraCount-1,Math.floor(s.elapsed/R.eraMs)),capacity:R.capacity,puller:puller?{id:puller.id,name:puller.name,contributions:s.turns[puller.id].totalGiven}:undefined,unity:{stage:Math.min(R.eraCount,s.settledStages+1),bar:s.bar,target:unityTarget(room.players.length,Math.min(R.eraCount,s.settledStages+1)),outcomes:s.outcomes.map(o=>o.full)}}}
- const shared:ExperienceShared={...base,players:players.map(p=>[p.id,p.name,p.color,p.points,p.y,p.shield,p.connected,p.correct,p.answered,[HEAD_COSMETICS.indexOf(p.cosmetics!.glasses),BODY_COSMETICS.indexOf(p.cosmetics!.scarf),OUTFIT_COSMETICS.indexOf(p.cosmetics!.outfit??'')],p.contributions,p.scoreEvents.map(e=>[e.seq,e.at,e.delta,...(e.fx?[e.fx]:[])] as [number,number,number,EventFX?])])}
+ experience:{elapsed:s.elapsed,paused:s.pauseAt!==undefined,era:Math.min(R.eraCount-1,Math.floor(s.elapsed/R.eraMs)),capacity:R.capacity}}
+ const shared:ExperienceShared={...base,players:players.map(p=>[p.id,p.name,p.color,p.points,p.y,p.shield,p.connected,p.correct,p.answered,[HEAD_COSMETICS.indexOf(p.cosmetics!.glasses),BODY_COSMETICS.indexOf(p.cosmetics!.scarf),OUTFIT_COSMETICS.indexOf(p.cosmetics!.outfit??'')],p.scoreEvents.map(e=>[e.seq,e.at,e.delta,...(e.fx?[e.fx]:[])] as [number,number,number,EventFX?])])}
  function privatePart(playerId?:string,transport=false):ExperiencePrivate{
   const p=room.players.find(p=>p.id===playerId),t=p&&s.turns[p.id],q=p&&t?.phase==='question'&&currentQuestion(room,p)
   const data:ExperiencePrivate={playerId,question:p&&t?.phase==='question'&&q&&room.phase==='racing'?{...toPlayerQuestion(q),id:`${q.id}:${t.cycle}`,...(t.eliminated?.length?{eliminated:t.eliminated}:{}),...(t.revealed?{revealed:t.revealed}:{}),...(t.textHint?{textHint:t.textHint}:{}),deadline:room.startedAt+s.pausedMs+t.until,ms:questionDurationMs(q),number:t.cycle}:undefined,
    answer:p?.answer,starArmed:p?.starArmed,starUsed:p?.starUsed,logs:(p?p.logs:room.logs).slice(0,room.phase==='finished'?300:12),
-   experience:{...(!p?{treasureFinds:s.treasureFinds??[]}:{}),...(t?.phase==='treasure'?{treasure:t.treasures?.[0]}:{}),...(t?.treasures?.length?{treasurePending:t.treasures.length}:{}),...(t?.hint?{hintAvailable:true}:{}),requestChain:t?.requestChain??0,myGiven:t?.given,streak:t?t.streak%3:undefined,owes:t?.owes,quiz:t?{phase:t.phase,until:t.until,reward:['question','choice','target'].includes(t.phase)?t.reward:0,number:t.cycle||1,bonus:t.bonusIndex!==undefined,pendingChallenge:!!t.bonusPending}:undefined,
+   experience:{...(!p?{treasureFinds:s.treasureFinds??[]}:{}),...(t?.phase==='treasure'?{treasure:t.treasures?.[0]}:{}),...(t?.treasures?.length?{treasurePending:t.treasures.length}:{}),...(t?.hint?{hintAvailable:true}:{}),requestChain:t?.requestChain??0,streak:t?t.streak%3:undefined,owes:t?.owes,quiz:t?{phase:t.phase,until:t.until,reward:['question','choice','target'].includes(t.phase)?t.reward:0,number:t.cycle||1,bonus:t.bonusIndex!==undefined,pendingChallenge:!!t.bonusPending}:undefined,
     choices:p&&t&&['choice','target'].includes(t.phase)?choiceAvailability(room,p,ranks):undefined,choice:t?.choice,candidates:p&&t?.phase==='target'&&t.choice?neighbours(room,p,t.choice,ranks).map(q=>({id:q.id,name:q.name,points:q.points,rank:ranks.indexOf(q)+1,shield:q.shield>0,...((t.choice==='help'?s.turns[q.id].helpReceived>=1:s.turns[q.id].requestsReceived>=2)?{blocked:'limit' as const}:{})})):undefined,notices:t?.notices?.slice(-32)}}
   // HTTP retains the full history. Realtime delivers a bounded recent window.
   if(transport){

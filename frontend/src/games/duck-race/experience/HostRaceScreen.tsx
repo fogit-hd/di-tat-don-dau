@@ -13,12 +13,9 @@ const STAGES = ['Khởi động', 'Tăng tốc', 'Bứt phá', 'Nước rút', '
 function HostPresentation({snapshot:s,reduced}:{snapshot:RaceSnapshot;reduced:boolean}) {
  const now=usePresentationNow(s),elapsed=elapsedTime(s,now)
  const stage=Math.min(4,Math.max(0,Math.floor(elapsed/60000)))
- const unity=s.experience?.unity,percent=unity?Math.min(100,Math.round(Math.max(0,unity.bar)/Math.max(1,unity.target)*100)):0
- const full=!!unity&&unity.bar>=unity.target
  return <><div className="q4-host-hud q4-hud">
-  <div className="q4-host-stage"><span>Chặng {stage+1}/5</span><strong>{STAGES[stage]}</strong><ol aria-label="Năm chặng đường">{STAGES.map((name,i)=><li key={name} aria-label={`Chặng ${i+1}: ${name}`} aria-current={i===stage?'step':undefined} className={i<=stage?'is-lit':''}/>)}</ol></div>
+  <div className="q4-host-stage-badge"><StageEmblem stage={stage+1} size={64} reduced={reduced} label={`Chặng ${stage+1}`}/><div className="q4-host-stage"><span>Chặng {stage+1}/5</span><strong>{STAGES[stage]}</strong><ol aria-label="Năm chặng đường">{STAGES.map((name,i)=><li key={name} aria-label={`Chặng ${i+1}: ${name}`} aria-current={i===stage?'step':undefined} className={i<=stage?'is-lit':''}/>)}</ol></div></div>
   <time className="q4-host-clock" aria-label={s.phase==='countdown'?'Đếm ngược xuất phát':'Thời gian còn lại'}>{s.phase==='countdown'?Math.max(1,Math.ceil((s.startedAt-now)/1000)):clock(s.duration-elapsed)}</time>
-  <div className={`q4-host-unity ${full?'is-full':''}`}><StageEmblem stage={unity?.stage??1} bar={unity?.bar??0} target={unity?.target??1} size={72} reduced={reduced} label={`Sức bầy ${unity?.bar??0} trên ${unity?.target??0} điểm góp`}/><strong>Sức bầy {percent}%{full?' · Đã đủ':''}</strong></div>
  </div></>
 }
 

@@ -3,20 +3,10 @@ import { describe,expect,it,vi } from 'vitest'
 vi.mock('node:crypto',async original=>{const crypto=await original<typeof import('node:crypto')>();return {...crypto,randomInt:(min:number,max?:number)=>max===undefined?((min===100||min===200)?min-1:crypto.randomInt(min)):crypto.randomInt(min,max)}})
 import { fixture,choiceTurn,answer,view } from './v2-fixture'
 import { joinExperience,startExperience,tickExperience,armHope,chooseChoice,chooseTarget,customizeExperience } from './engine'
-import { unityTarget,questionDurationMs,EXPERIENCE_RULES as R } from '../experience-contracts'
+import { questionDurationMs,EXPERIENCE_RULES as R } from '../experience-contracts'
 const DUCK_QUESTIONS = TEST_QUESTIONS
 
 describe('playtest balance (D6FFE79)',()=>{
- it('unity target rises per stage: 145/165/175/185/200 for 50 players',()=>{
-  expect([1,2,3,4,5].map(s=>unityTarget(50,s))).toEqual([145,165,175,185,200])
-  expect(unityTarget(50,0)).toBe(145);expect(unityTarget(50,9)).toBe(200)
- })
- it('settles stage 1 with the stage target: a bar of 150 wins with 50 players',()=>{
-  const r=fixture(50);expect(view(r).experience!.unity.target).toBe(145)
-  r.experienceState.bar=150;tickExperience(r,64000)
-  expect(r.experienceState.outcomes[0]).toMatchObject({stage:1,bar:150,target:145,full:true})
-  expect(view(r).experience!.unity.target).toBe(165)
- })
  it('gives long questions more time, always between 10 and 18 seconds',()=>{
   const all=DUCK_QUESTIONS.filter(q=>q.type==='SINGLE').map(questionDurationMs)
   for(const ms of all){expect(ms).toBeGreaterThanOrEqual(R.questionMs);expect(ms).toBeLessThanOrEqual(18000);expect(ms%500).toBe(0)}

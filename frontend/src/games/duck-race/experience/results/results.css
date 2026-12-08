@@ -14,7 +14,6 @@
 .q4-awards-label strong{display:block;color:#fff2c8;font-size:clamp(17px,1.7vw,26px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .q4-awards-label>span{display:block;font-size:16px;font-variant-numeric:tabular-nums}
 .q4-awards-class{padding:9px 6%;border-top:1px solid #b39a56;background:#103925;min-width:0;color:#fff0c7}
-.q4-awards-class .q4-unity-results{margin:0;overflow-wrap:anywhere}
 .q4-awards-actions{display:flex;align-items:center;justify-content:center;gap:16px;min-height:58px;padding:5px 24px;background:#102c20}
 .q4-shell .q4-awards-actions :is(button,a){font-size:12px;min-height:44px;padding:6px 16px;white-space:nowrap;color:#ffedb2}
 .q4-shell .q4-awards-actions a{margin-left:auto}

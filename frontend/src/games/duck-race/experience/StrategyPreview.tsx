@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ExperienceSnapshot, QuizRacerView } from '../contracts'
-import { EXPERIENCE_RULES, unityTarget } from '../experience-contracts'
+import { EXPERIENCE_RULES } from '../experience-contracts'
 import { PhaserView } from './PhaserView'
 import { RacePanel } from './RacePanel'
 import { HostRaceScreen } from './HostRaceScreen'
@@ -73,7 +73,7 @@ export function StrategyPreview(){
   setSwapDone(true);setSwapScore({before:own.points,after:target.points});setResult(`Đã hoán đổi điểm và vị trí với ${target.name}`)
  }
  const me=players.find(p=>p.id==='a')!
- const snapshot={code:'BẢN XEM',mode:'quiz-v4',phase:'racing',duration:EXPERIENCE_RULES.durationMs,serverTime:clock,startedAt:0,endsAt:EXPERIENCE_RULES.durationMs,players,me,hazards:[],logs:[],storage:'memory',questionCount:40,answer:{selected:{optionId:'a'},correct:'a',explanation:'',reward:18,stake:0,nextAt:0},experience:{elapsed:clock,paused:false,era:0,capacity:50,myGiven:3,requestChain:0,unity:{stage:1,bar:6,target:unityTarget(3,1),outcomes:[]},quiz:{phase:'choice',until:0,reward:18,number:4},choices:{self:{available:true,reason:''},help:{available:true,reason:''},request:{available:true,reason:''}}}} as ExperienceSnapshot
+ const snapshot={code:'BẢN XEM',mode:'quiz-v4',phase:'racing',duration:EXPERIENCE_RULES.durationMs,serverTime:clock,startedAt:0,endsAt:EXPERIENCE_RULES.durationMs,players,me,hazards:[],logs:[],storage:'memory',questionCount:40,answer:{selected:{optionId:'a'},correct:'a',explanation:'',reward:18,stake:0,nextAt:0},experience:{elapsed:clock,paused:false,era:0,capacity:50,requestChain:0,quiz:{phase:'choice',until:0,reward:18,number:4},choices:{self:{available:true,reason:''},help:{available:true,reason:''},request:{available:true,reason:''}}}} as ExperienceSnapshot
  return <main className="q4-shell q4-room-shell q4-strategy-preview">
   <header className="strategy-toolbar"><strong>Bản thiết kế — dữ liệu minh họa</strong><nav aria-label="Các trạng thái xem trước">
    <button onClick={()=>reset('choices')}>Ba lựa chọn</button><button onClick={()=>reset('treasure')}>Rương báu 2,5%</button><button onClick={()=>reset('challenge')}>Một câu thử thách</button><button onClick={()=>reset('challenge-win')}>Thưởng Gợi ý</button><button onClick={()=>reset('host')}>Host: chúc mừng</button>
