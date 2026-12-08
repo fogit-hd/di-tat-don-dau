@@ -154,6 +154,35 @@ const strategies = {
       setTimeout(() => void send({ type: 'plant', round: g.round, cellId }, `vòng ${g.round}: cắm cờ ô ${cells.get(cellId)?.name ?? cellId}`), wait)
     }
   },
+  'phien-cho'(bot, view, send) {
+    const g = view.game
+    const left = () => (g.deadline ?? Date.now() + 15000) - (Date.now() + bot.offset)
+    if (g.phase === 'settle' && g.lastResult && bot.loggedRound !== g.round) {
+      bot.loggedRound = g.round
+      const r = g.lastResult
+      log('BOT', bot.name, `phiên ${g.round}: ${r.bought ? `mua sạp ${r.amount} xu` : 'không mua'} · ${r.correct ? 'ĐÚNG' : 'sai'} · ${r.delta >= 0 ? '+' : ''}${r.delta} · ví ${g.wallet} xu`)
+    }
+    if (g.phase === 'finished' && !bot.done) { bot.done = true; log('BOT', bot.name, `kết thúc: hạng ${g.finalRank}, ${g.wallet} xu`) }
+    if (g.paused || !g.active) return
+    if (g.phase === 'bid' && bot.bid !== g.round && g.lot) {
+      bot.bid = g.round
+      // Confidence is the bot's skill with noise; bid only when the expected return beats the stake (Kelly-style fraction).
+      const p = Math.min(.95, Math.max(.05, bot.skill + between(-.2, .15)))
+      const m = g.lot.multiplier, edge = (p * m - 1) / (m - 1)
+      const fraction = edge <= 0 ? 0 : Math.min(1, edge * between(.4, 1.2))
+      const amount = Math.min(g.maxBid ?? g.wallet, Math.floor(g.wallet * fraction / 10) * 10)
+      const wait = Math.max(300, Math.min(left() - 900, between(1500, 10000) * bot.speed))
+      setTimeout(() => void send({ type: 'bid', round: g.round, amount }, `phiên ${g.round}: trả giá ${amount} xu (${g.lot.topicLabel}, ×${m})`), wait)
+    }
+    if (g.phase === 'question' && bot.answered !== g.round && g.question) {
+      bot.answered = g.round
+      if (Math.random() < .05) return log('BOT', bot.name, `phiên ${g.round}: không trả lời`)
+      const right = g.question.options.find(o => o.text === correctText.get(g.question.prompt))
+      const pick = right && Math.random() < bot.skill ? right : pickOne(g.question.options)
+      const wait = Math.max(300, Math.min(left() - 900, between(1500, 9000) * bot.speed))
+      setTimeout(() => void send({ type: 'answer', round: g.round, optionId: pick.id }, `phiên ${g.round}: chọn "${pick.text.slice(0, 40)}"`), wait)
+    }
+  },
 }
 const strategy = strategies[SLUG]
 if (!strategy) { console.error(`Chưa có bot cho game "${SLUG}". Có: ${Object.keys(strategies).join(', ')}`); process.exit(1) }

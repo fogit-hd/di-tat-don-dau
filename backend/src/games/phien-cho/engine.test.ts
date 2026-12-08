@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import engine, { actionSchema, createEngine, TOPIC_LABELS } from './engine'
+import engine, { actionSchema, createEngine, MAX_BID, TOPIC_LABELS } from './engine'
 import { QUESTIONS } from '../../shared/questions/bank'
 import type { QuestionDef } from '../../shared/questions/types'
 
@@ -69,6 +69,14 @@ describe('Phiên Chợ engine', () => {
   it('breaks identical price and time ties by join order', () => {
     const f = fixture(); start(f); bid(f, 'p1'); bid(f, 'p0'); advance(f); expect(f.state.buyers[0].id).toBe('p0')
   })
+  it('caps every bid at MAX_BID and exposes the cap', () => {
+    const f = fixture(); start(f); expect(view(f).maxBid).toBe(MAX_BID); bid(f, 'p0', MAX_BID); status(() => bid(f, 'p0', MAX_BID + 10), 422)
+    f.state.players[1].wallet = 120; expect(view(f, 'p1').maxBid).toBe(120)
+  })
+  it('gives equal bids to the poorer trader before the earlier one', () => {
+    const f = fixture(); start(f); f.state.players[0].wallet = 3000; bid(f, 'p0', 500, 8000); bid(f, 'p1', 500, 9000); advance(f)
+    expect(f.state.buyers).toEqual([{ id: 'p1', amount: 500 }])
+  })
   it('sorts buyers by descending price and records cutoff', () => {
     const f = fixture(4); start(f); bid(f, 'p0', 100); bid(f, 'p1', 300); bid(f, 'p2', 200); advance(f)
     expect(f.state.buyers).toEqual([{ id: 'p1', amount: 300 }, { id: 'p2', amount: 200 }]); expect(f.state.cutoff).toBe(200)
@@ -90,7 +98,7 @@ describe('Phiên Chợ engine', () => {
   })
   it('gives a correct non-buyer 50', () => { const f = purchased(); answer(f, 'p1'); advance(f); expect(view(f, 'p1')).toMatchObject({ wallet: 1050, lastResult: { bought: false, amount: 0, correct: true, delta: 50 } }) })
   it('permits all-in without negative wallets and subsidizes next show', () => {
-    const f = fixture(); start(f); bid(f, 'p0', 1000); advance(f); expect(view(f).wallet).toBe(0); advance(f)
+    const f = fixture(); start(f); f.state.players[0].wallet = 500; bid(f, 'p0', 500); advance(f); expect(view(f).wallet).toBe(0); advance(f)
     expect(view(f).wallet).toBe(0); advance(f); expect(view(f)).toMatchObject({ wallet: 100, subsidy: true, round: 2 })
     advance(f); status(() => bid(f, 'p0', 110), 422)
   })

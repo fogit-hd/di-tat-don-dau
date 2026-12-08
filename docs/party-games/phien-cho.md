@@ -18,14 +18,14 @@ Mỗi phiên chợ bày ra một "sạp" câu hỏi. Trước khi xem câu hỏi
    - câu dễ: **×1,5**;
    - câu khó: **×2,5**.
 2. **Trả giá kín (15 giây).**
-   - Mỗi người nhập giá từ 0 đến số xu đang có, làm tròn bội số 10.
+   - Mỗi người nhập giá từ 0 đến **tối đa 500 xu** (và không quá số xu đang có), làm tròn bội số 10.
    - Đổi giá được tới khi hết giờ.
    - Không ai thấy giá của người khác.
    - Trả giá 0 nghĩa là không mua.
    - Ai cũng đã trả giá thì chuyển sớm.
 3. **Mở giá.** Sạp có **K = ⌈số người / 3⌉ chỗ** (ít nhất 1 chỗ).
    - Những người trả giá cao nhất (giá > 0) mua được chỗ.
-   - Hai người cùng giá thì ai chốt giá trước được ưu tiên.
+   - Hai người cùng giá thì **người ít xu hơn** được ưu tiên; vẫn bằng nhau thì ai chốt giá trước.
    - Người mua trả ngay số xu đã đặt.
 4. **Trả lời (15 giây).**
    - Mọi người đều trả lời cùng một câu trắc nghiệm, chọn một lần, không đổi.
@@ -35,6 +35,10 @@ Mỗi phiên chợ bày ra một "sạp" câu hỏi. Trước khi xem câu hỏi
    - Người mua sạp, trả lời sai hoặc không trả lời: mất số xu đã trả.
    - Người không mua sạp, trả lời đúng: **+50 xu**.
    - Lộ đáp án, lời giải và bảng "Ai mua với giá bao nhiêu".
+
+## Vì sao có trần giá
+
+Bản đầu không có trần. Khi chạy 49 bot, người nhất có 29.480 xu, trung vị chỉ 1.230: người giàu trả giá cao hơn hẳn mọi người nên lần nào cũng mua được sạp, lãi lại cộng dồn. Từ phiên 3 trở đi không ai đuổi kịp. Trần 500 xu giới hạn lãi mỗi phiên ở mức +750. Thêm vào đó, hoà giá thì người nghèo hơn được mua trước, nên người đang dẫn không chiếm hết chỗ.
 
 ## Chiến thuật
 

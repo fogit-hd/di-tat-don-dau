@@ -36,6 +36,7 @@ export const actionSchema = z.discriminatedUnion('type', [
 export type PhienChoAction = z.infer<typeof actionSchema>
 const active = (s: PhienChoState) => s.players.filter(p => p.active)
 const slots = (s: PhienChoState) => Math.max(1, Math.ceil(active(s).length / 3))
+export const MAX_BID = 500
 const multiplier = (q: QuestionDef) => q.difficulty >= 2 ? 2.5 : 1.5
 function ranking(s: PhienChoState) {
   return s.players.map((p, order) => ({ p, order }))
@@ -100,7 +101,8 @@ export function createEngine({ questions, random = Math.random }: { questions: r
   function closeBids(s: PhienChoState, at: number) {
     s.buyers = s.players.map((p, order) => ({ p, order }))
       .filter(({ p }) => p.active && p.bid !== undefined && p.bid > 0)
-      .sort((a, b) => b.p.bid! - a.p.bid! || a.p.bidAt! - b.p.bidAt! || a.order - b.order)
+      // Equal bids go to the poorer trader first, so a runaway leader cannot lock every slot.
+      .sort((a, b) => b.p.bid! - a.p.bid! || a.p.wallet - b.p.wallet || a.p.bidAt! - b.p.bidAt! || a.order - b.order)
       .slice(0, slots(s)).map(({ p }) => ({ id: p.id, amount: p.bid! }))
     for (const buyer of s.buyers) player(s, buyer.id).wallet -= buyer.amount
     s.cutoff = s.buyers.at(-1)?.amount ?? null
@@ -154,7 +156,7 @@ export function createEngine({ questions, random = Math.random }: { questions: r
         if (action.round !== s.round) throw new HttpError(409, 'Vòng chơi đã thay đổi. Hãy thử lại ở vòng hiện tại.')
         if (s.pausedAt !== null || !p.active || s.phase !== (action.type === 'bid' ? 'bid' : 'question')) throw new HttpError(409, 'Hiện không thể thực hiện thao tác này.')
         if (action.type === 'bid') {
-          if (!Number.isInteger(action.amount) || action.amount < 0 || action.amount > p.wallet || action.amount % 10 !== 0) throw new HttpError(422, 'Giá phải là số nguyên, là bội số của 10, từ 0 đến số xu trong ví.')
+          if (!Number.isInteger(action.amount) || action.amount < 0 || action.amount > Math.min(p.wallet, MAX_BID) || action.amount % 10 !== 0) throw new HttpError(422, `Giá phải là bội số của 10, từ 0 đến ${MAX_BID} xu và không vượt quá số xu trong ví.`)
           p.bid = action.amount; p.bidAt = now
           if (active(s).every(p => p.bid !== undefined)) closeBids(s, now)
         } else {
@@ -193,7 +195,7 @@ export function createEngine({ questions, random = Math.random }: { questions: r
     },
     playerView(s: PhienChoState, id: string, _now: number) {
       const p = player(s, id), buyer = s.buyers.find(b => b.id === id), rank = ranking(s).find(p => p.id === id)!.rank
-      return { ...clock(s), ...roundView(s), active: p.active, wallet: p.wallet, rank,
+      return { ...clock(s), ...roundView(s), active: p.active, wallet: p.wallet, maxBid: Math.min(p.wallet, MAX_BID), rank,
         ...(p.bid !== undefined ? { myBid: p.bid } : {}), ...(p.answer !== undefined ? { myAnswer: p.answer } : {}),
         ...(p.subsidy ? { subsidy: true } : {}),
         ...(['question', 'settle', 'finished'].includes(s.phase) ? { bought: !!buyer, ...(buyer ? { paid: buyer.amount } : {}), cutoff: s.cutoff, slots: slots(s) } : {}),
