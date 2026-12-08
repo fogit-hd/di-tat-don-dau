@@ -163,6 +163,7 @@ describe('Thật hay Bịa engine', () => {
     f.engine.join(f.state, { id: 'countdown', name: 'Đếm' }, 1000); advance(f)
     bluff(f, 'countdown', 'Bịa sớm')
     f.engine.join(f.state, { id: 'late', name: 'Trễ' }, 4000)
+    expect(f.engine.playerView(f.state, 'late', 4000).active).toBe(false)
     status(() => bluff(f, 'late', 'Bịa trễ'), 409); advance(f)
     f.engine.join(f.state, { id: 'later', name: 'Trễ nữa' }, 44000)
     const truth = f.state.cards.find(c => c.isTruth)!

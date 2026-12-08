@@ -26,7 +26,8 @@ export type BiaHostView = ClockView & RoundView & {
   scores: { id: string; score: number }[]; ranking?: RankingEntry[]
 }
 export type BiaPlayerView = ClockView & RoundView & {
-  myBluff?: string; knewIt?: boolean; myVote?: string; lastResult?: RoundResult
+  /** False for a late joiner until the next write phase opens. */
+  active: boolean; myBluff?: string; knewIt?: boolean; myVote?: string; lastResult?: RoundResult
   score: number; rank: number; finalRank?: number
 }
 export type BiaState = {
@@ -233,7 +234,7 @@ export function createEngine({ questions, random = Math.random }: { questions: r
     playerView(s: BiaState, id: string, _now: number): BiaPlayerView {
       const p = player(s, id), rank = rankings(s).find(p => p.id === id)!.rank
       return {
-        ...clock(s), ...roundView(s, id), score: p.score, rank,
+        ...clock(s), ...roundView(s, id), active: p.active, score: p.score, rank,
         ...(p.bluff !== undefined ? { myBluff: p.bluff, knewIt: p.knewIt } : {}),
         ...(p.vote !== undefined ? { myVote: p.vote } : {}),
         ...((s.phase === 'reveal' || s.phase === 'finished') && p.result ? { lastResult: { ...p.result } } : {}),

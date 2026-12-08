@@ -7,6 +7,11 @@ const DaoHost = lazy(() => import('./games/dao-dung-sai/DaoHost'))
 const DaoJoin = lazy(() => import('./games/dao-dung-sai/DaoJoin'))
 const DaoPlay = lazy(() => import('./games/dao-dung-sai/DaoPlay'))
 const DaoHostPreview = import.meta.env.DEV ? lazy(() => import('./games/dao-dung-sai/DaoHostPreview')) : null
+const ThbLanding = lazy(() => import('./games/that-hay-bia/ThbLanding'))
+const ThbHost = lazy(() => import('./games/that-hay-bia/ThbHost'))
+const ThbJoin = lazy(() => import('./games/that-hay-bia/ThbJoin'))
+const ThbPlay = lazy(() => import('./games/that-hay-bia/ThbPlay'))
+const ThbHostPreview = import.meta.env.DEV ? lazy(() => import('./games/that-hay-bia/ThbHostPreview')) : null
 const HostPreview = lazy(() => import('./games/duck-race/experience/HostPreview.tsx').then(m => ({ default: m.HostPreview })))
 const StrategyPreview = lazy(() => import('./games/duck-race/experience/StrategyPreview.tsx').then(m => ({ default: m.StrategyPreview })))
 const PhaserPreview = lazy(() => import('./games/duck-race/phaser/PhaserPreview.tsx').then(m => ({ default: m.PhaserPreview })))
@@ -15,7 +20,7 @@ function RoutePresentation() {
   const { pathname } = useLocation()
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = pathname.startsWith('/dao-dung-sai') ? 'Đảo Đúng Sai' : pathname.startsWith('/duck-race') ? 'Quiz Duck Race — Đua Vịt Chiến Thuật' : 'Chọn trò chơi'
+    document.title = pathname.startsWith('/that-hay-bia') ? 'Thật hay Bịa' : pathname.startsWith('/dao-dung-sai') ? 'Đảo Đúng Sai' : pathname.startsWith('/duck-race') ? 'Quiz Duck Race — Đua Vịt Chiến Thuật' : 'Chọn trò chơi'
   }, [pathname])
   return null
 }
@@ -26,6 +31,11 @@ export default function App() {
       <RoutePresentation />
       <Suspense fallback={<p role="status">Đang mở trò chơi…</p>}>
       <Routes>
+        <Route path="/that-hay-bia" element={<ThbLanding />} />
+        {import.meta.env.DEV && ThbHostPreview && <Route path="/that-hay-bia/preview/host" element={<ThbHostPreview />} />}
+        <Route path="/that-hay-bia/host/:code" element={<ThbHost />} />
+        <Route path="/that-hay-bia/join/:code" element={<ThbJoin />} />
+        <Route path="/that-hay-bia/play/:code" element={<ThbPlay />} />
         <Route path="/dao-dung-sai" element={<DaoLanding />} />
         {import.meta.env.DEV && DaoHostPreview && <Route path="/dao-dung-sai/preview/host" element={<DaoHostPreview />} />}
         <Route path="/dao-dung-sai/host/:code" element={<DaoHost />} />

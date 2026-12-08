@@ -1,6 +1,6 @@
 # Party games — tiến độ (file bàn giao giữa các phiên)
 
-Cập nhật lần cuối: 2026-12-09T04:40+07:00
+Cập nhật lần cuối: 2026-12-09T05:02+07:00
 
 Worktree: `C:\Users\PHONG\Desktop\Coding_Proj\chip-game-party`, nhánh `feat/party-games` (cắt từ origin/main 5378432).
 Lộ trình: `docs/party-games/ROADMAP.md`. Làm từng game một; xong đủ 6 bước "xong" mới sang game sau.
@@ -25,13 +25,21 @@ Không đụng `frontend/src/games/duck-race`, `backend/src/games/duck-race` (m�
 - [x] Luật: `docs/party-games/that-hay-bia.md`
 - [x] Backend engine + test (commit 87af8fa; 30 test)
 - [x] Bản thiết kế: `design-preview/party/that-hay-bia.html` (gitignored, chỉ tham khảo)
-- [ ] Frontend host/điện thoại + thẻ hub
-- [ ] Bot chiến lược bịa/bầu, chạy 49 người
-- [ ] Test trình duyệt, commit
+- [x] Frontend host/điện thoại + thẻ hub. Xem thử DEV: `/that-hay-bia/preview/host?phase=write|vote|reveal|finished&n=N`
+- [x] Bot chiến lược bịa/bầu: 49 bot hết 6 vòng, 570 thao tác, 0 từ chối, 0 lỗi (commit c83835e)
+- [x] Test trình duyệt: phòng B23FE1C, 1 người thật (375px) + 8 bot; đã thử chặn từ, ẩn thẻ, tính điểm, hết 6 vòng tới bục vinh danh
+- [x] Commit — **game 2 xong**
+
+## Game 3 — Chiếm Đất (`chiem-dat`)
+
+- [ ] Luật: `docs/party-games/chiem-dat.md`
+- [ ] Bản thiết kế, backend, frontend, bot, test trình duyệt, commit
 
 ## Bước tiếp theo
 
-Game 2 frontend (Codex). Cách test cục bộ giống game 1, đổi `--game that-hay-bia`:
+Game 3 Chiếm Đất: viết luật (xem ROADMAP), rồi lặp lại quy trình game 2. Cách test cục bộ:
 1. `cd backend && npx tsx ../scripts/party-local-test-server.mjs --port 4607` (đăng nhập giả, chỉ 127.0.0.1)
-2. `cd frontend && npm run dev` (cổng 4517)
+2. `cd frontend && npm run dev` (cổng 4517). Nếu trang trắng với lỗi "Outdated Optimize Dep" thì khởi động lại Vite.
 3. Trình duyệt: localStorage `host-session`=`local`, tạo phòng; bot: `node scripts/party-bots.mjs <link join> --count 20 --api http://127.0.0.1:4607`.
+
+Lưu ý font: Georgia không hiển thị đúng chữ "ầ"; dùng `"Noto Serif","Times New Roman",Cambria,serif`.
