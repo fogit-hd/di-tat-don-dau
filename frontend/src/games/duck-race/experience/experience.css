@@ -176,14 +176,17 @@ body.q4-body{margin:0;overflow:hidden;background:#143b2d}
 /* Approved unity rules: parchment choices and a shared stage bar. */
 .q4-choice-state h2{margin:0}
 .q4-choices{display:grid;gap:8px;min-width:0}
-.q4-choice-item{min-width:0}
+.q4-choice-item{position:relative;min-width:0}
 .q4-choice-row{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:6px}
 .q4-choice{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;width:100%;min-width:0;min-height:76px;white-space:normal}
 .q4-choice>strong{font-size:18px;line-height:1.3}
 .q4-choice>span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:1.4;font-weight:500}
 .q4-shell .q4-choice-info{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:1px solid #65894e;border-radius:50%;background:#fff6d6;color:#244631;font-size:20px;font-weight:700}
 .q4-shell .q4-choice-info[aria-expanded=true]{background:#c7d49f}
-.q4-choice-details{font-size:13px;margin:6px 2px 0;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.q4-choice-details{position:absolute;z-index:20;top:4px;right:52px;width:min(250px,calc(100% - 60px));margin:0;padding:10px 12px;font-size:13px;line-height:1.45;font-weight:500;white-space:pre-line;overflow-wrap:anywhere;color:#1f2d24;background:#fffaf0;border:1px solid #b99a57;border-radius:10px;box-shadow:0 6px 18px rgba(20,30,20,.28)}
+.q4-choice-details::after{content:'';position:absolute;top:18px;right:-7px;width:12px;height:12px;background:#fffaf0;border:solid #b99a57;border-width:1px 1px 0 0;transform:rotate(45deg)}
+.q4-choice-item.is-last .q4-choice-details{top:auto;bottom:4px}.q4-choice-item.is-last .q4-choice-details::after{top:auto;bottom:18px}
+.q4-choice-details[hidden]{display:none}
 .q4-targets .q4-target-row{min-height:70px;justify-content:flex-start;text-align:left;white-space:normal}
 .q4-target-row>span{display:grid;gap:4px;min-width:0}.q4-target-row strong{overflow-wrap:anywhere}
 .q4-target-row small{font-size:12px;font-weight:500;line-height:1.4}.q4-target-row .q4-wardrobe-portrait{flex-shrink:0}

@@ -10,14 +10,22 @@ import { CHOICES, choiceDetails, choiceSummary } from './choice-copy'
 
 type Action=(type:string,extra?:Record<string,unknown>)=>Promise<void>
 function ChoiceList({snapshot:s,disabled,onSelect}:{snapshot:RaceSnapshot;disabled:boolean;onSelect:(kind:ChoiceKind)=>void}) {
- const id=useId(),[open,setOpen]=useState<ChoiceKind|null>(null)
- return <div className="q4-choices">{CHOICES.map(c=>{
+ const id=useId(),[open,setOpen]=useState<ChoiceKind|null>(null),root=useRef<HTMLDivElement>(null)
+ // The details box floats beside its "?" and closes on Escape or a tap anywhere else.
+ useEffect(()=>{
+  if(!open)return
+  const away=(event:PointerEvent)=>{if(!root.current?.querySelector(`[data-choice="${open}"]`)?.contains(event.target as Node))setOpen(null)}
+  const key=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpen(null)}
+  document.addEventListener('pointerdown',away);document.addEventListener('keydown',key)
+  return()=>{document.removeEventListener('pointerdown',away);document.removeEventListener('keydown',key)}
+ },[open])
+ return <div className="q4-choices" ref={root}>{CHOICES.map((c,index)=>{
   const option=s.experience?.choices?.[c.kind],bits={unityTarget:s.experience?.unity.target,shield:!!s.me?.shield,available:!!option?.available,reason:option?.reason}
   const detailsId=`${id}-${c.kind}-details`,summaryId=`${id}-${c.kind}-summary`
-  return <div className="q4-choice-item" key={c.kind}>
+  return <div className={`q4-choice-item ${index===CHOICES.length-1?'is-last':''}`} key={c.kind} data-choice={c.kind}>
    <div className="q4-choice-row"><button className={`q4-action ${c.kind==='self'?'q4-amber':'q4-forest'} q4-choice`} disabled={!option?.available||disabled} aria-describedby={summaryId} onClick={()=>onSelect(c.kind)}><strong>{c.name}</strong><span id={summaryId}>{choiceSummary(c.kind,bits)}</span></button>
     <button type="button" className="q4-choice-info" aria-label={`Chi tiết ${c.name}`} aria-expanded={open===c.kind} aria-controls={detailsId} onClick={()=>setOpen(current=>current===c.kind?null:c.kind)}>?</button></div>
-   <p className="q4-choice-details" id={detailsId} hidden={open!==c.kind}>{choiceDetails(c.kind,bits)}</p>
+   <p className="q4-choice-details" id={detailsId} role="note" hidden={open!==c.kind}>{choiceDetails(c.kind,bits)}</p>
   </div>
  })}</div>
 }
