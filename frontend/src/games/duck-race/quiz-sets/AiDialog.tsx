@@ -14,6 +14,7 @@ export function AiDialog({ setId, currentCount, onClose, onGenerated }: Props) {
   const dialog = useRef<HTMLDialogElement>(null), flight = useRef(false)
   const headingId = useId()
   const [file, setFile] = useState<File>()
+  const [fileName, setFileName] = useState('')
   const [types, setTypes] = useState<QuestionType[]>([...TYPE_ORDER])
   const [count, setCount] = useState(10), [note, setNote] = useState('')
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
@@ -25,6 +26,7 @@ export function AiDialog({ setId, currentCount, onClose, onGenerated }: Props) {
   }, [])
   const limitError = currentCount + count > 200 ? `Bộ chỉ còn chỗ cho ${Math.max(0, 200 - currentCount)} câu. Hãy giảm số câu cần soạn.` : ''
   function chooseFile(next?: File) {
+    setFileName(next?.name || '')
     setError(''); setFile(undefined)
     if (!next) return
     if (next.size > 10 * 1024 * 1024) { setError('File có dung lượng tối đa 10 MB.'); return }
@@ -52,7 +54,11 @@ export function AiDialog({ setId, currentCount, onClose, onGenerated }: Props) {
       <p>Tải tài liệu để AI soạn bản nháp. Hãy kiểm tra nội dung và đáp án.</p>
       <fieldset className="qs-ai-fields" disabled={busy}>
         <legend className="qs-sr">Tài liệu và yêu cầu soạn câu</legend>
-        <label>Chọn tài liệu<input autoFocus type="file" accept=".pdf,.docx,.pptx,.xlsx,.txt,.md" required aria-describedby={`${headingId}-files`} onChange={event => chooseFile(event.target.files?.[0])} /></label>
+        <div className="qs-file-picker">
+          <input className="qs-sr" id={`${headingId}-upload`} autoFocus type="file" accept=".pdf,.docx,.pptx,.xlsx,.txt,.md" required aria-label="Chọn tài liệu" aria-describedby={`${headingId}-files ${headingId}-filename`} onChange={event => chooseFile(event.target.files?.[0])} />
+          <label className="qs-file-button" htmlFor={`${headingId}-upload`}>Chọn file</label>
+          <span id={`${headingId}-filename`} role="status">{fileName || 'Chưa chọn file'}</span>
+        </div>
         <p id={`${headingId}-files`} className="qs-muted">pdf · docx · pptx · xlsx · txt · md · tối đa 10 MB</p>
         <fieldset className="qs-import-modes"><legend>Dạng câu hỏi</legend>{TYPE_ORDER.map(type => <label key={type}><input type="checkbox" checked={types.includes(type)} onChange={event => setTypes(current => event.target.checked ? TYPE_ORDER.filter(item => item === type || current.includes(item)) : current.filter(item => item !== type))} />{TYPE_LABELS[type]}</label>)}</fieldset>
         <label>Số câu<input type="number" min={1} max={40} step={1} required value={Number.isNaN(count) ? '' : count} onChange={event => setCount(event.target.valueAsNumber)} /></label>

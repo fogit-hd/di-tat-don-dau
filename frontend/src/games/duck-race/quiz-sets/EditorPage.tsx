@@ -39,6 +39,11 @@ function LoadedEditor({ initial }: { initial: QuizSet }) {
   const drafts = useQuestionDrafts(initial.id, initial.questions)
   const [selected, setSelected] = useState(initial.questions[0]?.id ?? '')
   const [title, setTitle] = useState(initial.title)
+  useEffect(() => {
+    const previous = document.title
+    document.title = title
+    return () => { document.title = previous }
+  }, [title])
   const [savedTitle, setSavedTitle] = useState(initial.title)
   const [titleSaving, setTitleSaving] = useState(false)
   const [titleError, setTitleError] = useState('')
@@ -100,6 +105,7 @@ function LoadedEditor({ initial }: { initial: QuizSet }) {
   }
   const status = titleError ? `Chưa lưu: ${titleError}` : titleSaving ? 'Đang lưu…' : titleDirty ? 'Chưa lưu: tên bộ câu hỏi.' : drafts.status
   const cannotHost = dirty || !!drafts.error || !!titleError
+  const aiHelp = dirty ? 'Lưu xong rồi mới soạn bằng AI.' : !ai?.enabled ? 'Tạm thời chưa dùng được — bạn vẫn soạn tay hoặc nhập file.' : ''
   return <main className="qs qs-page qs-editor-page" onClickCapture={guardLink}>
     <EditorHeader />
     <h1 className="qs-sr">Soạn bộ câu hỏi</h1>
@@ -110,19 +116,24 @@ function LoadedEditor({ initial }: { initial: QuizSet }) {
       {(drafts.error || titleError) && <button type="button" onClick={() => { drafts.retry(); void saveTitle() }}>Thử lại</button>}
       <button type="button" className="qs-mobile-only" aria-expanded={listOpen} aria-controls="qs-question-list" onClick={() => setListOpen(value => !value)}>Danh sách</button>
       <button type="button" disabled={dirty} onClick={() => setImporting(true)}>Nhập file</button>
-      <button type="button" disabled={dirty || !ai?.enabled} onClick={() => setAiOpen(true)}>{ai?.enabled ? 'Soạn bằng AI' : ai ? 'AI chưa được bật trên máy chủ' : aiError ? 'Không kiểm tra được AI' : 'Đang kiểm tra AI…'}</button>
-      <button type="button" className="qs-primary qs-desktop-host" disabled={cannotHost} onClick={() => setChoosing(true)}>Host với bộ này</button>
+      <button type="button" disabled={dirty || !ai?.enabled} aria-describedby={aiHelp ? 'qs-ai-help' : undefined} onClick={() => setAiOpen(true)}>Soạn bằng AI</button>
+      <button type="button" className="qs-primary qs-desktop-host" disabled={cannotHost} onClick={() => setChoosing(true)}>Mở phòng với bộ này</button>
     </div>
+    {aiHelp && <p id="qs-ai-help" className="qs-muted">{aiHelp}</p>}
     {aiError && <p className="qs-error" role="alert">{aiError}</p>}
     {error && <p className="qs-error" role="alert">{error}</p>}
     {drafts.error && <p className="qs-error" role="alert">{drafts.error}</p>}
     <div className="qs-editor-grid">
       <aside id="qs-question-list" className={`qs-question-list qs-card${listOpen ? ' qs-list-open' : ''}`} aria-label="Danh sách câu hỏi">
-        <h2>{drafts.records.length} câu</h2><p className="qs-muted">Kéo để đổi thứ tự</p><p className="qs-sr">Nhấn Alt và mũi tên lên hoặc xuống để đổi thứ tự câu đang chọn.</p>
+        <h2>{drafts.records.length} câu</h2><p className="qs-muted">Kéo hoặc chọn Lên / Xuống để đổi thứ tự</p><p className="qs-sr">Nhấn Alt và mũi tên lên hoặc xuống để đổi thứ tự câu đang chọn.</p>
         <ol>{drafts.records.map((record, index) => <li key={record.key}>
           <button type="button" className={`qs-question-item${record.key === current?.key ? ' is-selected' : ''}`} aria-current={record.key === current?.key ? 'true' : undefined} draggable={!deleting} onDragStart={event => { dragged.current = record.key; event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', record.key) }} onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'move' }} onDrop={event => { event.preventDefault(); const key = event.dataTransfer.getData('text/plain') || dragged.current; if (!deleting) drafts.move(key, index); dragged.current = '' }} onClick={() => { setSelected(record.key); setListOpen(false) }} onKeyDown={event => { if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) { event.preventDefault(); if (!deleting) drafts.move(record.key, index + (event.key === 'ArrowUp' ? -1 : 1)) } }}>
             <strong>{index + 1}.</strong><span><span className="qs-question-prompt">{record.question.prompt || 'Câu chưa có nội dung'}</span><small>{TYPE_LABELS[record.question.type]}{record.version !== record.savedVersion ? ' · chưa lưu' : ''}</small></span>
           </button>
+          <div className="qs-reorder-actions" role="group" aria-label={`Đổi thứ tự câu ${index + 1}`}>
+            <button type="button" disabled={deleting || index === 0} onClick={() => drafts.move(record.key, index - 1)}>Lên</button>
+            <button type="button" disabled={deleting || index === drafts.records.length - 1} onClick={() => drafts.move(record.key, index + 1)}>Xuống</button>
+          </div>
         </li>)}</ol>
         <button type="button" disabled={drafts.records.length >= 200 || deleting} onClick={add}>+ Thêm câu</button>
         {drafts.records.length >= 200 && <p className="qs-muted">Mỗi bộ có tối đa 200 câu hỏi.</p>}
@@ -133,7 +144,7 @@ function LoadedEditor({ initial }: { initial: QuizSet }) {
       </div>
 
     </div>
-    <div className="qs-editor-bottom"><button type="button" disabled={drafts.records.length >= 200 || deleting} onClick={add}>+ Thêm câu</button><button type="button" className="qs-primary" disabled={cannotHost} onClick={() => setChoosing(true)}>Host với bộ này</button></div>
+    <div className="qs-editor-bottom"><button type="button" disabled={drafts.records.length >= 200 || deleting} onClick={add}>+ Thêm câu</button><button type="button" className="qs-primary" disabled={cannotHost} onClick={() => setChoosing(true)}>Mở phòng với bộ này</button></div>
     {importing && <ImportDialog setId={initial.id} currentCount={drafts.records.length} onClose={() => setImporting(false)} onImported={set => { setImporting(false); if (set.id !== initial.id) navigate(`/duck-race/bo-cau-hoi/${set.id}`); else { drafts.replace(set.questions); setSelected(set.questions[0]?.id ?? ''); setTitle(set.title); titleRef.current = set.title; savedTitleRef.current = set.title; setSavedTitle(set.title) } }} />}
     {aiOpen && <AiDialog setId={initial.id} currentCount={drafts.records.length} onClose={() => setAiOpen(false)} onGenerated={set => { const firstAdded = set.questions[drafts.records.length]; drafts.replace(set.questions); setSelected(firstAdded?.id ?? set.questions[0]?.id ?? '') }} />}
     {choosing && <ChooseSetDialog preselectedId={initial.id} onClose={() => setChoosing(false)} />}

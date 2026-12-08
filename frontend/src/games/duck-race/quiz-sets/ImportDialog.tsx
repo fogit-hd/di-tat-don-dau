@@ -16,6 +16,7 @@ interface Props {
 export function ImportDialog({ setId, currentCount = 0, onClose, onImported }: Props) {
   const dialog = useRef<HTMLDialogElement>(null), generation = useRef(0)
   const headingId = useId()
+  const [fileName, setFileName] = useState('')
   const [rows, setRows] = useState<ImportRow[]>([])
   const [mode, setMode] = useState<'append' | 'new'>(setId ? 'append' : 'new')
   const [title, setTitle] = useState('Bộ câu mới')
@@ -83,10 +84,12 @@ export function ImportDialog({ setId, currentCount = 0, onClose, onImported }: P
     <p>Dùng hàng tiêu đề trong file mẫu. Excel chỉ đọc trang tính đầu tiên.</p>
     <div className="qs-actions">
       <button type="button" onClick={() => downloadCsv(templateCsv(), 'mau-bo-cau-hoi.csv')}>Tải file mẫu</button>
-      <label className="qs-import-upload">Chọn file Excel/CSV
-        <input type="file" accept=".csv,.xlsx" aria-label="Chọn file Excel hoặc CSV, tối đa 2 MB" disabled={reading || saving}
-          onChange={event => { void loadFile(event.target.files?.[0]); event.target.value = '' }} />
-      </label>
+      <div className="qs-file-picker">
+        <input className="qs-sr" id={`${headingId}-upload`} type="file" accept=".csv,.xlsx" aria-label="Chọn file Excel hoặc CSV, tối đa 2 MB" aria-describedby={`${headingId}-filename`} disabled={reading || saving}
+          onChange={event => { const file = event.target.files?.[0]; if (file) { setFileName(file.name); void loadFile(file) } event.target.value = '' }} />
+        <label className="qs-file-button" htmlFor={`${headingId}-upload`}>Chọn file</label>
+        <span id={`${headingId}-filename`} role="status">{fileName || 'Chưa chọn file'}</span>
+      </div>
     </div>
     <p className="qs-muted">.csv · .xlsx · tối đa 2 MB</p>
     {reading && <p role="status">Đang đọc file…</p>}
@@ -109,7 +112,7 @@ export function ImportDialog({ setId, currentCount = 0, onClose, onImported }: P
     <div className="qs-actions qs-dialog-footer">
       <button type="button" disabled={saving} onClick={onClose}>Quay lại</button>
       <button type="button" className="qs-primary" disabled={!valid.length || !!limitError || saving || reading} onClick={() => void submit()}>
-        {saving ? 'Đang nhập…' : `Nhập ${valid.length} câu`}
+        {saving ? 'Đang nhập…' : valid.length ? `Nhập ${valid.length} câu` : 'Nhập câu hỏi'}
       </button>
     </div>
   </dialog>

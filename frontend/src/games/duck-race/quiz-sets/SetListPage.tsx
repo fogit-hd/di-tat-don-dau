@@ -20,6 +20,11 @@ function relativeTime(date: string) {
 }
 
 export default function SetListPage() {
+  useEffect(() => {
+    const previous = document.title
+    document.title = 'Bộ câu hỏi của tôi'
+    return () => { document.title = previous }
+  }, [])
   const auth = useHostAuth({ baseUrl: apiBase() })
   const navigate = useNavigate()
   const [login, setLogin] = useState(!auth.token)
@@ -76,7 +81,7 @@ export default function SetListPage() {
           <h2>{set.title}</h2><p>{set.questionCount} câu · sửa {relativeTime(set.updatedAt)}</p>
           <div className="qs-chips">{set.types?.map(type => <span className={`qs-chip qs-type-${type}`} key={type}>{TYPE_LABELS[type]}</span>)}</div>
           <Link className="qs-button" to={`/duck-race/bo-cau-hoi/${set.id}`}>Mở để sửa</Link>
-        </article>)}<button className="qs-new-card" onClick={create} disabled={busy || sets.length >= 50}><strong>Tạo bộ câu mới</strong><span>Soạn tay, nhập file, hoặc nhờ AI (sắp có)</span></button></div>
+        </article>)}<button className="qs-new-card" onClick={create} disabled={busy || sets.length >= 50}><strong>Tạo bộ câu mới</strong><span>Soạn tay, nhập file hoặc soạn bằng AI</span></button></div>
       </>}
     </>}
     {auth.token && importing && <ImportDialog onClose={() => setImporting(false)} onImported={set => navigate(`/duck-race/bo-cau-hoi/${set.id}`)} />}
