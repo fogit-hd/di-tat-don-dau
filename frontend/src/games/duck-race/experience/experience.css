@@ -174,11 +174,16 @@ body.q4-body{margin:0;overflow:hidden;background:#143b2d}
 @media(prefers-reduced-motion:reduce){.q4-title-board,.q4-title-board::after{animation:none}.q4-bounce,.q4-stage-track i{transition:none}.q4-bounce:hover:not(:disabled),.q4-bounce:active:not(:disabled){transform:none}.q4-hero-copy>*,.q4-invite{animation:none}}
 
 /* Approved unity rules: parchment choices and a shared stage bar. */
-.q4-choice-state h2{margin-bottom:12px}
-.q4-choices{display:grid;gap:12px}
-.q4-choice{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;width:100%;min-height:72px;padding:14px 16px;white-space:normal}
-.q4-choice>strong{font-size:18px}.q4-choice>span,.q4-choice>small{font-size:13px;line-height:1.5;font-weight:500}
-.q4-choices>div>p{font-size:12px;margin:6px 2px 0;line-height:1.4}
+.q4-choice-state h2{margin:0}
+.q4-choices{display:grid;gap:8px;min-width:0}
+.q4-choice-item{min-width:0}
+.q4-choice-row{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:6px}
+.q4-choice{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;width:100%;min-width:0;min-height:76px;white-space:normal}
+.q4-choice>strong{font-size:18px;line-height:1.3}
+.q4-choice>span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:1.4;font-weight:500}
+.q4-shell .q4-choice-info{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:1px solid #65894e;border-radius:50%;background:#fff6d6;color:#244631;font-size:20px;font-weight:700}
+.q4-shell .q4-choice-info[aria-expanded=true]{background:#c7d49f}
+.q4-choice-details{font-size:13px;margin:6px 2px 0;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 .q4-targets .q4-target-row{min-height:70px;justify-content:flex-start;text-align:left;white-space:normal}
 .q4-target-row>span{display:grid;gap:4px;min-width:0}.q4-target-row strong{overflow-wrap:anywhere}
 .q4-target-row small{font-size:12px;font-weight:500;line-height:1.4}.q4-target-row .q4-wardrobe-portrait{flex-shrink:0}
@@ -268,7 +273,27 @@ body.q4-body{margin:0;overflow:hidden;background:#143b2d}
 }
 
 .q4-room-shell:has(.q4-play){background:#102d25}
-.q4-play .q4-choice>span{white-space:pre-line;line-height:1.5}
+.q4-play .q4-choice>span{white-space:nowrap;line-height:1.4}
+
+/* Keep all three actions visible while the answer timer continues on phones. */
+@media(max-width:700px){
+ .is-choice-panel .q4-panel-body{display:flex;flex-direction:column}
+ .is-choice-panel .q4-panel-body>*{flex-shrink:0}
+ .is-choice-panel .q4-choice-state{order:-1}
+ .q4-choice-state{gap:4px;padding-bottom:0;align-content:start}
+ .q4-choice-state>.q4-eyebrow{font-size:11px;line-height:14px}
+ .q4-choice-state h2{font-size:20px;line-height:26px}
+ .q4-choices{gap:6px}
+ .q4-shell .q4-choice{min-height:64px;padding:4px 6px;border-width:8px;gap:2px}
+ .q4-choice>strong{font-size:17px}
+ .q4-choice>span{font-size:11px}
+ .q4-choice-state>p{margin:0;font-size:12px;line-height:1.4}
+ .q4-choice-state .q4-targets .q4-target-row{min-height:56px;padding:2px 5px;border-width:7px;gap:6px}
+ .q4-choice-state .q4-target-row .q4-duck-portrait{width:36px;height:36px}
+ .q4-target-row>span{gap:2px}
+ .q4-target-row strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .q4-target-row small{font-size:11px;white-space:normal}
+}
 
 /* Room content fills the viewport; landing scenery never sits behind a race. */
 .q4-room-shell>.q4-play{padding:0;gap:6px}

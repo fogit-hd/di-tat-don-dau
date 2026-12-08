@@ -55,6 +55,7 @@ test('no submitted answer shows timeout; false, empty text and unknown answer do
     './TreasurePanel': {}, './WardrobePortrait': {}, './motion': { elapsedTime: () => 0 },
     './ui': { usePanelMotion: () => null, Glyph: () => null, Hourglass: () => null },
     './race-answers': { correctAnswerLabel: () => 'Đúng' },
+    './choice-copy': { CHOICES: [], choiceSummary: () => '', choiceDetails: () => '' },
   })
   for (const selected of [null, false, '', undefined]) {
     const snapshot = { players: [], starUsed: true, experience: { quiz: { phase: 'wrong', until: 1000 }, unity: {} },

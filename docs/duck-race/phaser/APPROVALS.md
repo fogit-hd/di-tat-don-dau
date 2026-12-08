@@ -250,3 +250,7 @@ Owner xác nhận chuyển động/đồng hồ host chậm hơn người chơi 
 ## 2026-12-08 — M5 giao diện mới (bỏ chủ đề HCM202)
 Owner xem canvas M5 rồi giao: “sau khi xong, tiếp tục toàn bộ các task khác, thêm 1 subagent chuyên về duyệt giao diện … hoàn thành toàn bộ giao diện. tôi sẽ off … không cần confirm với tôi. bạn hãy quyết định mọi việc.”
 Phạm vi: tranh chặng mới `stages-v2` (đồng quê, không cờ, không người, không vịt vẽ), tên chặng trung tính, đường đất tông nâu nhạt cho vịt dễ nhìn; biểu tượng chặng 2 đổi thành lông vịt, bỏ ngôi sao trên thuyền và sen; tranh cuộn mỗi chặng trôi chậm (parallax 0,25) còn dải đường vẫn gắn camera; thẻ GameHub mới. Xóa ảnh chân dung và tiêu đề HCM. Vịt vẫn là sprite duckee gốc; điểm, thứ hạng do server quyết định.
+
+## 2026-12-08 — Canvas M6: bảng ba lựa chọn trên điện thoại
+Owner duyệt canvas M6: “quy tắc "vịt chỉ là sprite pixel duckee" chỉ sử dụng cho gameplay, không áp dụng cho logo. ở phần 1: áp dụng như hiện tại, không thay đổi theo đề xuất. ở phần 2: áp dụng theo bản đề xuất, tối ưu logic của các selection”.
+Phạm vi: chỉ bảng chọn Chạy riêng / Kéo bạn / Nhờ đẩy (và bước chọn người) trên màn hình người chơi: mỗi lựa chọn một dòng tóm tắt, chi tiết sau nút “?”, vừa khung 375×812 không cuộn. Nhãn tên vịt và logo giữ nguyên. Luật, điểm, mục tiêu hợp lệ vẫn do server quyết định.
