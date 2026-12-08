@@ -3,6 +3,7 @@ import express from 'express'
 import { createFactoryGame } from './games/di-tat-don-dau/server'
 import { createDuckGame } from './games/duck-race/server'
 import { createDaoDungSaiGame } from './games/dao-dung-sai/server'
+import { createThatHayBiaGame } from './games/that-hay-bia/server'
 
 /** Đi Tắt Đón Đầu is paused unless FACTORY_GAME_ENABLED=true; its card stays visible on the hub. */
 export const factoryGameEnabled = () => process.env.FACTORY_GAME_ENABLED === 'true'
@@ -14,6 +15,7 @@ export function createBackend(options: { factory?: boolean } = {}) {
   const factory = (options.factory ?? factoryGameEnabled()) ? createFactoryGame(server) : undefined
   const duck = createDuckGame(server)
   const daoDungSai = createDaoDungSaiGame(server)
+  const thatHayBia = createThatHayBiaGame(server)
 
   // Render's health check probes /health; the factory owns it only while it is enabled.
   if (!factory) app.get(['/health', '/api/health'], (_req, res) => { res.json({ ok: true }) })
@@ -23,6 +25,8 @@ export function createBackend(options: { factory?: boolean } = {}) {
   app.use((req, res, next) => {
     if (req.path === '/api/dao-dung-sai' || req.path.startsWith('/api/dao-dung-sai/')) {
       daoDungSai.app(req, res, next)
+    } else if (req.path === '/api/that-hay-bia' || req.path.startsWith('/api/that-hay-bia/')) {
+      thatHayBia.app(req, res, next)
     } else if (!factory || req.path === '/api/duck-race' || req.path.startsWith('/api/duck-race/')) {
       duck.app(req, res, next)
     } else {
@@ -34,6 +38,7 @@ export function createBackend(options: { factory?: boolean } = {}) {
     await factory?.start()
     await duck.start()
     await daoDungSai.start()
+    await thatHayBia.start()
     await new Promise<void>((resolve, reject) => {
       const failed = (error: Error) => { server.off('listening', ready); reject(error) }
       const ready = () => { server.off('error', failed); resolve() }
@@ -47,12 +52,13 @@ export function createBackend(options: { factory?: boolean } = {}) {
     factory?.stop()
     duck.stop()
     daoDungSai.stop()
+    thatHayBia.stop()
     // io.close() would close the other game's shared HTTP listener as well.
-    for (const game of factory ? [factory, duck, daoDungSai] : [duck, daoDungSai]) {
+    for (const game of factory ? [factory, duck, daoDungSai, thatHayBia] : [duck, daoDungSai, thatHayBia]) {
       game.io.disconnectSockets(true)
       game.io.engine.close()
     }
     if (server.listening) await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
   }
-  return { app, server, factory, duck, daoDungSai, start, close }
+  return { app, server, factory, duck, daoDungSai, thatHayBia, start, close }
 }

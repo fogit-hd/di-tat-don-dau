@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const root=path.resolve(__dirname,'..')
 function files(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):/\.(tsx?|css)$/.test(e.name)?[path.join(dir,e.name)]:[])}
-const games=['duck-race','di-tat-don-dau','dao-dung-sai']
+const games=['duck-race','di-tat-don-dau','dao-dung-sai','that-hay-bia']
 const boundaries=['frontend','backend'].flatMap(platform=>games.map(game=>[
  `${platform}/src/games/${game}`,
  new RegExp(`${platform}/src/games/(?:${games.filter(other=>other!==game).join('|')})(?:/|$)`),
