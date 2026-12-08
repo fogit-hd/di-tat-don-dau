@@ -263,7 +263,12 @@ Phạm vi: bỏ thanh Sức bầy, phần góp, thưởng Gió xuôi / phạt B�
 Owner: “bỏ huy hiệu chặng luôn, làm cho game không theo 1 chủ đề nào cả, chỉ đơn giản là quiz duck race”.
 Phạm vi: xoá `StageEmblem` (nón lá, lông vịt, chim bồ câu, con thuyền, hoa sen) khỏi HUD người chơi và host; bỏ chữ “Cuộc đua cả bầy / Cả bầy về đích” và “Đua Vịt Chiến Thuật”, tên hiển thị chỉ còn “Quiz Duck Race”; xoá trang dev `duck-unity-preview.html`. Tên chặng (Khởi động → Về đích), nền đồng quê và logo giữ nguyên.
 
-## 2026-12-09 — Nền trường đua vịt cố định (CHỜ DUYỆT)
+## 2026-12-09 — Nền trường đua vịt cố định
 Owner (chuyển qua phiên khác): “thay đổi toàn bộ background của các chặng để phù hợp với chủ đề đua vịt. có thể làm cố định 1 dạng background, không làm thay đổi theo chặng nữa. ( background trường đua vịt )...”
 Canvas: https://claude.ai/artifact/FPome2frkjecCCZ1RoPVdQ — ba phương án A Làng quê, B Hội chợ, C Sân vận động (`docs/duck-race/m8-canvas/`). Đây là ảnh thiết kế, không phải ảnh chụp game Phaser.
-Trạng thái: chưa duyệt. Chưa đổi code render; tranh s1–s5 vẫn chạy cho tới khi owner chọn phương án.
+Trạng thái: đã chọn A (xem mục kế tiếp).
+
+## 2026-12-09 — Chọn phương án A · Làng quê
+Quyết định do phiên lead chuyển sang. Người dùng đã giao toàn quyền cho phiên lead, nguyên văn: “cứ để bên session đó làm tiếp ... tất cả mọi quyền hạn giao hết cho bạn xử lý, bạn sẽ là lead của dự án này, toàn bộ các quyết định nằm ở bạn, tôi sẽ không đưa ra phản hồi nào trong thời gian tới.”
+Lý do ghi nhận ở đây: đua vịt vốn là trò hội làng, nên khán đài tre, ao sen và ruộng lúa hợp với trò chơi. Không gắn chủ đề nào khác, theo yêu cầu trước đó của người dùng: “làm cho game không theo 1 chủ đề nào cả, chỉ đơn giản là quiz duck race”.
+Làm: vẽ thêm 3 đoạn (A-B, A-C, A-D) thành một tranh lặp 5120px (`track-v1/`); Phaser vẽ một nền lặp cho cả cuộc đua; bỏ tranh s1–s5 và hiệu ứng chuyển cảnh theo chặng. Giữ duckee gốc, mặt đất một dải Y liền, chặng 60 giây, điểm do server tính.

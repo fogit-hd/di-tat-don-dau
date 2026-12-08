@@ -1,0 +1,22 @@
+{
+  "width": 5120,
+  "height": 864,
+  "tiles": [
+    4096,
+    1024
+  ],
+  "roadTop": 567,
+  "road": {
+    "file": "track-road.png",
+    "width": 1336,
+    "top": 559
+  },
+  "parallax": 0.25,
+  "loop": true,
+  "segments": [
+    "track-A.webp",
+    "A-B.webp",
+    "A-C.webp",
+    "A-D.webp"
+  ]
+}

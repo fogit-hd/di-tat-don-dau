@@ -4,20 +4,15 @@ import type { QuizRacerView as RacerView } from '../contracts'
 import { ScoreMotion, floatingScore } from './motion'
 import { RenderClock } from './render-clock'
 import { presentationTime } from './presentation-time'
-import { StageSweep } from './StageSweep'
 import { HostCamera, roadGroundY } from './stage-layout'
 import { RaceEffects } from './RaceEffects'
 import { EXPERIENCE_RULES, cosmeticItems } from '../experience-contracts'
 import { APPAREL_ROOT, newApparel } from './wardrobe-art'
-import { periodicPainting, panoramaTiles, type EraPainting } from './panorama'
-import { LongPainting, LONG_PREFIX, type StageScroll } from './long-painting'
+import { LongPainting, LONG_PREFIX, visibleTiles, lateJoinStart, type StageScroll } from './long-painting'
 
 const ROOT='/assets/duck-race/',ART=ROOT+'experience-v4/'
 type Hooks={ready:()=>void;error:(message:string)=>void}
 type Mode='race'|'portrait'|'landing'|'field'
-type Panorama=EraPainting
-/** One approved background painting per server-timed stage. */
-const PAINTINGS=5
 type Actor={body:Phaser.GameObjects.Image;shadow:Phaser.GameObjects.Image;head:Phaser.GameObjects.Image;scarf:Phaser.GameObjects.Image;marker:Phaser.GameObjects.Image;name:Phaser.GameObjects.Text;gain:Phaser.GameObjects.Text;beat:number;hit?:number;fxSeq?:number;wardrobe?:string;items?:string[]}
 type Puff={image:Phaser.GameObjects.Image;at:number;life:number;x:number;y:number;size:number;screen:boolean}
 
@@ -25,10 +20,9 @@ class ExperienceScene extends Phaser.Scene{
  private read:()=>SceneInput;private hooks:Hooks;private mode:Mode;private failed=false
  private actorPool:Actor[]=[]
  private motion=new ScoreMotion();private actors=new Map<string,Actor>();private background:Phaser.GameObjects.Image[]=[];private dust:Puff[]=[]
- private panoramaLayers:Phaser.GameObjects.Container[]=[];private sweep?:StageSweep
- private eras:Panorama[]=[];private era=-1;private transition?:{from:number;to:number;at:number};private tileKeys=new Set<string>()
+ private panoramaLayers:Phaser.GameObjects.Container[]=[]
  private ambientTime=0
- private long?:LongPainting;private scrolls=new Map<number,StageScroll>();private slowFor=0;private slow=false
+ private long?:LongPainting;private trackScroll?:StageScroll;private slowFor=0;private slow=false
  private renderClock=new RenderClock()
  private hostCamera=new HostCamera()
  private lastRaceNow:number|undefined
@@ -49,9 +43,7 @@ class ExperienceScene extends Phaser.Scene{
    if(this.mode==='race'){
     this.load.json('duckee-registration',ART+'registration.json')
     RaceEffects.preload(this)
-    StageSweep.preload(this)
-    this.load.json('eras',ROOT+'stages-v2/manifest.json')
-    for(let era=0;era<PAINTINGS;era++)this.load.image(`scene-${era}`,`${ROOT}stages-v2/stage-${era+1}.webp`)
+    this.load.image('track-fallback',ROOT+'track-v1/track-fallback.webp')
    }
  }
  create(){
@@ -67,87 +59,48 @@ class ExperienceScene extends Phaser.Scene{
   if(this.mode==='race')this.raceEffects=new RaceEffects(this)
   if(this.mode==='race')this.registration=this.cache.json.get('duckee-registration')
   if(this.mode==='race'){
-   this.eras=this.cache.json.get('eras').eras
-   this.panoramaLayers=[this.add.container(0,0).setDepth(-100),this.add.container(0,0).setDepth(-99)]
-   this.sweep=new StageSweep(this,this.panoramaLayers[1])
+   this.panoramaLayers=[this.add.container(0,0).setDepth(-100)]
    this.long=new LongPainting(this,this.panoramaLayers)
-   this.game.canvas.dataset.eraTransition='idle'
   }
   if(this.mode==='landing')this.background.push(this.add.image(0,0,'landing').setOrigin(0).setDepth(-100))
   this.game.canvas.setAttribute('aria-hidden','true');this.game.canvas.dataset.engine='phaser-4.2.1';this.hooks.ready()
-  this.events.once('shutdown',()=>{this.long?.destroy();this.scrolls.clear();this.sweep?.destroy();this.raceEffects?.destroy();this.actors.clear();this.actorPool=[];this.tileKeys.clear();this.dust=[]})
+  this.events.once('shutdown',()=>{this.long?.destroy();this.trackScroll=undefined;this.raceEffects?.destroy();this.actors.clear();this.actorPool=[];this.dust=[]})
  }
- private tile(era:number){
-  const key=`panorama-${era}`
-  if(this.textures.exists(key))return key
-  const source=this.textures.get(`scene-${era}`).getSourceImage() as HTMLImageElement
-  const texture=this.textures.createCanvas(key,source.width-Math.max(2,Math.round(source.width*.018)),source.height)!
-  periodicPainting(source,texture.canvas)
-  texture.refresh()
-  this.tileKeys.add(key)
-  return key
- }
- /** Long painting scroll of a stage in painting px: glued to the road, stopped at the painting's end. */
- private scroll(era:number,camera:number,zoom:number,stageMs:number,fresh:boolean){
-  const w=this.scale.width,h=this.scale.height,meta=this.long?.meta(era)
-  let st=this.scrolls.get(era)
-  if(!st){
-   // A late joiner starts near where the class is in this stage, not at the painting's start.
-   // Scenery above the road drifts at the stage's parallax; the road tile stays glued to the camera.
-   const K=meta?h/meta.height:1,par=meta?.parallax??1
-   st={p:fresh?0:Math.max(0,stageMs)/1000*EXPERIENCE_RULES.cruiseSpeed*zoom/K*par,cam:camera};this.scrolls.set(era,st)
-  }
-  if(meta)st.p=Math.min(this.long!.limit(era,w,h),Math.max(0,st.p+(camera-st.cam)*zoom*meta.height/h*(meta.parallax??1)))
-  st.cam=camera
+ /** One continuous painting scroll for the whole race; only sampling wraps at the seam. */
+ private scroll(camera:number,zoom:number,elapsed:number){
+  const meta=this.long?.meta(),h=this.scale.height
+  if(!meta)return {p:0,cam:camera}
+  const K=h/meta.height,par=meta.parallax??1
+  if(!this.trackScroll)this.trackScroll={p:lateJoinStart(elapsed,EXPERIENCE_RULES.cruiseSpeed,zoom,K,par,meta.width),cam:camera}
+  const st=this.trackScroll
+  st.p+=(camera-st.cam)*zoom/K*par;st.cam=camera
   return st
  }
  private scenery(era:number,camera:number,zoom:number,now:number,reduced:boolean,elapsed:number,host:boolean):[number,number]{
-  // Joining/reconnecting to a later stage starts directly on its current painting.
-  if(this.era<0)this.era=era
-  if(reduced){this.era=era;this.transition=undefined;this.sweep?.stop()}
-  if(era!==this.era&&!this.transition){
-   this.transition={from:this.era,to:era,at:now};this.sweep?.start(now)
-  }
-  if(this.transition&&!this.sweep?.update(now)){this.era=this.transition.to;this.transition=undefined}
-  const transition=this.transition
-  const progress=transition?Math.max(0,Math.min(1,(now-transition.at)/2600)):0
-  const mix=.5-.5*Math.cos(progress*Math.PI)
-  const views=transition?[{era:transition.from,layer:0},{era:transition.to,layer:1}]:[{era:this.era,layer:0}]
-  this.game.canvas.dataset.eraTransition=transition?'sweep':'idle'
   // Living FX: off for reduced motion, and for the rest of the session after 3 s under 40 fps.
   this.slowFor=this.game.loop.actualFps<40?this.slowFor+this.game.loop.delta:0
   if(this.slowFor>3000)this.slow=true
-  const w=this.scale.width,h=this.scale.height,half=!host&&Math.min(w,h)<600,long=this.long
+  const w=this.scale.width,h=this.scale.height,half=!host&&Math.min(w,h)<600,long=this.long,st=this.scroll(camera,zoom,elapsed)
   if(long){long.living.t=now/1000;long.living.on=reduced||this.slow?0:1;long.living.phone=half?1:0}
-  const live:number[]=[]
-  for(const view of views){
-   const stageMs=elapsed-view.era*EXPERIENCE_RULES.eraMs,st=this.scroll(view.era,camera,zoom,stageMs,!!transition&&view.era===transition.to)
-   live[view.layer]=long?.draw(view.layer,view.era,st,camera*zoom,w,h,now,half,reduced)??0
-  }
-  if(!transition)long?.clear(1)
-  if(long&&era+1<PAINTINGS&&elapsed-era*EXPERIENCE_RULES.eraMs>=EXPERIENCE_RULES.eraMs*.7)long.preload(era+1,half)
+  const live=long?.draw(0,st,camera*zoom,w,h,now,half,reduced)??0
   long?.prune()
-  if(long)this.game.canvas.dataset.longPainting=live.every(a=>a>=1)?'live':live.some(a=>a>0)?'loading':'fallback'
-  this.game.canvas.dataset.paintingScen=String(Math.round(this.scrolls.get(this.transition?.to??this.era)?.p??0))
+  this.game.canvas.dataset.longPainting=live>=1?'live':live>0?'loading':'fallback'
+  this.game.canvas.dataset.paintingScen=String(Math.round(st.p))
   this.game.canvas.dataset.paintingTier=half?'half':'full'
   let slot=0
-  for(const view of views){
-   // The old painting stays underneath until the long painting is fully faded in.
-   if((live[view.layer]??0)>=1)continue
-   const key=this.tile(view.era)
-   const source=this.textures.get(key).getSourceImage() as HTMLCanvasElement
-   for(const part of panoramaTiles(camera,this.scale.width,this.scale.height,zoom,source.width,source.height)){
+  if(live<1){
+   // The fallback (the track's first segment) is periodic; it scrolls at the track's speed until tiles are live.
+   const key='track-fallback',source=this.textures.get(key).getSourceImage() as HTMLImageElement
+   const K=h/source.height,p=((st.p%source.width)+source.width)%source.width
+   for(const part of visibleTiles(p,w/K,{width:source.width,tiles:[source.width]})){
     let sprite=this.background[slot++]
-    if(!sprite){sprite=this.add.image(0,0,key).setOrigin(0).setScrollFactor(0).setDepth(-100);this.background.push(sprite)}
-    if(sprite.parentContainer!==this.panoramaLayers[view.layer])this.panoramaLayers[view.layer].addAt(sprite,0)
-    sprite.setTexture(key).setPosition(part.x,0).setDisplaySize(part.width,part.height).setAlpha(1).setVisible(true)
+    if(!sprite){sprite=this.add.image(0,0,key).setOrigin(0).setScrollFactor(0).setDepth(-100);this.background.push(sprite);this.panoramaLayers[0].addAt(sprite,0)}
+    sprite.setPosition((part.x-p)*K,0).setDisplaySize(source.width*K,h).setAlpha(1).setVisible(true)
    }
   }
   for(;slot<this.background.length;slot++)this.background[slot].setVisible(false)
-  const from=this.eras[transition?.from??this.era].road,to=this.eras[transition?.to??this.era].road
-  const road:[number,number]=[from[0]+(to[0]-from[0])*mix,from[1]+(to[1]-from[1])*mix]
   this.game.canvas.dataset.era=String(era+1)
-  return road
+  return [.66,.97]
  }
  private actor(p:RacerView){
   let a=this.actors.get(p.id);if(a)return a
@@ -207,7 +160,7 @@ class ExperienceScene extends Phaser.Scene{
   const elapsed=this.renderClock.update(s,raceNow,delta),active=s.phase==='racing'&&!s.experience.paused,zoom=w<600?.66:w<900?.85:1
   this.motion.update(s.players,elapsed,input.host?s.players[0]?.id:s.me?.id,w,zoom,reduced)
   if(input.host){const framed=this.hostCamera.update([...this.motion.actors.values()].map(a=>a.worldX),w,zoom,delta,active,reduced);if(framed!==undefined)this.motion.camera=framed}
-  const road=this.scenery(Math.min(PAINTINGS-1,EXPERIENCE_RULES.eraCount-1,Math.floor(elapsed/EXPERIENCE_RULES.eraMs)),this.motion.camera,zoom,clock,reduced,elapsed,input.host)
+  const road=this.scenery(Math.min(EXPERIENCE_RULES.eraCount-1,Math.floor(elapsed/EXPERIENCE_RULES.eraMs)),this.motion.camera,zoom,clock,reduced,elapsed,input.host)
   const keep=this.keep,crowded=s.players.length>7
   keep.clear()
   this.involved.clear()
