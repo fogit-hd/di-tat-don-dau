@@ -1,12 +1,14 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const root=path.resolve(__dirname,'..')
 function files(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):/\.(tsx?|css)$/.test(e.name)?[path.join(dir,e.name)]:[])}
+const games=['duck-race','di-tat-don-dau','dao-dung-sai']
+const boundaries=['frontend','backend'].flatMap(platform=>games.map(game=>[
+ `${platform}/src/games/${game}`,
+ new RegExp(`${platform}/src/games/(?:${games.filter(other=>other!==game).join('|')})(?:/|$)`),
+])).filter(([source])=>fs.existsSync(path.join(root,source)))
 let count=0
 for(const [source,forbidden] of [
- ['frontend/src/games/duck-race',/frontend\/src\/games\/di-tat-don-dau\//],
- ['backend/src/games/duck-race',/backend\/src\/games\/di-tat-don-dau\//],
- ['frontend/src/games/di-tat-don-dau',/frontend\/src\/games\/duck-race\//],
- ['backend/src/games/di-tat-don-dau',/backend\/src\/games\/duck-race\//],
+ ...boundaries,
  ['frontend/src/shared',/frontend\/src\/games\//],
  ['backend/src/shared',/backend\/src\/games\//],
 ])for(const file of files(path.join(root,source))){

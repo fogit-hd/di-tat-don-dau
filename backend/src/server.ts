@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import express from 'express'
 import { createFactoryGame } from './games/di-tat-don-dau/server'
 import { createDuckGame } from './games/duck-race/server'
+import { createDaoDungSaiGame } from './games/dao-dung-sai/server'
 
 /** Đi Tắt Đón Đầu is paused unless FACTORY_GAME_ENABLED=true; its card stays visible on the hub. */
 export const factoryGameEnabled = () => process.env.FACTORY_GAME_ENABLED === 'true'
@@ -12,6 +13,7 @@ export function createBackend(options: { factory?: boolean } = {}) {
   const server = createServer(app)
   const factory = (options.factory ?? factoryGameEnabled()) ? createFactoryGame(server) : undefined
   const duck = createDuckGame(server)
+  const daoDungSai = createDaoDungSaiGame(server)
 
   // Render's health check probes /health; the factory owns it only while it is enabled.
   if (!factory) app.get(['/health', '/api/health'], (_req, res) => { res.json({ ok: true }) })
@@ -19,7 +21,9 @@ export function createBackend(options: { factory?: boolean } = {}) {
   // Preserve the full path and keep body limits, errors and state game-local.
   // Duck also mounts the shared /api/auth router, so sign-in works with the factory paused.
   app.use((req, res, next) => {
-    if (!factory || req.path === '/api/duck-race' || req.path.startsWith('/api/duck-race/')) {
+    if (req.path === '/api/dao-dung-sai' || req.path.startsWith('/api/dao-dung-sai/')) {
+      daoDungSai.app(req, res, next)
+    } else if (!factory || req.path === '/api/duck-race' || req.path.startsWith('/api/duck-race/')) {
       duck.app(req, res, next)
     } else {
       factory.app(req, res, next)
@@ -29,6 +33,7 @@ export function createBackend(options: { factory?: boolean } = {}) {
   async function start(port = Number(process.env.PORT || 4607), host = '0.0.0.0') {
     await factory?.start()
     await duck.start()
+    await daoDungSai.start()
     await new Promise<void>((resolve, reject) => {
       const failed = (error: Error) => { server.off('listening', ready); reject(error) }
       const ready = () => { server.off('error', failed); resolve() }
@@ -41,12 +46,13 @@ export function createBackend(options: { factory?: boolean } = {}) {
   async function close() {
     factory?.stop()
     duck.stop()
+    daoDungSai.stop()
     // io.close() would close the other game's shared HTTP listener as well.
-    for (const game of factory ? [factory, duck] : [duck]) {
+    for (const game of factory ? [factory, duck, daoDungSai] : [duck, daoDungSai]) {
       game.io.disconnectSockets(true)
       game.io.engine.close()
     }
     if (server.listening) await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
   }
-  return { app, server, factory, duck, start, close }
+  return { app, server, factory, duck, daoDungSai, start, close }
 }
