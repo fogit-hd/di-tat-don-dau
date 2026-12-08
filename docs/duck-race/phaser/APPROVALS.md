@@ -262,3 +262,8 @@ Phạm vi: bỏ thanh Sức bầy, phần góp, thưởng Gió xuôi / phạt B�
 ## 2026-12-08 — Bỏ huy hiệu chặng, không theo chủ đề
 Owner: “bỏ huy hiệu chặng luôn, làm cho game không theo 1 chủ đề nào cả, chỉ đơn giản là quiz duck race”.
 Phạm vi: xoá `StageEmblem` (nón lá, lông vịt, chim bồ câu, con thuyền, hoa sen) khỏi HUD người chơi và host; bỏ chữ “Cuộc đua cả bầy / Cả bầy về đích” và “Đua Vịt Chiến Thuật”, tên hiển thị chỉ còn “Quiz Duck Race”; xoá trang dev `duck-unity-preview.html`. Tên chặng (Khởi động → Về đích), nền đồng quê và logo giữ nguyên.
+
+## 2026-12-09 — Nền trường đua vịt cố định (CHỜ DUYỆT)
+Owner (chuyển qua phiên khác): “thay đổi toàn bộ background của các chặng để phù hợp với chủ đề đua vịt. có thể làm cố định 1 dạng background, không làm thay đổi theo chặng nữa. ( background trường đua vịt )...”
+Canvas: https://claude.ai/artifact/FPome2frkjecCCZ1RoPVdQ — ba phương án A Làng quê, B Hội chợ, C Sân vận động (`docs/duck-race/m8-canvas/`). Đây là ảnh thiết kế, không phải ảnh chụp game Phaser.
+Trạng thái: chưa duyệt. Chưa đổi code render; tranh s1–s5 vẫn chạy cho tới khi owner chọn phương án.
