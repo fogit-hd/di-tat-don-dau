@@ -54,13 +54,17 @@ function personName() { for (;;) { const n = `${pickOne(HO)} ${pickOne(TEN)}`; i
 
 // ---- Strategies: (bot, view, send) => void, called on every private view update. ----
 const correctText = new Map() // prompt -> correct option text, from the shared bank
+const wrongTexts = new Map() // prompt -> wrong option texts, raw material for bluffs
 async function loadBank() {
   try {
     // The bank's TypeScript files import each other without extensions; let Node find the .ts file.
     const { registerHooks } = await import('node:module')
     registerHooks({ resolve(spec, ctx, next) { try { return next(spec, ctx) } catch (e) { if (spec.startsWith('.') && !/\.\w+$/.test(spec)) return next(spec + '.ts', ctx); throw e } } })
     const bank = await import(new URL('../backend/src/shared/questions/bank.ts', import.meta.url))
-    for (const q of bank.QUESTIONS) correctText.set(q.prompt, q.options.find(o => o.id === q.correctOptionId)?.text)
+    for (const q of bank.QUESTIONS) {
+      correctText.set(q.prompt, q.options.find(o => o.id === q.correctOptionId)?.text)
+      wrongTexts.set(q.prompt, q.options.filter(o => o.id !== q.correctOptionId).map(o => o.text))
+    }
   } catch (e) { log('WARN', '', `Không đọc được đáp án (${e.message}); bot đoán ngẫu nhiên.`) }
 }
 const strategies = {
@@ -87,6 +91,39 @@ const strategies = {
       if (Math.random() < .12) setTimeout(() => void send({ type: 'answer', round: g.round, choice: !choice }, `vòng ${g.round}: đổi ý sang ${!choice ? 'ĐÚNG' : 'SAI'}`), between(800, 2500))
     }, wait)
   },
+  'that-hay-bia'(bot, view, send) {
+    const g = view.game
+    const left = () => (g.deadline ?? Date.now() + 20000) - (Date.now() + bot.offset)
+    if (g.phase === 'reveal' && g.lastResult && bot.loggedRound !== g.round) {
+      bot.loggedRound = g.round
+      const r = g.lastResult
+      log('BOT', bot.name, `vòng ${g.round}: ${r.correctVote ? 'tìm ra sự thật' : 'bị lừa'}${r.knewIt ? ' · biết đáp án' : ''} · lừa được ${r.fooledCount} · +${r.gained} · ${g.score}đ hạng ${g.rank}`)
+    }
+    if (g.phase === 'finished' && !bot.done) { bot.done = true; log('BOT', bot.name, `kết thúc: hạng ${g.finalRank}, ${g.score} điểm`) }
+    if (g.paused) return
+    if (g.phase === 'write' && bot.wrote !== g.round) {
+      bot.wrote = g.round
+      if (Math.random() < .08) return log('BOT', bot.name, `vòng ${g.round}: không bịa`)
+      const truth = correctText.get(g.prompt), wrong = wrongTexts.get(g.prompt) ?? []
+      const fakes = [...wrong, `Năm ${1900 + Math.floor(Math.random() * 120)}`, 'Hội nghị Bretton Woods', 'Do Liên Hợp Quốc đề xuất', 'Khoảng 30% GDP', 'Ngành dệt may']
+      // Strong players sometimes simply know the answer; everyone else invents something.
+      const text = truth && Math.random() < bot.skill * .1 ? truth : pickOne(fakes).slice(0, 60)
+      const wait = Math.max(300, Math.min(left() - 1500, between(3000, 25000) * bot.speed))
+      setTimeout(async () => {
+        await send({ type: 'bluff', round: g.round, text }, `vòng ${g.round}: bịa "${text}"`)
+        if (Math.random() < .1) setTimeout(() => void send({ type: 'bluff', round: g.round, text: pickOne(fakes).slice(0, 60) }, `vòng ${g.round}: sửa đáp án`), between(1000, 4000))
+      }, wait)
+    }
+    if (g.phase === 'vote' && bot.voted !== g.round && g.cards?.length) {
+      bot.voted = g.round
+      if (Math.random() < .06) return log('BOT', bot.name, `vòng ${g.round}: không bầu`)
+      const truth = correctText.get(g.prompt), cards = g.cards.filter(c => !c.hidden)
+      const real = cards.find(c => c.text === truth)
+      const card = real && Math.random() < bot.skill * .8 ? real : pickOne(cards)
+      const wait = Math.max(300, Math.min(left() - 900, between(1500, 12000) * bot.speed))
+      setTimeout(() => void send({ type: 'vote', round: g.round, cardId: card.id }, `vòng ${g.round}: bầu ${card.label} "${card.text}"`), wait)
+    }
+  },
 }
 const strategy = strategies[SLUG]
 if (!strategy) { console.error(`Chưa có bot cho game "${SLUG}". Có: ${Object.keys(strategies).join(', ')}`); process.exit(1) }
@@ -95,7 +132,7 @@ let stopping = false
 async function main() {
   const api = await apiBase(), base = `${api}/api/${SLUG}`
   log('INFO', '', `Game ${SLUG} · phòng ${CODE} · API ${api} · ${COUNT} bot`); log('INFO', '', `File log: ${LOG_FILE}`)
-  if (SLUG === 'dao-dung-sai') await loadBank()
+  await loadBank()
   const request = async (path, body, token) => {
     const res = await fetch(base + path, { method: body === undefined ? 'GET' : 'POST', headers: { 'content-type': 'application/json', ...(token ? { 'x-party-token': token } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) })
     const data = await res.json().catch(() => ({}))
