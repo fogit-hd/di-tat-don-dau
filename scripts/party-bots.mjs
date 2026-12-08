@@ -124,6 +124,36 @@ const strategies = {
       setTimeout(() => void send({ type: 'vote', round: g.round, cardId: card.id }, `vòng ${g.round}: bầu ${card.label} "${card.text}"`), wait)
     }
   },
+  'chiem-dat'(bot, view, send) {
+    const g = view.game
+    const left = () => (g.deadline ?? Date.now() + 15000) - (Date.now() + bot.offset)
+    if (g.phase === 'resolve' && g.lastResult && bot.loggedRound !== g.round) {
+      bot.loggedRound = g.round
+      const r = g.lastResult
+      log('BOT', bot.name, `vòng ${g.round}: ${r.correct ? 'ĐÚNG, có cờ' : 'sai, không cờ'}${r.flagHelped ? ' · cờ giúp làng' : ''} · +${r.gained} · ${g.score}đ · làng ${g.team?.name}`)
+    }
+    if (g.phase === 'finished' && !bot.done) { bot.done = true; log('BOT', bot.name, `kết thúc: hạng ${g.rank}, ${g.score} điểm · làng ${g.team?.name} hạng ${g.teamRank}`) }
+    if (g.paused || !g.active) return
+    if (g.phase === 'question' && bot.answered !== g.round && g.question) {
+      bot.answered = g.round
+      if (Math.random() < .06) return log('BOT', bot.name, `vòng ${g.round}: không trả lời`)
+      const right = g.question.options.find(o => o.text === correctText.get(g.question.prompt))
+      const pick = right && Math.random() < bot.skill ? right : pickOne(g.question.options)
+      const wait = Math.max(300, Math.min(left() - 900, between(1500, 9000) * bot.speed))
+      setTimeout(() => void send({ type: 'answer', round: g.round, optionId: pick.id }, `vòng ${g.round}: chọn "${pick.text.slice(0, 40)}"`), wait)
+    }
+    if (g.phase === 'plant' && g.hasFlag && bot.planted !== g.round && g.targets?.length) {
+      bot.planted = g.round
+      const cells = new Map(g.cells.map(c => [c.id, c]))
+      // Teammates herd onto the cell their village is already massing on; otherwise favour valuable or enemy cells.
+      const massed = [...(g.teamPressure ?? [])].sort((a, b) => b.flags - a.flags)[0]
+      const weight = id => { const c = cells.get(id); return (c?.value ?? 1) * (c?.owner === g.team?.id ? .4 : c?.owner ? 1.4 : 1) }
+      const weighted = g.targets.flatMap(id => Array(Math.max(1, Math.round(weight(id) * 3))).fill(id))
+      const cellId = massed && g.targets.includes(massed.cellId) && Math.random() < .6 ? massed.cellId : pickOne(weighted)
+      const wait = Math.max(300, Math.min(left() - 900, between(1500, 10000) * bot.speed))
+      setTimeout(() => void send({ type: 'plant', round: g.round, cellId }, `vòng ${g.round}: cắm cờ ô ${cells.get(cellId)?.name ?? cellId}`), wait)
+    }
+  },
 }
 const strategy = strategies[SLUG]
 if (!strategy) { console.error(`Chưa có bot cho game "${SLUG}". Có: ${Object.keys(strategies).join(', ')}`); process.exit(1) }
