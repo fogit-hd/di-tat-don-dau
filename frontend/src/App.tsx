@@ -2,6 +2,10 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { lazy, Suspense, useEffect } from 'react'
 import { GameHub } from './shared/GameHub.tsx'
 const DuckRace = lazy(() => import('./games/duck-race/experience/DuckExperience.tsx').then(m => ({ default: m.DuckExperience })))
+const DaoLanding = lazy(() => import('./games/dao-dung-sai/DaoLanding'))
+const DaoHost = lazy(() => import('./games/dao-dung-sai/DaoHost'))
+const DaoJoin = lazy(() => import('./games/dao-dung-sai/DaoJoin'))
+const DaoPlay = lazy(() => import('./games/dao-dung-sai/DaoPlay'))
 const HostPreview = lazy(() => import('./games/duck-race/experience/HostPreview.tsx').then(m => ({ default: m.HostPreview })))
 const StrategyPreview = lazy(() => import('./games/duck-race/experience/StrategyPreview.tsx').then(m => ({ default: m.StrategyPreview })))
 const PhaserPreview = lazy(() => import('./games/duck-race/phaser/PhaserPreview.tsx').then(m => ({ default: m.PhaserPreview })))
@@ -10,7 +14,7 @@ function RoutePresentation() {
   const { pathname } = useLocation()
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = pathname.startsWith('/duck-race') ? 'Quiz Duck Race — Đua Vịt Chiến Thuật' : 'Chọn trò chơi'
+    document.title = pathname.startsWith('/dao-dung-sai') ? 'Đảo Đúng Sai' : pathname.startsWith('/duck-race') ? 'Quiz Duck Race — Đua Vịt Chiến Thuật' : 'Chọn trò chơi'
   }, [pathname])
   return null
 }
@@ -21,6 +25,10 @@ export default function App() {
       <RoutePresentation />
       <Suspense fallback={<p role="status">Đang mở trò chơi…</p>}>
       <Routes>
+        <Route path="/dao-dung-sai" element={<DaoLanding />} />
+        <Route path="/dao-dung-sai/host/:code" element={<DaoHost />} />
+        <Route path="/dao-dung-sai/join/:code" element={<DaoJoin />} />
+        <Route path="/dao-dung-sai/play/:code" element={<DaoPlay />} />
         <Route path="/games" element={<Suspense fallback={<p>Đang tải danh sách game…</p>}><GameHub /></Suspense>} />
         <Route path="/duck-race" element={<Suspense fallback={<p>Đang tải đường đua…</p>}><DuckRace /></Suspense>} />
         <Route path="/duck-race/join/:code" element={<DuckRace />} />

@@ -197,6 +197,14 @@ describe('Đảo Đúng Sai rules', () => {
     expect(view.ranking).toHaveLength(50)
     expect(view.ranking!.every(p => Number.isInteger(p.score))).toBe(true)
   })
+  it('gives players the truth only after the question closes', () => {
+    const f = fixture(); start(f)
+    expect(f.engine.playerView(f.state, 'p0', 3000).reveal).toBeUndefined()
+    answer(f, 'p0', true); reveal(f)
+    const view = f.engine.playerView(f.state, 'p0', f.state.deadline! - 1)
+    expect(view.reveal?.truth).toBe(f.state.current!.truth)
+    expect(view.reveal?.calm).toBe(false)
+  })
   it('never builds statements from template questions or "all of the above" options', () => {
     const bad: QuestionDef[] = [
       { ...questions[0], id: 'tpl', prompt: 'Ngành {{industry}}?' },

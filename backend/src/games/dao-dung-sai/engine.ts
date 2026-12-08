@@ -21,7 +21,7 @@ export type DaoHostView = DaoClockView & {
 }
 export type DaoPlayerView = DaoClockView & {
   choice?: boolean; state: IslandState; revive: { progress: number; used: boolean }
-  score: number; rank: number; lastResult?: RoundResult; explanation?: string; finalRank?: number
+  score: number; rank: number; lastResult?: RoundResult; explanation?: string; reveal?: Reveal; finalRank?: number
 }
 export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('start') }).strict(),
@@ -184,6 +184,7 @@ export function createEngine({ questions, random = Math.random }: { questions: r
         ...clock(s), ...(p.choice !== undefined ? { choice: p.choice } : {}), state: p.state,
         revive: { progress: p.reviveProgress, used: p.reviveUsed }, score: p.score, rank,
         ...(s.phase === 'reveal' && p.result ? { lastResult: { ...p.result }, explanation: s.reveal!.explanation } : {}),
+        ...(s.phase === 'reveal' && s.reveal ? { reveal: { ...s.reveal } } : {}),
         ...(s.phase === 'finished' ? { finalRank: rank } : {}),
       }
     },

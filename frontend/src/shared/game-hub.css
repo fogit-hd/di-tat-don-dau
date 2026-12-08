@@ -6,3 +6,4 @@
 .game-portal header h1 .dq-lettering-image{width:clamp(290px,48vw,540px);margin:auto}
 
 .portal-paused{cursor:not-allowed}.portal-paused:hover{transform:none}.portal-paused .portal-scene{filter:grayscale(.55) brightness(.92)}.portal-paused .portal-enter{filter:grayscale(1);opacity:.75}
+.portal-island{font-family:system-ui,sans-serif}.portal-island .portal-scene svg{display:block;width:100%;height:100%}.portal-island h2{font-family:system-ui,sans-serif}.portal-island .portal-enter{background:#0b4f6f;color:#fffaf0;border-radius:12px;font-family:system-ui,sans-serif}
