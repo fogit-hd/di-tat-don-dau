@@ -1,6 +1,6 @@
 # Party games — tiến độ (file bàn giao giữa các phiên)
 
-Cập nhật lần cuối: 2026-12-09T05:36+07:00
+Cập nhật lần cuối: 2026-12-09T05:58+07:00
 
 Worktree: `C:\Users\PHONG\Desktop\Coding_Proj\chip-game-party`, nhánh `feat/party-games` (cắt từ origin/main 5378432).
 Lộ trình: `docs/party-games/ROADMAP.md`. Làm từng game một; xong đủ 6 bước "xong" mới sang game sau.
@@ -42,13 +42,29 @@ Không đụng `frontend/src/games/duck-race`, `backend/src/games/duck-race` (m�
 
 ## Game 4 — Phiên Chợ Tri Thức (`phien-cho`)
 
-- [ ] Luật, bản thiết kế, backend, bot, frontend, test trình duyệt, commit
+- [x] Luật: `docs/party-games/phien-cho.md` (trần giá 500 xu/phiên; hoà giá thì người ít xu hơn mua trước)
+- [x] Bản thiết kế: `design-preview/party/phien-cho.html` (gitignored)
+- [x] Backend engine + test (commit 673f6c5, sửa cân bằng ở e823a6d; 45 test)
+- [x] Bot: 49 bot hết 6 phiên, 578 thao tác, 0 lỗi. Chưa có trần: nhất 29.480 / trung vị 1.230 (người dẫn đầu bỏ xa). Có trần: nhất 4.170 / trung vị 1.200, top 5 cách nhau dưới 500 (e823a6d)
+- [ ] Frontend host/điện thoại + thẻ hub. Brief sẵn sàng: `scratchpad/party/brief-pc-frontend.md` (bản sao ở `docs/party-games/briefs/phien-cho-frontend.md`). **Bị chặn quota:** Codex hết hạn mức (mở lại 2026-12-09 08:17), Cursor hết hạn mức tuần (mở lại khoảng 2026-12-12)
+- [ ] Test trình duyệt (điện thoại 375px + bot), chụp `/phien-cho/preview/host?phase=show|bid|question|settle|finished&n=30`
+- [ ] Commit, push
+
+## Game 5 — Mật Thư (`mat-thu`)
+
+- [x] Luật nháp: `docs/party-games/mat-thu.md` (chưa làm gì thêm; chỉ bắt đầu sau khi game 4 xong)
 
 ## Bước tiếp theo
 
-Game 4 Phiên Chợ Tri Thức: viết luật (xem ROADMAP), rồi lặp lại quy trình. Sau khi đổi `vite.config.ts` phải khởi động lại Vite; máy chủ cục bộ 4607 cũng phải khởi động lại để nạp game mới. Cách test cục bộ:
-1. `cd backend && npx tsx ../scripts/party-local-test-server.mjs --port 4607` (đăng nhập giả, chỉ 127.0.0.1)
+1. Khi Codex mở lại: giao `docs/party-games/briefs/phien-cho-frontend.md` qua `codex-delegate` (`--cd` worktree này, `--timeout 2h`). Review diff, chạy gate, khởi động lại Vite (vì đổi `vite.config.ts`) và máy chủ 4607, chụp màn preview, test điện thoại + bot, rồi commit.
+2. Game 5 Mật Thư: bản thiết kế → backend (brief Codex) → bot → frontend → test → commit.
+
+Gate: `cd backend && npm run build && npm test`; `cd frontend && npm run lint && npm run build`; `node scripts/check-game-boundaries.cjs`; `node scripts/<x>-party.test.mjs` cho từng game.
+
+Cách test cục bộ:
+1. `cd backend && npx tsx ../scripts/party-local-test-server.mjs --port 4607` (đăng nhập giả, chỉ 127.0.0.1). Muốn chạy bot không cần host thì thêm `--game <slug> --auto-start N`.
 2. `cd frontend && npm run dev` (cổng 4517). Nếu trang trắng với lỗi "Outdated Optimize Dep" thì khởi động lại Vite.
 3. Trình duyệt: localStorage `host-session`=`local`, tạo phòng; bot: `node scripts/party-bots.mjs <link join> --count 20 --api http://127.0.0.1:4607`.
+4. Muốn dừng máy chủ cũ thì tìm PID bằng `netstat -ano | grep 4607` rồi `taskkill //PID <pid> //F`.
 
 Lưu ý font: Georgia không hiển thị đúng chữ "ầ"; dùng `"Noto Serif","Times New Roman",Cambria,serif`.
