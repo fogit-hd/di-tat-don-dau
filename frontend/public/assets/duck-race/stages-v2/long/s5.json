@@ -1,1 +1,1 @@
-{"width": 1536, "height": 864, "tiles": [1536], "roadTop": 567, "road": {"file": "s5-road.png", "width": 1336, "top": 559}, "parallax": 0.25, "segments": ["stage-5.webp"]}
+{"width": 6656, "height": 864, "tiles": [4096, 2560], "roadTop": 567, "road": {"file": "s5-road.png", "width": 1336, "top": 559}, "parallax": 0.25, "segments": ["s5-A.webp", "s5-B.webp", "s5-C.webp", "s5-D.webp", "stage-5.webp"]}
