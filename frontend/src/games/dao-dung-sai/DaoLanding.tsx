@@ -26,7 +26,7 @@ export default function DaoLanding() {
       <p className="party-muted">Chủ phòng đăng nhập Google. Người chơi chỉ cần quét QR.</p>
       <form className="dao-code-form" onSubmit={event => { event.preventDefault(); navigate(`/dao-dung-sai/join/${roomCode(code)}`) }}><label htmlFor="dao-code">Bạn có mã phòng?</label><div><input id="dao-code" autoCapitalize="characters" autoComplete="off" value={code} maxLength={16} onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="Nhập mã phòng" required/><button className="party-button" disabled={!code.trim()}>Vào phòng</button></div></form>
       {error && <p role="alert" className="party-error">{error}</p>}
-    </section><div className="dao-landing-art"><IslandScene/><p>Chọn một phía. Cùng nhau sống sót!</p></div></div>
+    </section><div className="dao-landing-art"><IslandScene fit="contain"/><p>Chọn một phía. Cùng nhau sống sót!</p></div></div>
     {login && <GoogleHostLogin intent="create" brand={{ src: '/dao-island.svg', title: 'Đảo Đúng Sai' }} onClose={() => setLogin(false)} onSuccess={result => { auth.setToken(result.token); setLogin(false); void create(result.token) }} />}
   </main>
 }

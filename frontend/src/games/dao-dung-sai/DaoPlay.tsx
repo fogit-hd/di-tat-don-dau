@@ -7,6 +7,7 @@ import type { DaoHostView, DaoPlayerView } from './contracts'
 import { SLUG, roomCode } from './room'
 import '../../shared/party/party.css'
 import './dao.css'
+import { DaoAnswerButton, DaoPlayerStatus } from './DaoPlayerControls'
 
 export default function DaoPlay() {
   const code = roomCode(useParams().code)
@@ -34,13 +35,13 @@ function DaoPlayRoom({ code }: { code: string }) {
   const result = game.lastResult
   const truth = game.reveal?.truth, calm = !!game.reveal?.calm
   return <main className="dao dao-phone">
-    <header className="dao-status"><span>{game.state === 'island' ? 'Trên đảo' : game.revive.used ? 'Dưới biển · đã dùng phao' : `Dưới biển · phao ${game.revive.progress}/2`}</span><span>Vòng {game.round}/{game.totalRounds}</span><span>{game.score} đ · Hạng {game.rank}</span></header>
+    <DaoPlayerStatus game={game} name={packet.me.name}/>
     {!room.connected && <div className="party-connection" role="status">{room.error || 'Đang kết nối lại…'}</div>}
     {game.phase === 'lobby' && <section className="dao-phone-wait"><h1>Đã lên thuyền!</h1><p><strong>{packet.me.name}</strong></p><p>Đã vào phòng, chờ chủ phòng bắt đầu</p><p className="party-muted">Phòng {code}</p><svg viewBox="0 0 160 100" aria-hidden="true"><path d="M10 70 Q80 45 150 70 V100 H10Z" fill="#1f7fa6"/><ellipse cx="80" cy="65" rx="48" ry="12" fill="#f3d9a4"/><path d="M80 60 V15 M82 16 h40 l-8 10 8 10 H82Z" fill="#2f9e5b" stroke="#163040" strokeWidth="3"/></svg></section>}
     {game.phase === 'countdown' && <section className="dao-phone-wait dao-phone-countdown" role="status"><h1>Chuẩn bị lên đảo</h1><strong>{seconds || 1}</strong><p>Đọc nhận định và chọn ĐÚNG hoặc SAI.</p></section>}
     {game.statement && (game.phase === 'question' || game.phase === 'reveal') && <section className="dao-statement"><p>{game.statement.prompt}</p><strong>Đáp án: {game.statement.shownAnswer}</strong></section>}
     {game.phase === 'question' && <><div className="dao-timebar" role="progressbar" aria-label="Thời gian trả lời" aria-valuemin={0} aria-valuemax={12} aria-valuenow={Math.min(12, seconds)}><i style={{ width: `${Math.min(100, seconds / 12 * 100)}%` }}/></div>
-      <div className="dao-answers">{[true,false].map(choice => <button key={String(choice)} className={`dao-answer ${choice ? 'dao-true' : 'dao-false'} ${selected === choice ? 'selected' : selected !== undefined ? 'dimmed' : ''}`} aria-pressed={selected === choice} disabled={game.paused || !room.connected || seconds <= 0 || sending} onClick={() => void answer(choice)}>{choice ? 'ĐÚNG' : 'SAI'}{selected === choice && <svg viewBox="0 0 28 28" aria-label="Đã chọn" role="img"><path d="m4 14 7 7L24 6" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/></svg>}</button>)}</div>
+      <div className="dao-answers">{[true,false].map(choice => <DaoAnswerButton key={String(choice)} choice={choice} selected={selected} disabled={game.paused || !room.connected || seconds <= 0 || sending} onChoose={value => void answer(value)}/>)}</div>
       <footer className="dao-phone-foot"><span>{sending ? 'Đang gửi…' : 'Đổi ý được tới khi hết giờ'}</span><strong>{seconds} giây</strong></footer></>}
     {game.phase === 'reveal' && <section className={`dao-result ${result?.correct ? 'correct' : 'incorrect'}`} aria-live="polite">
       <h2>{result ? result.correct ? `Chính xác! +${result.gained}` : 'Sai rồi' : 'Kết quả vòng này'}</h2>

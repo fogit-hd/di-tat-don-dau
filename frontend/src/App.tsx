@@ -6,6 +6,7 @@ const DaoLanding = lazy(() => import('./games/dao-dung-sai/DaoLanding'))
 const DaoHost = lazy(() => import('./games/dao-dung-sai/DaoHost'))
 const DaoJoin = lazy(() => import('./games/dao-dung-sai/DaoJoin'))
 const DaoPlay = lazy(() => import('./games/dao-dung-sai/DaoPlay'))
+const DaoHostPreview = import.meta.env.DEV ? lazy(() => import('./games/dao-dung-sai/DaoHostPreview')) : null
 const HostPreview = lazy(() => import('./games/duck-race/experience/HostPreview.tsx').then(m => ({ default: m.HostPreview })))
 const StrategyPreview = lazy(() => import('./games/duck-race/experience/StrategyPreview.tsx').then(m => ({ default: m.StrategyPreview })))
 const PhaserPreview = lazy(() => import('./games/duck-race/phaser/PhaserPreview.tsx').then(m => ({ default: m.PhaserPreview })))
@@ -26,6 +27,7 @@ export default function App() {
       <Suspense fallback={<p role="status">Đang mở trò chơi…</p>}>
       <Routes>
         <Route path="/dao-dung-sai" element={<DaoLanding />} />
+        {import.meta.env.DEV && DaoHostPreview && <Route path="/dao-dung-sai/preview/host" element={<DaoHostPreview />} />}
         <Route path="/dao-dung-sai/host/:code" element={<DaoHost />} />
         <Route path="/dao-dung-sai/join/:code" element={<DaoJoin />} />
         <Route path="/dao-dung-sai/play/:code" element={<DaoPlay />} />
