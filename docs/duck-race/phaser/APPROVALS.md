@@ -258,3 +258,7 @@ Phạm vi: chỉ bảng chọn Chạy riêng / Kéo bạn / Nhờ đẩy (và b�
 ## 2026-12-08 — Bỏ Sức bầy
 Owner: “bỏ cái góp và tiến trình đi, giờ chỉ tính logic cộng điểm, qua màn, không tính logic tiến trình 100% nữa...”
 Phạm vi: bỏ thanh Sức bầy, phần góp, thưởng Gió xuôi / phạt Bão cuối chặng và giải Đầu đàn. Chặng vẫn chuyển theo thời gian (60 giây). Mọi khoản cộng điểm (trả lời đúng, Chạy riêng, Kéo bạn, Nhờ đẩy, Trả ơn, thử thách, kho báu, Khiên, Ngôi sao, Gợi ý) giữ nguyên. Biểu tượng chặng hiện nguyên hình, không lấp dần. Điểm vẫn do server quyết định.
+
+## 2026-12-08 — Bỏ huy hiệu chặng, không theo chủ đề
+Owner: “bỏ huy hiệu chặng luôn, làm cho game không theo 1 chủ đề nào cả, chỉ đơn giản là quiz duck race”.
+Phạm vi: xoá `StageEmblem` (nón lá, lông vịt, chim bồ câu, con thuyền, hoa sen) khỏi HUD người chơi và host; bỏ chữ “Cuộc đua cả bầy / Cả bầy về đích” và “Đua Vịt Chiến Thuật”, tên hiển thị chỉ còn “Quiz Duck Race”; xoá trang dev `duck-unity-preview.html`. Tên chặng (Khởi động → Về đích), nền đồng quê và logo giữ nguyên.

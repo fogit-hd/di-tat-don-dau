@@ -1,4 +1,4 @@
-# Quiz Duck Race — Đua Vịt Chiến Thuật
+# Quiz Duck Race
 
 ## Two games, independent sessions
 

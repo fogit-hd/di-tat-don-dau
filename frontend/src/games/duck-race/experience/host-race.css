@@ -37,4 +37,4 @@
 @media(min-width:1001px){.q4-shell .q4-host-hud{padding-right:400px!important}}
 
 .q4-host-stage-badge .q4-host-stage{flex:1}
-@media(max-width:650px){.q4-host-hud{padding:44px 10px 4px;gap:8px;grid-template-columns:minmax(0,1fr) 56px}.q4-host-stage-badge{gap:8px}.q4-host-stage-badge .q4-emblem{width:44px!important;height:44px!important}}
+@media(max-width:650px){.q4-host-hud{padding:44px 10px 4px;gap:8px;grid-template-columns:minmax(0,1fr) 56px}}

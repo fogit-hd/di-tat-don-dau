@@ -12,7 +12,7 @@ function RoutePresentation() {
   const { pathname } = useLocation()
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = pathname.startsWith('/duck-race') ? 'Quiz Duck Race — Đua Vịt Chiến Thuật' : 'Chọn trò chơi'
+    document.title = pathname.startsWith('/duck-race') ? 'Quiz Duck Race' : 'Chọn trò chơi'
   }, [pathname])
   return null
 }

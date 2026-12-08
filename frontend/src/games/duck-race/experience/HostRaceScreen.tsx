@@ -5,16 +5,15 @@ import { usePresentationNow } from './usePresentationNow'
 import { WardrobePortrait } from './WardrobePortrait'
 import { PhaserView } from './PhaserView'
 import { clock } from './ui'
-import { StageEmblem } from './StageEmblem'
 import './host-race.css'
 
 const STAGES = ['Khởi động', 'Tăng tốc', 'Bứt phá', 'Nước rút', 'Về đích']
 
-function HostPresentation({snapshot:s,reduced}:{snapshot:RaceSnapshot;reduced:boolean}) {
+function HostPresentation({snapshot:s}:{snapshot:RaceSnapshot}) {
  const now=usePresentationNow(s),elapsed=elapsedTime(s,now)
  const stage=Math.min(4,Math.max(0,Math.floor(elapsed/60000)))
  return <><div className="q4-host-hud q4-hud">
-  <div className="q4-host-stage-badge"><StageEmblem stage={stage+1} size={64} reduced={reduced} label={`Chặng ${stage+1}`}/><div className="q4-host-stage"><span>Chặng {stage+1}/5</span><strong>{STAGES[stage]}</strong><ol aria-label="Năm chặng đường">{STAGES.map((name,i)=><li key={name} aria-label={`Chặng ${i+1}: ${name}`} aria-current={i===stage?'step':undefined} className={i<=stage?'is-lit':''}/>)}</ol></div></div>
+  <div className="q4-host-stage-badge"><div className="q4-host-stage"><span>Chặng {stage+1}/5</span><strong>{STAGES[stage]}</strong><ol aria-label="Năm chặng đường">{STAGES.map((name,i)=><li key={name} aria-label={`Chặng ${i+1}: ${name}`} aria-current={i===stage?'step':undefined} className={i<=stage?'is-lit':''}/>)}</ol></div></div>
   <time className="q4-host-clock" aria-label={s.phase==='countdown'?'Đếm ngược xuất phát':'Thời gian còn lại'}>{s.phase==='countdown'?Math.max(1,Math.ceil((s.startedAt-now)/1000)):clock(s.duration-elapsed)}</time>
  </div></>
 }
@@ -65,7 +64,7 @@ export const HostMinimap=memo(function HostMinimap({snapshot:s}:{snapshot:RaceSn
 
 export function HostRaceScreen({snapshot:s,now,reduced}:{snapshot:RaceSnapshot;now:number;reduced:boolean}) {
  return <div className="q4-host-play" data-reduced={reduced}>
-  <HostPresentation snapshot={s} reduced={reduced}/>
+  <HostPresentation snapshot={s}/>
   <div className="q4-host-arena-area"><div className="q4-arena q4-host-arena"><PhaserView input={{snapshot:s,now,host:true,reduced}}/>{s.phase==='countdown'&&<div className="q4-host-start" role="status">Cả bầy, xuất phát!</div>}{s.experience?.paused&&<div className="q4-paused" role="status">Trận đang tạm dừng</div>}</div><HostMinimap snapshot={s}/></div>
   <HostLeaderboard snapshot={s} reduced={reduced}/>
  </div>

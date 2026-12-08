@@ -148,7 +148,7 @@ function DuckRaceScreen() {
       links={[{label:'Chọn game',to:'/'},{label:'Cách chơi',onClick:()=>setRules(true)}]}
       onCreate={()=>void create()} onAccount={()=>{if(hostSession){void logout().catch(e=>setError(e.message))}else{setLoginIntent('login');setLoginOpen(true)}}}/> : <header className="dq-nav">
       <Link className="dq-brand" to="/duck-race"><img src="/assets/duck-race/duckee/yellow/idle/0.png" alt="" draggable="false" /><img className="dq-lettering-image" src="/assets/duck-race/lettering-ai-v5/brand-title.svg" width="260" height="128" alt="Quiz Duck Race" draggable="false"/></Link>
-      <div className="dq-nav-center">{code ? <><span className={`dq-dot ${connected ? 'is-online' : ''}`} /><span><S text="Phòng"/> <strong>{code}</strong></span></> : <span><S text="Đua Vịt Chiến Thuật"/></span>}</div>
+      <div className="dq-nav-center">{code ? <><span className={`dq-dot ${connected ? 'is-online' : ''}`} /><span><S text="Phòng"/> <strong>{code}</strong></span></> : <span><S text="Quiz Duck Race"/></span>}</div>
       <div className="dq-nav-actions">{racing ? <strong className="dq-clock">{clock(snap!.endsAt - now)}</strong> : <button className="dq-link" onClick={() => setRules(true)}><S text="Cách chơi" bold/></button>}<Link className="dq-link" to="/"><S text="Đổi game"/></Link></div>
     </header>}
     {loginOpen&&<GoogleHostLogin brand={{src:"/assets/duck-race/lettering-ai-v5/brand-title.svg",title:"Quiz Duck Race"}} intent={loginIntent} onClose={()=>setLoginOpen(false)} onSuccess={({token})=>{setHostSession(token);setLoginOpen(false);if(loginIntent==='create')void create(true)}}/>}

@@ -284,4 +284,4 @@ body.q4-body{margin:0;overflow:hidden;background:#143b2d}
 
 .q4-stage-badge,.q4-host-stage-badge{display:flex;align-items:center;gap:12px;min-width:0}
 .q4-stage-badge .q4-stage{min-width:0;flex:1}
-@media(max-width:900px){.q4-stage-badge{gap:8px}.q4-stage-badge .q4-emblem{width:40px!important;height:40px!important}}
+
