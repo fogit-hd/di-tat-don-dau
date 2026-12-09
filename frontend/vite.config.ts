@@ -109,6 +109,7 @@ export default defineConfig(({ mode }) => {
       '/dao-dung-sai-socket': { target, ws: true, changeOrigin: true },
       '/that-hay-bia-socket': { target, ws: true, changeOrigin: true },
       '/chiem-dat-socket': { target, ws: true, changeOrigin: true },
+      '/phien-cho-socket': { target, ws: true, changeOrigin: true },
       '/api': { target, changeOrigin: true },
       '/health': { target, changeOrigin: true },
       '/socket.io': { target, ws: true, changeOrigin: true },

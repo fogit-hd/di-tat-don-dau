@@ -1,6 +1,6 @@
 # Party games — tiến độ (file bàn giao giữa các phiên)
 
-Cập nhật lần cuối: 2026-12-09T06:30+07:00
+Cập nhật lần cuối: 2026-12-09T11:05+07:00
 
 Worktree: `C:\Users\PHONG\Desktop\Coding_Proj\chip-game-party`, nhánh `feat/party-games` (cắt từ origin/main 5378432).
 Lộ trình: `docs/party-games/ROADMAP.md`. Làm từng game một; xong đủ 6 bước "xong" mới sang game sau.
@@ -46,11 +46,9 @@ Không đụng `frontend/src/games/duck-race`, `backend/src/games/duck-race` (m�
 - [x] Bản thiết kế: `design-preview/party/phien-cho.html` (gitignored)
 - [x] Backend engine + test (commit 673f6c5, sửa cân bằng ở e823a6d; 45 test)
 - [x] Bot: 49 bot hết 6 phiên, 578 thao tác, 0 lỗi. Chưa có trần: nhất 29.480 / trung vị 1.230 (người dẫn đầu bỏ xa). Có trần: nhất 4.170 / trung vị 1.200, top 5 cách nhau dưới 500 (e823a6d)
-- [ ] Frontend host/điện thoại + thẻ hub — **Claude đang tự viết, dở dang, CHƯA commit** (file nằm trên đĩa trong `frontend/src/games/phien-cho/`). Spec: `docs/party-games/briefs/phien-cho-frontend.md`. Mẫu: `frontend/src/games/chiem-dat/`.
-  - Đã viết: `contracts.ts`, `room.ts`, `market.ts` (formatCoins "2.340 xu", multiplierLabel "×2,5", profitHint, clampBid, quickBids, BID_CAP=500), `StageArt.tsx` (Coin, Roof, LotCard, MarketArt), `PcLanding.tsx`, `PcJoin.tsx`, `PcHost.tsx`.
-  - Còn thiếu: `PcHostScene.tsx` (export `PcHostScene` + `PcHostFinished`; sân khấu trái có Roof/LotCard/quầy gỗ, cột phải "Nhà buôn giàu nhất" top 8; question: dãy người mua 8 + "và N người khác", "Giá thấp nhất mua được"; settle: ✓/✗ ±xu, "N người không mua đã đúng (+50 xu)"; finished: bục 3 + hạng 4–10 hai cột), `host-fixture.ts`, `PcHostPreview.tsx`, `PcPlay.tsx`, `PcPlayerControls.tsx` (bid: slider 0..maxBid bước 10, nút nhanh, ô số, gợi ý lãi/lỗ, "Chốt giá N xu", lỗi 422 inline; answer; kết quả), `pc.css` (tiền tố `pc-`, tông chợ đêm: thatch #c99a4b, gỗ #7a4b25/#a8703c, vải #f6ead0, mực #2d1e10, đèn #d8402f, xu #e9b83b, nền #2a1d14), `frontend/public/phien-cho.svg`, nối dây App.tsx + vite proxy `/phien-cho-socket` + thẻ GameHub + game-hub.css, `scripts/pc-party.test.mjs`.
-- [ ] Test trình duyệt (điện thoại 375px + bot), chụp `/phien-cho/preview/host?phase=show|bid|question|settle|finished&n=30`
-- [ ] Commit, push
+- [x] Frontend host/điện thoại + thẻ hub (Claude tự viết). Xem thử DEV: `/phien-cho/preview/host?phase=countdown|show|bid|question|settle|finished&n=N`; đã chụp 1280/1366/1920. Có dãy xu "đã trả giá", huy hiệu top 3, thống kê chợ, mưa xu và chồng xu trên bục.
+- [x] Test trình duyệt: phòng PD9D153, 1 người thật (375px) + 8 bot, hết 6 phiên, 95 thao tác, 0 lỗi. Đã kiểm: trả giá, hụt chỗ (giá thấp nhất mua được 310), +50 xu khi không mua mà đúng, bục vinh danh. Đã sửa lỗi rê chuột làm nút đáp án vàng như đã chọn.
+- [x] Commit — **game 4 xong**
 
 ## Game 5 — Mật Thư (`mat-thu`)
 
@@ -58,8 +56,9 @@ Không đụng `frontend/src/games/duck-race`, `backend/src/games/duck-race` (m�
 
 ## Bước tiếp theo
 
-1. Claude viết nốt các file frontend còn thiếu ở trên (tự viết, không giao Codex). Chạy gate, khởi động lại Vite (vì đổi `vite.config.ts`) và máy chủ 4607, chụp màn preview, test điện thoại + bot, rồi commit.
-2. Game 5 Mật Thư: bản thiết kế → backend (brief Codex) → bot → frontend → test → commit.
+Người dùng (2026-12-09): tự động lặp sang các game còn lại, đề cao **sáng tạo, thi đua, hình ảnh cuốn hút**.
+1. Game 5 Mật Thư: bản thiết kế → backend + test → bot → frontend → test trình duyệt → commit.
+2. Game 6 Trống Đồng: cùng quy trình.
 
 Gate: `cd backend && npm run build && npm test`; `cd frontend && npm run lint && npm run build`; `node scripts/check-game-boundaries.cjs`; `node scripts/<x>-party.test.mjs` cho từng game.
 
