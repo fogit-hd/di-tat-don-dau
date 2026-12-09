@@ -52,13 +52,21 @@ Không đụng `frontend/src/games/duck-race`, `backend/src/games/duck-race` (m�
 
 ## Game 5 — Mật Thư (`mat-thu`)
 
-- [x] Luật nháp: `docs/party-games/mat-thu.md` (chưa làm gì thêm; chỉ bắt đầu sau khi game 4 xong)
+- [x] Luật: `docs/party-games/mat-thu.md` (đội 3–5 người, 8 mật thư: thường → đọc ngược → tráo khoá; Rương vàng +30; mảnh dự phòng khi còn 20 giây, điểm chia đôi)
+- [x] Backend engine + test (commit 6f0d87a; 26 test, có tên đồng đội trong view)
+- [x] Bot: 49 bot, 13 đội, hết 8 mật thư, 96 thao tác, 0 lỗi. 72 rương mở / 24 khoá chặt / 8 rương vàng; điểm đội từ 591 đến 1148, rương vàng chia cho 6 đội khác nhau
+- [x] Frontend host/điện thoại + thẻ hub (Claude tự viết): rừng đêm, lửa trại, rương gỗ có 7 trạng thái (đang giải, đã gửi, dự phòng, mở, vàng, khoá chặt), thẻ vai, mảnh thư có ký hiệu SVG, bàn khoá chọn rồi xác nhận. Xem thử DEV: `/mat-thu/preview/host?phase=countdown|brief|solve|reveal|finished&n=N`
+- [x] Test trình duyệt: phòng M266D90, 1 người thật (375px) + 11 bot, 3 đội. Đã kiểm: chia đội, vai xoay vòng, mảnh thư, xin mảnh dự phòng rồi mở đúng (+53 = chia đôi), kết thúc sớm, bục vinh danh. Sửa lỗi: nút dự phòng không hiện vì server chỉ gửi view khi có sự kiện; nay điện thoại tự tính theo đồng hồ, server vẫn kiểm tra.
+- [x] Commit — **game 5 xong**
+
+## Game 6 — Trống Đồng (`trong-dong`)
+
+- [ ] Luật, backend, bot, frontend, test trình duyệt
 
 ## Bước tiếp theo
 
 Người dùng (2026-12-09): tự động lặp sang các game còn lại, đề cao **sáng tạo, thi đua, hình ảnh cuốn hút**.
-1. Game 5 Mật Thư: bản thiết kế → backend + test → bot → frontend → test trình duyệt → commit.
-2. Game 6 Trống Đồng: cùng quy trình.
+1. Game 6 Trống Đồng: luật → backend + test → bot → frontend → test trình duyệt → commit.
 
 Gate: `cd backend && npm run build && npm test`; `cd frontend && npm run lint && npm run build`; `node scripts/check-game-boundaries.cjs`; `node scripts/<x>-party.test.mjs` cho từng game.
 

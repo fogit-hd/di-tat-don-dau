@@ -68,7 +68,7 @@ describe('Mật Thư engine', () => {
     for (const id of holders) { const v = pv(f, id); expect(v.prompt).toBeUndefined(); expect(v.correctOptionId).toBeUndefined(); expect(JSON.stringify(v)).not.toContain('correctKey') }
     expect(holders.map(id => pv(f, id).fragments.length).sort()).toEqual([1, 1, 2])
     const kh = pv(f, keyholder(f)); expect(kh.isKeyholder).toBe(true); expect(kh.keys).toHaveLength(4); expect(kh.backupAvailable).toBe(false)
-    expect(pv(f, p.readerId).roles).toHaveLength(4)
+    expect(pv(f, p.readerId).roles).toHaveLength(4); expect(pv(f, p.readerId).roles[0].name).toMatch(/^Bạn /); expect(pv(f, p.readerId).team.memberNames).toHaveLength(4)
   })
   it('hides fragments during brief and on the public host screen', () => {
     const f = fixture(4); f.e.act(f.state, host, { type: 'start' }, 0); advance(f)

@@ -67,6 +67,7 @@ async function loadBank() {
     }
   } catch (e) { log('WARN', '', `Không đọc được đáp án (${e.message}); bot đoán ngẫu nhiên.`) }
 }
+const teamTables = new Map() // mật thư: team+round -> what the team has said aloud
 const strategies = {
   'dao-dung-sai'(bot, view, send) {
     const g = view.game
@@ -182,6 +183,51 @@ const strategies = {
       const wait = Math.max(300, Math.min(left() - 900, between(1500, 9000) * bot.speed))
       setTimeout(() => void send({ type: 'answer', round: g.round, optionId: pick.id }, `phiên ${g.round}: chọn "${pick.text.slice(0, 40)}"`), wait)
     }
+  },
+  'mat-thu'(bot, view, send) {
+    const g = view.game
+    const left = () => (g.deadline ?? Date.now() + 40000) - (Date.now() + bot.offset)
+    if (g.phase === 'reveal' && g.result && bot.loggedRound !== g.round) {
+      bot.loggedRound = g.round
+      if (g.isKeyholder) log('BOT', bot.name, `mật thư ${g.round} (${g.cipher}) · đội ${g.team.name}: ${g.result.correct ? `MỞ ĐƯỢC +${g.result.points}${g.result.golden ? ' · RƯƠNG VÀNG' : ''}` : 'khoá chặt'} · tổng ${g.team.score + (g.result.points || 0)}`)
+    }
+    if (g.phase === 'finished' && !bot.done) { bot.done = true; if (g.team) log('BOT', bot.name, `kết thúc: đội ${g.team.name} hạng ${g.team.rank}, ${g.team.score} điểm, ${g.team.golden} rương vàng`) }
+    if (g.paused || !g.active || g.phase !== 'solve' || !g.team) return
+    // Team talk: each bot reads its piece aloud after a human-like delay into a shared table.
+    const key = `${g.team.id}:${g.round}`, table = teamTables.get(key) ?? { fragments: new Map(), prompt: null, colorMap: null, skill: [] }
+    teamTables.set(key, table)
+    if (bot.spoke !== key) {
+      bot.spoke = key; table.skill.push(bot.skill)
+      setTimeout(() => {
+        if (g.prompt) table.prompt = g.prompt
+        if (g.colorMap) table.colorMap = Object.fromEntries(g.colorMap.map(m => [m.symbol, m.color]))
+        for (const f of g.fragments ?? []) table.fragments.set(f.symbol, g.cipher === 'reversed' ? f.text.split(/\s+/).reverse().join(' ') : f.text)
+      }, between(1500, 7000) * bot.speed)
+    }
+    if (!g.isKeyholder || g.submitted || bot.unlocking === key) return
+    bot.unlocking = key
+    const round = g.round
+    const decide = () => {
+      const now = bot.view?.game
+      if (!now || now.round !== round || now.phase !== 'solve' || now.submitted) return
+      const remaining = (now.deadline ?? 0) - (Date.now() + bot.offset)
+      const ready = table.prompt && table.fragments.size === 4 && (now.cipher !== 'swapped' || table.colorMap)
+      if (now.backupOptions) {
+        const truth = correctText.get(table.prompt) ?? null
+        const pick = now.backupOptions.find(o => o.text === truth && Math.random() < .9) ?? pickOne(now.backupOptions)
+        return void send({ type: 'unlock', round, key: pick.key }, `mật thư ${round}: mở bằng mảnh dự phòng`)
+      }
+      if (!ready) {
+        if (!now.backup && remaining < 15000) return void send({ type: 'backup', round }, `mật thư ${round}: xin mảnh dự phòng`).then(() => setTimeout(decide, 1500))
+        return void setTimeout(decide, 1000)
+      }
+      const teamSkill = table.skill.reduce((a, b) => a + b, 0) / table.skill.length
+      const truth = correctText.get(table.prompt)
+      const symbol = [...table.fragments].find(([, text]) => text === truth && Math.random() < Math.min(.95, teamSkill + .1))?.[0] ?? pickOne([...table.fragments.keys()])
+      const keyToPress = now.cipher === 'swapped' ? table.colorMap[symbol] : symbol
+      setTimeout(() => void send({ type: 'unlock', round, key: keyToPress }, `mật thư ${round}: mở rương bằng ${keyToPress}`), between(800, 3000) * bot.speed)
+    }
+    setTimeout(decide, 1000)
   },
 }
 const strategy = strategies[SLUG]

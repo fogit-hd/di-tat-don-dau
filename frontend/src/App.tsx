@@ -22,6 +22,11 @@ const PcHost = lazy(() => import('./games/phien-cho/PcHost'))
 const PcJoin = lazy(() => import('./games/phien-cho/PcJoin'))
 const PcPlay = lazy(() => import('./games/phien-cho/PcPlay'))
 const PcHostPreview = import.meta.env.DEV ? lazy(() => import('./games/phien-cho/PcHostPreview')) : null
+const MtLanding = lazy(() => import('./games/mat-thu/MtLanding'))
+const MtHost = lazy(() => import('./games/mat-thu/MtHost'))
+const MtJoin = lazy(() => import('./games/mat-thu/MtJoin'))
+const MtPlay = lazy(() => import('./games/mat-thu/MtPlay'))
+const MtHostPreview = import.meta.env.DEV ? lazy(() => import('./games/mat-thu/MtHostPreview')) : null
 const HostPreview = lazy(() => import('./games/duck-race/experience/HostPreview.tsx').then(m => ({ default: m.HostPreview })))
 const StrategyPreview = lazy(() => import('./games/duck-race/experience/StrategyPreview.tsx').then(m => ({ default: m.StrategyPreview })))
 const PhaserPreview = lazy(() => import('./games/duck-race/phaser/PhaserPreview.tsx').then(m => ({ default: m.PhaserPreview })))
@@ -30,7 +35,7 @@ function RoutePresentation() {
   const { pathname } = useLocation()
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = pathname.startsWith('/phien-cho') ? 'Phiên Chợ Tri Thức' : pathname.startsWith('/chiem-dat') ? 'Chiếm Đất' : pathname.startsWith('/that-hay-bia') ? 'Thật hay Bịa' : pathname.startsWith('/dao-dung-sai') ? 'Đảo Đúng Sai' : pathname.startsWith('/duck-race') ? 'Quiz Duck Race — Đua Vịt Chiến Thuật' : 'Chọn trò chơi'
+    document.title = pathname.startsWith('/mat-thu') ? 'Mật Thư' : pathname.startsWith('/phien-cho') ? 'Phiên Chợ Tri Thức' : pathname.startsWith('/chiem-dat') ? 'Chiếm Đất' : pathname.startsWith('/that-hay-bia') ? 'Thật hay Bịa' : pathname.startsWith('/dao-dung-sai') ? 'Đảo Đúng Sai' : pathname.startsWith('/duck-race') ? 'Quiz Duck Race — Đua Vịt Chiến Thuật' : 'Chọn trò chơi'
   }, [pathname])
   return null
 }
@@ -51,6 +56,11 @@ export default function App() {
         <Route path="/phien-cho/host/:code" element={<PcHost />} />
         <Route path="/phien-cho/join/:code" element={<PcJoin />} />
         <Route path="/phien-cho/play/:code" element={<PcPlay />} />
+        <Route path="/mat-thu" element={<MtLanding />} />
+        {import.meta.env.DEV && MtHostPreview && <Route path="/mat-thu/preview/host" element={<MtHostPreview />} />}
+        <Route path="/mat-thu/host/:code" element={<MtHost />} />
+        <Route path="/mat-thu/join/:code" element={<MtJoin />} />
+        <Route path="/mat-thu/play/:code" element={<MtPlay />} />
         <Route path="/that-hay-bia" element={<ThbLanding />} />
         {import.meta.env.DEV && ThbHostPreview && <Route path="/that-hay-bia/preview/host" element={<ThbHostPreview />} />}
         <Route path="/that-hay-bia/host/:code" element={<ThbHost />} />

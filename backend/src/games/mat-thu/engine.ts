@@ -16,7 +16,7 @@ export type Cipher = 'plain' | 'reversed' | 'swapped'
 export type MatThuPhase = 'lobby' | 'countdown' | 'brief' | 'solve' | 'reveal' | 'finished'
 export const cipherFor = (round: number): Cipher => round >= 7 ? 'swapped' : round >= 4 ? 'reversed' : 'plain'
 
-type Member = { id: string; active: boolean; teamId: string | null; order: number }
+type Member = { id: string; name: string; active: boolean; teamId: string | null; order: number }
 type Attempt = { key: string; at: number; correct: boolean; points: number; golden: boolean }
 type Puzzle = {
   readerId: string; keyholderId: string
@@ -164,7 +164,7 @@ export function createEngine({ questions, random = Math.random }: { questions: r
       if (s.phase === 'finished') throw new HttpError(409, 'Ván chơi đã kết thúc.')
       if (s.players.some(old => old.id === p.id)) return
       if (s.players.length >= 50) throw new HttpError(409, 'Phòng đã đủ 50 người.')
-      s.players.push({ id: p.id, active: false, teamId: null, order: s.players.length })
+      s.players.push({ id: p.id, name: p.name, active: false, teamId: null, order: s.players.length })
     },
     act(s: MatThuState, actor: PartyActor, action: MatThuAction, now: number) {
       tick(s, now)
@@ -220,11 +220,11 @@ export function createEngine({ questions, random = Math.random }: { questions: r
     playerView(s: MatThuState, id: string, now: number) {
       const p = member(s, id), team = teamOf(s, id), puzzle = team?.puzzle, cipher = cipherFor(Math.max(1, s.round))
       const base = { ...clock(s), active: p.active,
-        ...(team ? { team: { id: team.id, name: team.name, memberIds: [...team.memberIds], score: team.score, golden: team.golden, rank: ranking(s).find(r => r.id === team.id)!.rank } } : {}) }
+        ...(team ? { team: { id: team.id, name: team.name, memberIds: [...team.memberIds], memberNames: team.memberIds.map(mid => s.players.find(m => m.id === mid)?.name ?? 'Người chơi'), score: team.score, golden: team.golden, rank: ranking(s).find(r => r.id === team.id)!.rank } } : {}) }
       if (!puzzle || !(['brief', 'solve', 'reveal'] as MatThuPhase[]).includes(s.phase)) return base
       const role = puzzle.readerId === id ? 'reader' : 'holder', isKeyholder = puzzle.keyholderId === id
       const mine = puzzle.holders.filter(h => h.id === id).flatMap(h => h.optionIds)
-      const roles = team!.memberIds.map(mid => ({ id: mid, role: puzzle.readerId === mid ? 'reader' : 'holder', keyholder: puzzle.keyholderId === mid,
+      const roles = team!.memberIds.map(mid => ({ id: mid, name: s.players.find(m => m.id === mid)?.name ?? 'Người chơi', role: puzzle.readerId === mid ? 'reader' : 'holder', keyholder: puzzle.keyholderId === mid,
         symbols: puzzle.holders.filter(h => h.id === mid).flatMap(h => h.optionIds.map(o => puzzle.symbolOf[o])) }))
       const secret = s.phase === 'brief' ? {} : {
         ...(role === 'reader' ? { prompt: s.current!.prompt, ...(cipher === 'swapped' ? { colorMap: SYMBOLS.map(sym => ({ symbol: sym, color: puzzle.colorOf[sym] })) } : {}) } : {}),
