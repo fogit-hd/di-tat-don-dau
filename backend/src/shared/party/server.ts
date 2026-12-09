@@ -8,12 +8,13 @@ import { z } from 'zod'
 import { requireHostUser } from '../auth'
 import { HttpError } from '../http-error'
 import { allowedOrigins } from '../server-config'
+import { AVATARS, pickAvatar, type AvatarId } from './avatars'
 import type { PartyActor, PartyGame, PartyHostEnvelope, PartyPlayerEnvelope } from './types'
 
-type Member = { id: string; name: string; token: string; joinId?: string; sockets: Set<string> }
+type Member = { id: string; name: string; avatar: AvatarId; token: string; joinId?: string; sockets: Set<string> }
 type Room<S> = { code: string; hostToken: string; state: S; players: Member[]; lastActivity: number }
 const IDLE_MS = 2 * 60 * 60 * 1000
-const joinSchema = z.object({ name: z.string().trim().min(1).max(24), joinId: z.string().uuid().optional() }).strict()
+const joinSchema = z.object({ name: z.string().trim().min(1).max(24), avatar: z.enum(AVATARS).optional(), joinId: z.string().uuid().optional() }).strict()
 const socketSchema = z.object({ code: z.string().max(7), token: z.string().length(48) })
 
 export function createPartyServer<S, A>(http: HttpServer, game: PartyGame<S, A>) {
@@ -64,11 +65,11 @@ export function createPartyServer<S, A>(http: HttpServer, game: PartyGame<S, A>)
   type Body = Omit<PartyHostEnvelope, 'serverTime'> | Omit<PartyPlayerEnvelope, 'serverTime'>
   function view(room: Room<S>, actor: PartyActor, now: number): Body {
     if (actor.kind === 'host') return {
-      roster: { players: room.players.map(p => ({ id: p.id, name: p.name, connected: p.sockets.size > 0 })) },
+      roster: { players: room.players.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, connected: p.sockets.size > 0 })) },
       game: game.hostView(room.state, now),
     }
     const p = room.players.find(p => p.id === actor.id)!
-    return { me: { id: p.id, name: p.name }, game: game.playerView(room.state, p.id, now) }
+    return { me: { id: p.id, name: p.name, avatar: p.avatar }, game: game.playerView(room.state, p.id, now) }
   }
   function flush(room: Room<S>, now: number) {
     const encoded = new Map<string, { data: Body; json: string }>()
@@ -123,13 +124,13 @@ export function createPartyServer<S, A>(http: HttpServer, game: PartyGame<S, A>)
   app.post(`${prefix}/rooms/:code/join`, roomRoute((room, req, res, now) => {
     const body = joinSchema.parse(req.body)
     const old = body.joinId ? room.players.find(p => p.joinId === body.joinId) : undefined
-    if (old) { room.lastActivity = now; res.json({ token: old.token, playerId: old.id }); return }
+    if (old) { if (body.avatar) old.avatar = body.avatar; room.lastActivity = now; flush(room, now); res.json({ token: old.token, playerId: old.id }); return }
     if (game.phase(room.state) === 'finished') throw new HttpError(409, 'Ván chơi đã kết thúc.')
     if (room.players.length >= game.maxPlayers) throw new HttpError(409, 'Phòng đã đủ người.')
     const key = body.name.normalize('NFC').toLocaleLowerCase('vi')
     if (room.players.some(p => p.name.normalize('NFC').toLocaleLowerCase('vi') === key)) throw new HttpError(409, 'Tên này đã có trong phòng. Hãy chọn tên khác.')
-    const p: Member = { id: randomUUID(), name: body.name, token: credential(), joinId: body.joinId, sockets: new Set() }
-    game.join(room.state, { id: p.id, name: p.name }, now)
+    const p: Member = { id: randomUUID(), name: body.name, avatar: pickAvatar(room.players.map(m => m.avatar), body.avatar), token: credential(), joinId: body.joinId, sockets: new Set() }
+    game.join(room.state, { id: p.id, name: p.name, avatar: p.avatar }, now)
     room.players.push(p); credentials.add(p.token); room.lastActivity = now; flush(room, now)
     res.json({ token: p.token, playerId: p.id })
   }))

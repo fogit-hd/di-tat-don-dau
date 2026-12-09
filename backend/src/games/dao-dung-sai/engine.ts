@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { HttpError } from '../../shared/http-error'
 import { QUESTIONS } from '../../shared/questions/bank'
 import type { QuestionDef } from '../../shared/questions/types'
-import type { PartyActor, PartyGame, PartyPlayer, PartyPhase } from '../../shared/party/types'
+import type { PartyActor, PartyGame, PartyJoiner, PartyPhase } from '../../shared/party/types'
 
 export type DaoPhase = 'lobby' | 'countdown' | 'question' | 'reveal' | 'finished'
 export type IslandState = 'island' | 'sea'
@@ -126,7 +126,7 @@ export function createEngine({ questions, random = Math.random }: { questions: r
     slug: 'dao-dung-sai', codePrefix: 'S', title: 'Đảo Đúng Sai', minPlayers: 2, maxPlayers: 50, actionSchema,
     create(_now: number): DaoState { return { phase: 'lobby', round: 0, deadline: null, pausedAt: null, players: [], rounds: [] } },
     phase(s: DaoState): PartyPhase { return s.phase === 'lobby' || s.phase === 'finished' ? s.phase : 'running' },
-    join(s: DaoState, p: PartyPlayer, now: number) {
+    join(s: DaoState, p: PartyJoiner, now: number) {
       tick(s, now)
       if (s.phase === 'finished') throw new HttpError(409, 'Ván chơi đã kết thúc.')
       if (s.players.some(old => old.id === p.id)) return

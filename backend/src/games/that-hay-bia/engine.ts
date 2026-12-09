@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { HttpError } from '../../shared/http-error'
 import { QUESTIONS } from '../../shared/questions/bank'
 import type { QuestionDef } from '../../shared/questions/types'
-import type { PartyActor, PartyGame, PartyPhase, PartyPlayer } from '../../shared/party/types'
+import type { PartyActor, PartyGame, PartyPhase, PartyJoiner } from '../../shared/party/types'
 
 export type BiaPhase = 'lobby' | 'countdown' | 'write' | 'vote' | 'reveal' | 'finished'
 export type RoundResult = { correctVote: boolean; fooledCount: number; gained: number; knewIt: boolean }
@@ -170,7 +170,7 @@ export function createEngine({ questions, random = Math.random }: { questions: r
     slug: 'that-hay-bia', codePrefix: 'B', title: 'Thật hay Bịa', minPlayers: 3, maxPlayers: 50, actionSchema,
     create(_now: number): BiaState { return { phase: 'lobby', round: 0, deadline: null, pausedAt: null, players: [], rounds: [], cards: [] } },
     phase(s: BiaState): PartyPhase { return s.phase === 'lobby' || s.phase === 'finished' ? s.phase : 'running' },
-    join(s: BiaState, p: PartyPlayer, now: number) {
+    join(s: BiaState, p: PartyJoiner, now: number) {
       tick(s, now)
       if (s.phase === 'finished') throw new HttpError(409, 'Ván chơi đã kết thúc.')
       if (s.players.some(old => old.id === p.id)) return

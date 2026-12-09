@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { HttpError } from '../../shared/http-error'
 import { QUESTIONS } from '../../shared/questions/bank'
 import type { QuestionDef } from '../../shared/questions/types'
-import type { PartyActor, PartyGame, PartyPhase, PartyPlayer } from '../../shared/party/types'
+import type { PartyActor, PartyGame, PartyPhase, PartyJoiner } from '../../shared/party/types'
 
 export type TeamId = 'lua' | 'sen' | 'tre' | 'song'
 export type ChiemDatPhase = 'lobby' | 'countdown' | 'question' | 'plant' | 'resolve' | 'finished'
@@ -205,7 +205,7 @@ export function createEngine({ questions, random = Math.random }: { questions: r
         rounds: [], snapshot: [], targets: {}, reserves: [], events: [], strengths: [] }
     },
     phase(s: ChiemDatState): PartyPhase { return s.phase === 'lobby' || s.phase === 'finished' ? s.phase : 'running' },
-    join(s: ChiemDatState, p: PartyPlayer, now: number) {
+    join(s: ChiemDatState, p: PartyJoiner, now: number) {
       tick(s, now)
       if (s.phase === 'finished') throw new HttpError(409, 'Ván chơi đã kết thúc.')
       if (s.players.some(old => old.id === p.id)) return

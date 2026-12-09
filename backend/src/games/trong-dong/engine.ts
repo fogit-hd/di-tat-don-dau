@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { HttpError } from '../../shared/http-error'
 import { QUESTIONS } from '../../shared/questions/bank'
 import type { QuestionDef } from '../../shared/questions/types'
-import type { PartyActor, PartyGame, PartyPhase, PartyPlayer } from '../../shared/party/types'
+import type { PartyActor, PartyGame, PartyPhase, PartyJoiner } from '../../shared/party/types'
 
 export const TOTAL_SECTIONS = 6
 export const LEAD_SLOTS = 8, PATTERN_SLOTS = 16, TAIL_SLOTS = 2
@@ -170,7 +170,7 @@ export function createEngine({ questions, random = Math.random }: { questions: r
       return { phase: 'lobby', section: 0, deadline: null, pausedAt: null, startAt: null, questionAt: null, players: [], patterns: [], questions: [], resonance: null, soulTarget: SOUL_START }
     },
     phase(s: TrongDongState): PartyPhase { return s.phase === 'lobby' || s.phase === 'finished' ? s.phase : 'running' },
-    join(s: TrongDongState, p: PartyPlayer, now: number) {
+    join(s: TrongDongState, p: PartyJoiner, now: number) {
       tick(s, now)
       if (s.phase === 'finished') throw new HttpError(409, 'Ván chơi đã kết thúc.')
       if (s.players.some(old => old.id === p.id)) return

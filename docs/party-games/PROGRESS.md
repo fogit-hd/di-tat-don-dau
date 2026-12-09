@@ -82,3 +82,16 @@ Cách test cục bộ:
 4. Muốn dừng máy chủ cũ thì tìm PID bằng `netstat -ano | grep 4607` rồi `taskkill //PID <pid> //F`.
 
 Lưu ý font: Georgia không hiển thị đúng chữ "ầ"; dùng `"Noto Serif","Times New Roman",Cambria,serif`.
+
+## Đợt đồng bộ — nhân vật dùng chung + thang điểm chung (đang làm, 2026-12-09)
+
+Yêu cầu của chủ dự án: 6 game đang tính điểm và hiển thị người chơi mỗi game một kiểu; cần đồng bộ như Blooket/Kahoot. Nhân vật dùng chung, **mỗi nhân vật phải có điểm nhấn riêng**, làm ở mức chuyên nghiệp (được dồn nhiều usage). Sau đó chơi thử như người thật từng game, kiểm tra logic, ổn thì sang game mới.
+
+Đã có skill hỗ trợ (cài toàn cục ở `~/.agents/skills`): `character-design`, `svg-character-animation`. Skill `svg-illustration` (narumiruna) cài không được: tên trong repo khác, cần tìm lại.
+
+- [x] Backend: `backend/src/shared/party/avatars.ts` (12 linh vật: trau, meo, ca-chep, chim-lac, rua, voi, khi, ga, cu, tho, ho, rong; `pickAvatar` chọn con ít người dùng nhất). `server.ts` nhận `avatar` khi vào phòng (zod enum), lưu vào Member, trả trong `roster.players[].avatar` và `me.avatar`; vào lại có thể đổi. `types.ts` thêm `PartyJoiner` cho hook `join`. Thêm test trong `server.test.ts`. tsc đạt; test party core 8/8 (trước khi thêm test mới, cần chạy lại).
+- [ ] Thiết kế bộ nhân vật (dùng skill character-design): mỗi con có bóng đen dễ nhận, một điểm nhấn riêng (đồ vật hoặc nét đặc trưng), bảng màu riêng, 3 biểu cảm (bình thường / vui khi đúng / buồn khi sai), chuyển động nhỏ khi nhàn rỗi, tôn trọng prefers-reduced-motion. Bản phác ban đầu trong chat chỉ là mặt tròn + tai, chưa đạt.
+- [ ] Frontend dùng chung: `frontend/src/shared/party/avatars.ts` + `Avatar.tsx` (SVG), ô chọn linh vật trong `PartyJoin` (lưu vào session), roster trong `PartyLobby` hiện linh vật.
+- [ ] Thang điểm chung: `backend/src/shared/party/scoring.ts` — câu đúng = 500 + tối đa 500 theo thời gian còn lại; chuỗi đúng +100 mỗi câu, tối đa +500; thưởng riêng của game quy về cùng thang. Áp vào 6 engine (dao-dung-sai, that-hay-bia, chiem-dat, phien-cho (ví tiền — cần xem lại), mat-thu, trong-dong) và sửa test.
+- [ ] Từng game: hiện linh vật ở bảng xếp hạng, bục vinh danh, đầu màn điện thoại (host lấy avatar từ `packet.roster` theo id, điện thoại từ `me.avatar`).
+- [ ] Chơi thử từng game như người thật + bot, chạy gate, commit, push.

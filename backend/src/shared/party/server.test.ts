@@ -76,6 +76,14 @@ afterEach(async () => {
 })
 
 describe('reusable party transport', () => {
+  it('gives each member a mascot: the chosen one, else the least used, and rejects unknown ids', async () => {
+    const r = await room(), path = `/rooms/${r.code}`
+    await request(path + '/join', { name: 'An', avatar: 'ho' })
+    await request(path + '/join', { name: 'Bình' })
+    const roster = (await request(path, undefined, r.hostToken)).data.roster.players
+    expect(roster[0].avatar).toBe('ho'); expect(roster[1].avatar).not.toBe('ho')
+    expect((await request(path + '/join', { name: 'Chi', avatar: 'unicorn' })).status).toBe(400)
+  })
   it('sends immediate private socket envelopes, tracks multiple tabs, and suppresses identical JSON', async () => {
     const r = await room(), path = `/rooms/${r.code}`
     const p = (await request(path + '/join', { name: 'An' })).data
