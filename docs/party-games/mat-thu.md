@@ -30,14 +30,15 @@ Giống trò "mật thư" ở trại hè: mỗi đội có một chiếc rương
 1. **Phát thư (3 giây).** Màn host đếm ngược. Điện thoại báo vai của mình.
 2. **Giải (40 giây).**
    - Cả đội nói chuyện. Người mở khoá bấm một nút rồi xác nhận.
-   - Từ giây thứ 20, người mở khoá có nút **"Xin mảnh dự phòng"**: thấy toàn bộ phương án ngay trên máy mình, nhưng điểm vòng đó giảm một nửa. Nút này cứu đội khi có người rớt mạng.
+   - Khi còn 20 giây, người mở khoá có nút **"Xin mảnh dự phòng"**: thấy toàn bộ phương án ngay trên máy mình, nhưng điểm vòng đó giảm một nửa. Nút này cứu đội khi có người rớt mạng.
    - Mọi đội đã gửi thì chuyển sớm.
 3. **Mở rương (7 giây).** Lộ câu hỏi, đáp án, lời giải; từng đội ✓ mở được hoặc ✗ khoá chặt.
 
 ## Điểm (theo đội)
 
-- Đúng: **100 điểm + thưởng nhanh** tới 50 điểm, giảm tuyến tính theo thời gian còn lại, làm tròn xuống. Đúng ngay giây đầu được 150; đúng ở giây cuối được 100.
-- Đã xin mảnh dự phòng: tổng điểm vòng chia đôi, làm tròn xuống.
+- Đúng: **100 điểm + thưởng nhanh** = ⌊50 × thời gian còn lại / 40 giây⌋. Đúng ngay khi mở được khoảng 150; sát giờ được khoảng 100.
+- **Rương vàng:** đội đầu tiên mở đúng trong vòng được thêm **+30 điểm**, và màn host bật hiệu ứng rương vàng. Đây là phần thưởng cho tốc độ giao tiếp.
+- Đã xin mảnh dự phòng: tổng điểm vòng chia đôi, làm tròn xuống. Rương vàng tính trước rồi mới chia đôi.
 - Sai hoặc hết giờ: 0 điểm.
 - Đội nhiều người không có lợi hơn: điểm tính theo rương, không theo đầu người.
 
@@ -45,7 +46,7 @@ Giống trò "mật thư" ở trại hè: mỗi đội có một chiếc rương
 
 - Hết 8 mật thư. Xếp hạng đội theo điểm.
 - Hoà thì so số rương mở được, rồi tổng thời gian giải ít hơn.
-- Bục vinh danh 3 đội đầu, kèm tên thành viên.
+- Bục vinh danh 3 đội đầu, kèm tên thành viên và số rương vàng.
 - Host: Bắt đầu (cần ít nhất 3 người), Tạm dừng / Tiếp tục, Kết thúc sớm.
 
 ## Bí mật
