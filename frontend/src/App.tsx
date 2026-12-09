@@ -32,6 +32,7 @@ const TdHost = lazy(() => import('./games/trong-dong/TdHost'))
 const TdJoin = lazy(() => import('./games/trong-dong/TdJoin'))
 const TdPlay = lazy(() => import('./games/trong-dong/TdPlay'))
 const TdHostPreview = import.meta.env.DEV ? lazy(() => import('./games/trong-dong/TdHostPreview')) : null
+const MascotSheet = import.meta.env.DEV ? lazy(() => import('./shared/party/mascots/MascotSheet')) : null
 const HostPreview = lazy(() => import('./games/duck-race/experience/HostPreview.tsx').then(m => ({ default: m.HostPreview })))
 const StrategyPreview = lazy(() => import('./games/duck-race/experience/StrategyPreview.tsx').then(m => ({ default: m.StrategyPreview })))
 const PhaserPreview = lazy(() => import('./games/duck-race/phaser/PhaserPreview.tsx').then(m => ({ default: m.PhaserPreview })))
@@ -57,6 +58,7 @@ export default function App() {
         <Route path="/chiem-dat/join/:code" element={<CdJoin />} />
         <Route path="/chiem-dat/play/:code" element={<CdPlay />} />
         <Route path="/phien-cho" element={<PcLanding />} />
+        {import.meta.env.DEV && MascotSheet && <Route path="/party/mascots" element={<MascotSheet />} />}
         {import.meta.env.DEV && PcHostPreview && <Route path="/phien-cho/preview/host" element={<PcHostPreview />} />}
         <Route path="/phien-cho/host/:code" element={<PcHost />} />
         <Route path="/phien-cho/join/:code" element={<PcJoin />} />
