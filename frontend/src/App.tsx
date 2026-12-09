@@ -27,6 +27,11 @@ const MtHost = lazy(() => import('./games/mat-thu/MtHost'))
 const MtJoin = lazy(() => import('./games/mat-thu/MtJoin'))
 const MtPlay = lazy(() => import('./games/mat-thu/MtPlay'))
 const MtHostPreview = import.meta.env.DEV ? lazy(() => import('./games/mat-thu/MtHostPreview')) : null
+const TdLanding = lazy(() => import('./games/trong-dong/TdLanding'))
+const TdHost = lazy(() => import('./games/trong-dong/TdHost'))
+const TdJoin = lazy(() => import('./games/trong-dong/TdJoin'))
+const TdPlay = lazy(() => import('./games/trong-dong/TdPlay'))
+const TdHostPreview = import.meta.env.DEV ? lazy(() => import('./games/trong-dong/TdHostPreview')) : null
 const HostPreview = lazy(() => import('./games/duck-race/experience/HostPreview.tsx').then(m => ({ default: m.HostPreview })))
 const StrategyPreview = lazy(() => import('./games/duck-race/experience/StrategyPreview.tsx').then(m => ({ default: m.StrategyPreview })))
 const PhaserPreview = lazy(() => import('./games/duck-race/phaser/PhaserPreview.tsx').then(m => ({ default: m.PhaserPreview })))
@@ -35,7 +40,7 @@ function RoutePresentation() {
   const { pathname } = useLocation()
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = pathname.startsWith('/mat-thu') ? 'Mật Thư' : pathname.startsWith('/phien-cho') ? 'Phiên Chợ Tri Thức' : pathname.startsWith('/chiem-dat') ? 'Chiếm Đất' : pathname.startsWith('/that-hay-bia') ? 'Thật hay Bịa' : pathname.startsWith('/dao-dung-sai') ? 'Đảo Đúng Sai' : pathname.startsWith('/duck-race') ? 'Quiz Duck Race — Đua Vịt Chiến Thuật' : 'Chọn trò chơi'
+    document.title = pathname.startsWith('/trong-dong') ? 'Trống Đồng' : pathname.startsWith('/mat-thu') ? 'Mật Thư' : pathname.startsWith('/phien-cho') ? 'Phiên Chợ Tri Thức' : pathname.startsWith('/chiem-dat') ? 'Chiếm Đất' : pathname.startsWith('/that-hay-bia') ? 'Thật hay Bịa' : pathname.startsWith('/dao-dung-sai') ? 'Đảo Đúng Sai' : pathname.startsWith('/duck-race') ? 'Quiz Duck Race — Đua Vịt Chiến Thuật' : 'Chọn trò chơi'
   }, [pathname])
   return null
 }
@@ -61,6 +66,11 @@ export default function App() {
         <Route path="/mat-thu/host/:code" element={<MtHost />} />
         <Route path="/mat-thu/join/:code" element={<MtJoin />} />
         <Route path="/mat-thu/play/:code" element={<MtPlay />} />
+        <Route path="/trong-dong" element={<TdLanding />} />
+        {import.meta.env.DEV && TdHostPreview && <Route path="/trong-dong/preview/host" element={<TdHostPreview />} />}
+        <Route path="/trong-dong/host/:code" element={<TdHost />} />
+        <Route path="/trong-dong/join/:code" element={<TdJoin />} />
+        <Route path="/trong-dong/play/:code" element={<TdPlay />} />
         <Route path="/that-hay-bia" element={<ThbLanding />} />
         {import.meta.env.DEV && ThbHostPreview && <Route path="/that-hay-bia/preview/host" element={<ThbHostPreview />} />}
         <Route path="/that-hay-bia/host/:code" element={<ThbHost />} />

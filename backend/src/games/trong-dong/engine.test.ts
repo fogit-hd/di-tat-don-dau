@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import engine, { actionSchema, ANSWER_MS, BPM, COUNTDOWN_MS, createEngine, GRACE_MS, judge, noteTimes, parsePattern, PATTERNS, phaseMs, QUESTION_MS, RESONANCE_BONUS, slotMs, TALLY_MS, TOTAL_SECTIONS, tuneSamples, type Pad } from './engine'
+import engine, { SOUL_START, actionSchema, ANSWER_MS, BPM, COUNTDOWN_MS, createEngine, GRACE_MS, judge, noteTimes, parsePattern, PATTERNS, phaseMs, QUESTION_MS, RESONANCE_BONUS, slotMs, TALLY_MS, TOTAL_SECTIONS, tuneSamples, type Pad } from './engine'
 import { QUESTIONS } from '../../shared/questions/bank'
 import type { QuestionDef } from '../../shared/questions/types'
 
@@ -73,17 +73,26 @@ describe('Trống Đồng engine', () => {
   })
   it('scores a perfect take, awards resonance and ranks by score then perfects', () => {
     const f = fixture(); advance(f); advance(f)
-    play(f, 'p0', perfectTaps(f)); play(f, 'p1', perfectTaps(f, 120)); play(f, 'p2', [])
+    play(f, 'p0', perfectTaps(f)); play(f, 'p1', perfectTaps(f, 120)); play(f, 'p2', perfectTaps(f, -40))
     status(() => play(f, 'p0', perfectTaps(f)))
     const p0 = f.state.players[0]
     expect(p0.result).toMatchObject({ perfect: notes(f).length, miss: 0 })
     expect(f.state.phase).toBe('grace'); advance(f)
-    expect(f.state.resonance!.ratio).toBeCloseTo(2 / 3, 5); expect(f.state.resonance!.bonus).toBe(true)
+    expect(f.state.resonance!.ratio).toBeCloseTo(5 / 6, 5); expect(f.state.resonance).toMatchObject({ bonus: true, target: SOUL_START }); expect(f.state.soulTarget).toBe(0.6)
     expect(p0.result!.bonus).toBe(RESONANCE_BONUS)
     const hv = f.e.hostView(f.state, 0) as any
-    expect(hv.top[0].id).toBe('p0'); expect(hv.leaderboard.map((r: any) => r.id)).toEqual(['p0', 'p1', 'p2'])
+    expect(hv.top[0].id).toBe('p0'); expect(hv.leaderboard.map((r: any) => r.id)).toEqual(['p0', 'p2', 'p1'])
     const pv = f.e.playerView(f.state, 'p0', 0) as any
     expect(pv.result.points).toBeGreaterThan(0); expect(pv.resonance.bonus).toBe(true); expect(pv.rank).toBe(1)
+  })
+  it('the room soul target rises after a hit and falls after a miss, within 40–80%', () => {
+    const f = fixture(); advance(f); advance(f)
+    play(f, 'p0', []); play(f, 'p1', []); advance(f)
+    expect(f.state.resonance).toMatchObject({ ratio: 0, bonus: false, target: 0.55 }); expect(f.state.soulTarget).toBe(0.5)
+    for (let i = 0; i < 4; i++) advance(f)
+    play(f, 'p0', perfectTaps(f)); advance(f)
+    expect(f.state.resonance!.bonus).toBe(true); expect(f.state.soulTarget).toBe(0.55)
+    expect((f.e.hostView(f.state, 0) as any).soulTarget).toBe(0.55)
   })
   it('accepts play batches during grace but rejects stale starts, wrong sections and floods', () => {
     const f = fixture(); advance(f); advance(f)

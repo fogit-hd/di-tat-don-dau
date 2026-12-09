@@ -8,7 +8,7 @@ export const TOTAL_SECTIONS = 6
 export const LEAD_SLOTS = 8, PATTERN_SLOTS = 16, TAIL_SLOTS = 2
 export const GRACE_MS = 2000, TALLY_MS = 5000, QUESTION_MS = 12000, ANSWER_MS = 4000, COUNTDOWN_MS = 3000
 export const PERFECT_MS = 90, GOOD_MS = 180, MATCH_MS = 250, TUNE_MS = 350, MAX_OFFSET_MS = 300
-export const RESONANCE_RATIO = 0.6, RESONANCE_BONUS = 50, STRAY_PENALTY = 20, STRAY_CAP = 200
+export const SOUL_START = 0.55, SOUL_STEP = 0.05, SOUL_MIN = 0.4, SOUL_MAX = 0.8, RESONANCE_BONUS = 50, STRAY_PENALTY = 20, STRAY_CAP = 200
 export const BPM = [84, 96, 100, 108, 120, 132]
 /** 16 eighth-note slots per pattern: T = tùng (drum face), C = cắc (rim), . = rest. */
 export const PATTERNS: readonly (readonly string[])[] = [
@@ -31,7 +31,7 @@ type Drummer = {
 export type TrongDongState = {
   phase: TrongDongPhase; section: number; deadline: number | null; pausedAt: number | null
   startAt: number | null; questionAt: number | null; players: Drummer[]; patterns: string[]; questions: QuestionDef[]
-  current?: QuestionDef; resonance: { ratio: number; bonus: boolean } | null
+  current?: QuestionDef; resonance: { ratio: number; bonus: boolean; target: number } | null; soulTarget: number
 }
 const tap = z.tuple([z.number().finite(), z.enum(['t', 'c'])])
 export const actionSchema = z.discriminatedUnion('type', [
@@ -111,11 +111,14 @@ export function createEngine({ questions, random = Math.random }: { questions: r
   }
   function tally(s: TrongDongState, at: number) {
     const played = s.players.filter(p => p.result)
-    const hits = played.reduce((n, p) => n + p.result!.perfect + p.result!.good, 0), total = played.reduce((n, p) => n + p.result!.notes, 0)
-    const ratio = total ? hits / total : 0, bonus = played.length > 0 && ratio >= RESONANCE_RATIO
+    // Weighted room accuracy: Chuẩn counts 1, Được counts ½.
+    const hits = played.reduce((n, p) => n + p.result!.perfect + p.result!.good / 2, 0), total = played.reduce((n, p) => n + p.result!.notes, 0)
+    // The room-wide target adapts: reaching it raises the next one, missing it lowers it.
+    const target = s.soulTarget, ratio = total ? hits / total : 0, bonus = played.length > 0 && ratio >= target - 1e-9
+    s.soulTarget = Math.round(Math.min(SOUL_MAX, Math.max(SOUL_MIN, target + (bonus ? SOUL_STEP : -SOUL_STEP))) * 100) / 100
     if (bonus) for (const p of played) { p.result!.bonus = RESONANCE_BONUS; p.score += RESONANCE_BONUS }
     for (const p of s.players) p.boost = false
-    s.resonance = { ratio, bonus }; s.phase = 'tally'; s.deadline = at + TALLY_MS
+    s.resonance = { ratio, bonus, target }; s.phase = 'tally'; s.deadline = at + TALLY_MS
   }
   function openQuestion(s: TrongDongState, at: number) {
     s.current = s.questions[s.section - 1]; s.phase = 'question'; s.questionAt = at; s.deadline = at + QUESTION_MS
@@ -150,7 +153,7 @@ export function createEngine({ questions, random = Math.random }: { questions: r
     return changed
   }
   const running = (s: TrongDongState) => s.pausedAt === null
-  const clock = (s: TrongDongState) => ({ phase: s.phase, section: s.section, totalSections: TOTAL_SECTIONS, paused: !running(s),
+  const clock = (s: TrongDongState) => ({ phase: s.phase, section: s.section, totalSections: TOTAL_SECTIONS, paused: !running(s), soulTarget: s.soulTarget,
     deadline: running(s) ? s.deadline : null,
     remainingMs: !running(s) && s.deadline !== null ? Math.max(0, s.deadline - s.pausedAt!) : null,
     ...(s.section > 0 ? { bpm: BPM[s.section - 1], twoPads: s.section >= 3 } : {}) })
@@ -164,7 +167,7 @@ export function createEngine({ questions, random = Math.random }: { questions: r
   return {
     slug: 'trong-dong', codePrefix: 'T', title: 'Trống Đồng', minPlayers: 3, maxPlayers: 50, actionSchema,
     create(_now: number): TrongDongState {
-      return { phase: 'lobby', section: 0, deadline: null, pausedAt: null, startAt: null, questionAt: null, players: [], patterns: [], questions: [], resonance: null }
+      return { phase: 'lobby', section: 0, deadline: null, pausedAt: null, startAt: null, questionAt: null, players: [], patterns: [], questions: [], resonance: null, soulTarget: SOUL_START }
     },
     phase(s: TrongDongState): PartyPhase { return s.phase === 'lobby' || s.phase === 'finished' ? s.phase : 'running' },
     join(s: TrongDongState, p: PartyPlayer, now: number) {

@@ -61,12 +61,17 @@ Không đụng `frontend/src/games/duck-race`, `backend/src/games/duck-race` (m�
 
 ## Game 6 — Trống Đồng (`trong-dong`)
 
-- [ ] Luật, backend, bot, frontend, test trình duyệt
+- [x] Luật: `docs/party-games/trong-dong.md` (6 đoạn 84→132 BPM, Tùng rồi Tùng + Cắc; gõ thử tự lên dây độ trễ từng máy; câu hỏi nhanh cho ×1,5; Hồn trống thích ứng 40–80%)
+- [x] Backend engine + test (commit b530a42; 16 test engine + 2 HTTP). Điểm do server chấm từ một gói gõ mỗi lượt; tạm dừng thì phát lại lượt từ nhịp đếm.
+- [x] Bot: 49 bot, mỗi bot có độ trễ máy riêng (−120…+220 ms) để kiểm tra phần lên dây; 819 thao tác, 0 lỗi; điểm từ 3.259 đến 10.617. Ngưỡng cố định 60% thì đạt 6/6 đoạn, 70% thì 0/6, nên chuyển sang mục tiêu thích ứng (55 → 60 → 65 → 70 trượt → 65 → 70 trượt).
+- [x] Frontend (Claude tự viết): mặt trống đồng SVG (sao 14 cánh, vòng hoa văn, chim Lạc bay vòng), nốt bay vào tâm đúng phách, trống tổng hợp bằng Web Audio trên loa host, đồng hồ Hồn trống, làn nốt rơi và hai mặt gõ trên điện thoại. Xem thử DEV: `/trong-dong/preview/host?phase=countdown|listen|play|grace|tally|question|answer|finished&n=N&soul=0.5`
+- [x] Test trình duyệt: phòng T0D8505 và TAABFBE, 1 điện thoại + 5–7 bot. Sửa 2 lỗi: (1) điện thoại không gửi gói gõ vì effect bị huỷ đúng lúc lượt kết thúc; (2) gửi trùng khi effect chạy lại (StrictMode/HMR). Lưu ý: khung trình duyệt bị ẩn thì requestAnimationFrame dừng, nên thử độ chính xác gõ phải để tab hiện.
+- [x] Commit — **game 6 xong**
 
 ## Bước tiếp theo
 
 Người dùng (2026-12-09): tự động lặp sang các game còn lại, đề cao **sáng tạo, thi đua, hình ảnh cuốn hút**.
-1. Game 6 Trống Đồng: luật → backend + test → bot → frontend → test trình duyệt → commit.
+1. Đã xong 6 game trong lộ trình. Việc tiếp theo: lên lộ trình đợt 2 (thể loại mới), hoặc chơi thử với người thật để chỉnh cân bằng.
 
 Gate: `cd backend && npm run build && npm test`; `cd frontend && npm run lint && npm run build`; `node scripts/check-game-boundaries.cjs`; `node scripts/<x>-party.test.mjs` cho từng game.
 

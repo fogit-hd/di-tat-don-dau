@@ -34,7 +34,7 @@ Mỗi độ khó có 3 mẫu nhịp và mỗi ván chọn ngẫu nhiên một m�
 - Chuỗi trúng liên tiếp cộng thêm +10 cho mỗi phách liên tiếp, tối đa +50 mỗi phách. Một phách trượt làm đứt chuỗi.
 - Gõ lạc (không ghép được với phách nào) trừ 20 điểm mỗi lần, tối đa 200 mỗi đoạn. Gõ bừa không có lợi.
 - **Trống thần**: trả lời đúng câu hỏi được 100 + tối đa 50 điểm theo tốc độ, và **điểm phách đoạn sau ×1,5**.
-- **Trống vang**: nếu Hồn trống của cả phòng ≥ 60% thì mọi người đã gửi gói được +50. Cả phòng vừa đua nhau vừa cần nhau.
+- **Trống vang**: Hồn trống là độ chính xác của cả phòng (Chuẩn tính 1, Được tính ½). Đạt mục tiêu thì mọi người đã gửi gói được +50. Mục tiêu **thích ứng**: bắt đầu 55%, mỗi lần đạt thì +5%, trượt thì −5%, nằm trong 40–80%. Phòng giỏi bị đẩy lên cao, phòng yếu vẫn có cơ hội. Cả phòng vừa đua nhau vừa cần nhau. Thử với 49 bot: mục tiêu cố định 60% thì đạt 6/6 đoạn, cố định 70% thì đạt 0/6, nên phải chuyển sang mục tiêu thích ứng.
 - Xếp hạng theo điểm, rồi số phách Chuẩn, rồi thứ tự vào phòng.
 
 ## Người vào muộn và tạm dừng

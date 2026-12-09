@@ -184,6 +184,35 @@ const strategies = {
       setTimeout(() => void send({ type: 'answer', round: g.round, optionId: pick.id }, `phiên ${g.round}: chọn "${pick.text.slice(0, 40)}"`), wait)
     }
   },
+  'trong-dong'(bot, view, send) {
+    const g = view.game, serverNow = () => Date.now() + bot.offset
+    // Each bot has a steady device lag (speaker/touch) that the server should tune away, plus skill-based jitter.
+    bot.lag ??= Math.round(between(-120, 220)); bot.drum ??= 0
+    const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random())
+    if ((g.phase === 'listen' || g.phase === 'play') && g.pattern && g.active && bot.take !== `${g.phase}:${g.pattern.startAt}`) {
+      bot.take = `${g.phase}:${g.pattern.startAt}`
+      const { startAt, slotMs, leadSlots, slots, notes } = g.pattern, end = startAt + (leadSlots + slots + 2) * slotMs
+      const sigma = 25 + (1 - bot.skill) * 150
+      const taps = notes.filter(() => Math.random() < .55 + bot.skill * .45).map(n => [Math.round(startAt + (leadSlots + n.slot) * slotMs + bot.lag + gauss() * sigma),
+        Math.random() < (1 - bot.skill) * .25 ? (n.pad === 't' ? 'c' : 't') : n.pad])
+      if (Math.random() < .3) taps.push([Math.round(startAt + between(0, (leadSlots + slots) * slotMs)), 't'])
+      const kind = g.phase === 'listen' ? 'tune' : 'play', section = g.section
+      setTimeout(() => void send({ type: 'taps', kind, section, start: startAt, taps }, `đoạn ${section}: ${kind === 'tune' ? 'gõ thử' : 'gõ thật'} ${taps.length} lần`), Math.max(0, end - serverNow()) + between(50, 600))
+    }
+    if (g.phase === 'tally' && g.result && bot.logged !== g.section) {
+      bot.logged = g.section
+      log('BOT', bot.name, `đoạn ${g.section}: +${g.result.points}${g.result.boosted ? ' (×1,5)' : ''} · chuẩn ${g.result.perfect}/${g.result.notes} · chuỗi ${g.result.maxCombo} · lệch ${bot.lag}ms → bù ${g.offset}ms${g.resonance?.bonus ? ' · TRỐNG VANG' : ''}`)
+    }
+    if (g.phase === 'question' && g.question && g.active && bot.answered !== g.section) {
+      bot.answered = g.section
+      if (Math.random() < .05) return
+      const right = g.question.options.find(o => o.text === correctText.get(g.question.prompt))
+      const pick = right && Math.random() < bot.skill ? right : pickOne(g.question.options)
+      const left = (g.deadline ?? serverNow() + 12000) - serverNow()
+      setTimeout(() => void send({ type: 'answer', section: g.section, optionId: pick.id }, `câu ${g.section}: chọn "${pick.text.slice(0, 40)}"`), Math.max(300, Math.min(left - 700, between(1500, 8000) * bot.speed)))
+    }
+    if (g.phase === 'finished' && !bot.done) { bot.done = true; log('BOT', bot.name, `kết thúc: hạng ${g.rank}/${g.playerCount}, ${g.score} điểm, ${g.perfect} phách chuẩn, chuỗi dài nhất ${g.best}`) }
+  },
   'mat-thu'(bot, view, send) {
     const g = view.game
     const left = () => (g.deadline ?? Date.now() + 40000) - (Date.now() + bot.offset)
