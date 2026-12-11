@@ -246,3 +246,29 @@ Owner cung cấp supercar.mp3, yêu cầu bắt đầu phát từ 00:49 và nh�
 
 ## 2026-12-04 — Sửa trễ host khi phát nhạc
 Owner xác nhận chuyển động/đồng hồ host chậm hơn người chơi và yêu cầu nhạc chạy song song, lớn dần thay vì bật to ngay. Bỏ play lại trên từng thao tác; fade-in 1,2 giây cho cả hai bản nhạc, không chờ media để chạy gameplay/trao giải. Đồng hồ nhận snapshot tại transport và timeline dùng thời gian thực thay delta Phaser đã làm mượt. Giữ pause, hidden-tab, replay và fade-out 2 giây cuối trao giải; không đổi thứ tự hoặc biên đạo trao giải.
+
+## 2026-12-08 — M5 giao diện mới (bỏ chủ đề HCM202)
+Owner xem canvas M5 rồi giao: “sau khi xong, tiếp tục toàn bộ các task khác, thêm 1 subagent chuyên về duyệt giao diện … hoàn thành toàn bộ giao diện. tôi sẽ off … không cần confirm với tôi. bạn hãy quyết định mọi việc.”
+Phạm vi: tranh chặng mới `stages-v2` (đồng quê, không cờ, không người, không vịt vẽ), tên chặng trung tính, đường đất tông nâu nhạt cho vịt dễ nhìn; biểu tượng chặng 2 đổi thành lông vịt, bỏ ngôi sao trên thuyền và sen; tranh cuộn mỗi chặng trôi chậm (parallax 0,25) còn dải đường vẫn gắn camera; thẻ GameHub mới. Xóa ảnh chân dung và tiêu đề HCM. Vịt vẫn là sprite duckee gốc; điểm, thứ hạng do server quyết định.
+
+## 2026-12-08 — Canvas M6: bảng ba lựa chọn trên điện thoại
+Owner duyệt canvas M6: “quy tắc "vịt chỉ là sprite pixel duckee" chỉ sử dụng cho gameplay, không áp dụng cho logo. ở phần 1: áp dụng như hiện tại, không thay đổi theo đề xuất. ở phần 2: áp dụng theo bản đề xuất, tối ưu logic của các selection”.
+Phạm vi: chỉ bảng chọn Chạy riêng / Kéo bạn / Nhờ đẩy (và bước chọn người) trên màn hình người chơi: mỗi lựa chọn một dòng tóm tắt, chi tiết sau nút “?”, vừa khung 375×812 không cuộn. Nhãn tên vịt và logo giữ nguyên. Luật, điểm, mục tiêu hợp lệ vẫn do server quyết định.
+
+## 2026-12-08 — Bỏ Sức bầy
+Owner: “bỏ cái góp và tiến trình đi, giờ chỉ tính logic cộng điểm, qua màn, không tính logic tiến trình 100% nữa...”
+Phạm vi: bỏ thanh Sức bầy, phần góp, thưởng Gió xuôi / phạt Bão cuối chặng và giải Đầu đàn. Chặng vẫn chuyển theo thời gian (60 giây). Mọi khoản cộng điểm (trả lời đúng, Chạy riêng, Kéo bạn, Nhờ đẩy, Trả ơn, thử thách, kho báu, Khiên, Ngôi sao, Gợi ý) giữ nguyên. Biểu tượng chặng hiện nguyên hình, không lấp dần. Điểm vẫn do server quyết định.
+
+## 2026-12-08 — Bỏ huy hiệu chặng, không theo chủ đề
+Owner: “bỏ huy hiệu chặng luôn, làm cho game không theo 1 chủ đề nào cả, chỉ đơn giản là quiz duck race”.
+Phạm vi: xoá `StageEmblem` (nón lá, lông vịt, chim bồ câu, con thuyền, hoa sen) khỏi HUD người chơi và host; bỏ chữ “Cuộc đua cả bầy / Cả bầy về đích” và “Đua Vịt Chiến Thuật”, tên hiển thị chỉ còn “Quiz Duck Race”; xoá trang dev `duck-unity-preview.html`. Tên chặng (Khởi động → Về đích), nền đồng quê và logo giữ nguyên.
+
+## 2026-12-09 — Nền trường đua vịt cố định
+Owner (chuyển qua phiên khác): “thay đổi toàn bộ background của các chặng để phù hợp với chủ đề đua vịt. có thể làm cố định 1 dạng background, không làm thay đổi theo chặng nữa. ( background trường đua vịt )...”
+Canvas: https://claude.ai/artifact/FPome2frkjecCCZ1RoPVdQ — ba phương án A Làng quê, B Hội chợ, C Sân vận động (`docs/duck-race/m8-canvas/`). Đây là ảnh thiết kế, không phải ảnh chụp game Phaser.
+Trạng thái: đã chọn A (xem mục kế tiếp).
+
+## 2026-12-09 — Chọn phương án A · Làng quê
+Quyết định do phiên lead chuyển sang. Người dùng đã giao toàn quyền cho phiên lead, nguyên văn: “cứ để bên session đó làm tiếp ... tất cả mọi quyền hạn giao hết cho bạn xử lý, bạn sẽ là lead của dự án này, toàn bộ các quyết định nằm ở bạn, tôi sẽ không đưa ra phản hồi nào trong thời gian tới.”
+Lý do ghi nhận ở đây: đua vịt vốn là trò hội làng, nên khán đài tre, ao sen và ruộng lúa hợp với trò chơi. Không gắn chủ đề nào khác, theo yêu cầu trước đó của người dùng: “làm cho game không theo 1 chủ đề nào cả, chỉ đơn giản là quiz duck race”.
+Làm: vẽ thêm 3 đoạn (A-B, A-C, A-D) thành một tranh lặp 5120px (`track-v1/`); Phaser vẽ một nền lặp cho cả cuộc đua; bỏ tranh s1–s5 và hiệu ứng chuyển cảnh theo chặng. Giữ duckee gốc, mặt đất một dải Y liền, chặng 60 giây, điểm do server tính.

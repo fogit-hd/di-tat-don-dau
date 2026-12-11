@@ -1,8 +1,9 @@
+import { createTestExperience, TEST_QUESTIONS, responseFor } from './test-quiz-set'
 import { expect, it } from 'vitest'
 import { createServer } from 'node:http'
 import express from 'express'
 import { createDuckGame } from '../server'
-import { createExperience, experienceSnapshotContext, joinExperience, startExperience } from './engine'
+import {  experienceSnapshotContext, joinExperience, startExperience } from './engine'
 import { applySharedPacket, type ExperienceShared } from '../contracts'
 
 const delay=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -23,7 +24,7 @@ function client(base:string,code:string,token:string){
 
 it('publishes silent shield expiry promptly to host and player without waiting for the idle heartbeat',async()=>{
  const app=express(),http=createServer(app),game=createDuckGame(http);app.use(game.app)
- const room=createExperience(),p=joinExperience(room,'Protected player','green'),turn=room.experienceState.turns[p.id]
+ const room=createTestExperience(),p=joinExperience(room,'Protected player','green'),turn=room.experienceState.turns[p.id]
  p.shield=1;turn.shieldUntil=30000
  startExperience(room,Date.now()-3000);game.rooms.set(room.code,room)
  await new Promise<void>(resolve=>http.listen(0,'127.0.0.1',resolve))
@@ -45,7 +46,7 @@ it('publishes silent shield expiry promptly to host and player without waiting f
 it('broadcasts one shared room as deltas, isolates private questions, throttles changes and heartbeats',async()=>{
  const app=express(),http=createServer(app),game=createDuckGame(http)
  app.use(game.app)
- const room=createExperience()
+ const room=createTestExperience()
  for(let i=0;i<50;i++)joinExperience(room,`Student ${i}`,'green')
  startExperience(room,Date.now()-3000);game.rooms.set(room.code,room)
  await new Promise<void>(resolve=>http.listen(0,'127.0.0.1',resolve))
@@ -68,6 +69,10 @@ it('broadcasts one shared room as deltas, isolates private questions, throttles 
   await action('question',room.players[0].token)
   await sockets[0].until(()=>sockets[0].packets.some(p=>p.name==='race:private'&&p.data.data.question))
   expect(sockets.slice(1).every(s=>!s.packets.some(p=>p.name==='race:private'&&p.data.data.question))).toBe(true)
+  for(const socket of sockets)for(const packet of socket.packets){
+   const encoded=JSON.stringify(packet.data)
+   for(const key of ['answer','accepted','correctOptionId','optionIds'])expect(encoded).not.toContain('"'+key+'"')
+  }
   for(const socket of sockets)socket.packets.length=0
   const activeStart=Date.now()
   for(let i=0;i<12;i++){await action(i%2?'resume':'pause');await delay(50)}

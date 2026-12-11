@@ -6,9 +6,9 @@ import type { MoveIntent, RaceAction, RaceFrame, RaceSource } from './Simulation
 
 const STEP_MS = 1000 / 60
 export const PREVIEW_QUESTIONS = [
-  { prompt: 'Nguồn lực nào giúp doanh nghiệp làm chủ công nghệ?', options: ['Nhân lực được đào tạo', 'Chỉ mua máy móc', 'Chỉ mở rộng nhà xưởng', 'Chỉ tăng vốn'], correct: 0, explanation: 'Con người có năng lực vận hành, cải tiến và làm chủ công nghệ.' },
-  { prompt: '“Đi tắt, đón đầu” cần gắn với điều kiện nào?', options: ['Bỏ qua mọi nền tảng', 'Năng lực tiếp thu và làm chủ công nghệ', 'Chỉ nhập máy đắt tiền', 'Không cần đào tạo'], correct: 1, explanation: 'Tiếp nhận công nghệ phải gắn với nguồn nhân lực và năng lực làm chủ.' },
-  { prompt: 'Cách mạng công nghiệp lần thứ ba gắn với đặc trưng nào?', options: ['Sức kéo động vật', 'Máy hơi nước', 'Điện tử, máy tính và tự động hóa', 'Chỉ phát triển nông nghiệp'], correct: 2, explanation: 'Điện tử và công nghệ thông tin thúc đẩy tự động hóa sản xuất.' },
+  { prompt: 'Hành tinh nào gần Mặt Trời nhất?', options: ['Sao Thủy', 'Sao Kim', 'Trái Đất', 'Sao Hỏa'], correct: 0, explanation: 'Sao Thủy có quỹ đạo nhỏ nhất trong Hệ Mặt Trời.' },
+  { prompt: 'Nước sôi ở bao nhiêu độ C (áp suất thường)?', options: ['50 °C', '100 °C', '150 °C', '200 °C'], correct: 1, explanation: 'Ở áp suất 1 atm, nước sôi ở 100 °C.' },
+  { prompt: 'Con vật nào biết bơi và có mỏ dẹt?', options: ['Gà', 'Mèo', 'Vịt', 'Ngựa'], correct: 2, explanation: 'Vịt có màng chân và mỏ dẹt để lọc thức ăn dưới nước.' },
 ] as const
 
 function racer(id: string, color: RacerView['color'], x: number, y: number): RacerView {

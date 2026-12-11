@@ -1,14 +1,15 @@
 /** Duck Race V4 public DTOs. No answer keys or private random draws. */
 export const EXPERIENCE_RULES = { durationMs: 300000, capacity: 50, questionMs: 10000, wrongMs: 10000, waitMs: 5000, eraMs: 60000, eraCount: 5, pixelsPerPoint: 3.2, cruiseSpeed: 140 } as const
-/** Khối đoàn kết target for a stage (1-based). Rises each stage so the class can win early stages while learning. */
-export const UNITY_FACTORS = [2.9, 3.3, 3.5, 3.7, 4.0] as const
-export function unityTarget(players: number, stage: number): number { return Math.ceil(UNITY_FACTORS[Math.min(UNITY_FACTORS.length, Math.max(1, stage)) - 1] * players) }
-/** Answer time grows with the text a phone player must read: 10–18 s, in 0.5 s steps. */
-export function questionDurationMs(q: { prompt: string; options: { text: string }[] }): number {
- const chars = q.prompt.length + q.options.reduce((n, o) => n + o.text.length, 0)
- return Math.round(Math.min(18000, Math.max(EXPERIENCE_RULES.questionMs, 8000 + 40 * chars)) / 500) * 500
+export type QuizQuestionType = 'SINGLE' | 'TRUE_FALSE' | 'MULTI' | 'TEXT'
+export type AnswerResponse = { optionId: string } | { value: boolean } | { optionIds: string[] } | { text: string }
+export const QUESTION_REWARD_RANGES = { SINGLE: [10, 25], TRUE_FALSE: [8, 16], MULTI: [14, 30], TEXT: [16, 32] } as const
+export const QUESTION_WRONG_MS = { SINGLE: 10000, TRUE_FALSE: 14000, MULTI: 10000, TEXT: 10000 } as const
+/** Reading time is clamped per type and rounded to half seconds. */
+export function questionDurationMs(q: { type: QuizQuestionType; prompt: string; options: { text: string }[] }): number {
+ const [base, min, max] = { SINGLE: [8000, 10000, 18000], TRUE_FALSE: [6000, 7000, 14000], MULTI: [11000, 12000, 21000], TEXT: [10000, 12000, 22000] }[q.type]
+ const chars = q.prompt.length + (q.type === 'SINGLE' || q.type === 'MULTI' ? q.options.reduce((n, o) => n + o.text.length, 0) : 0)
+ return Math.round(Math.min(max, Math.max(min, base + 40 * chars)) / 500) * 500
 }
-export function unityPercent(given: number, target: number): string { return (target > 0 ? given / target * 100 : 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '%' }
 export type QuizPhase = 'ready' | 'question' | 'choice' | 'target' | 'wait' | 'wrong' | 'complete' | 'treasure'
 export type ChoiceKind = 'self' | 'help' | 'request'
 export type ChoiceAvailability = { available: boolean; reason: string }
@@ -31,9 +32,7 @@ export type TreasureView = { id: string; phase: 'ready'|'opening'|'target'|'resu
 export type TreasureFind = { id: string; name: string; at: number }
 export type ExperienceView = {
  elapsed: number; paused: boolean; era: number; capacity: number;
- unity: { stage: number; bar: number; target: number; outcomes: boolean[] };
- puller?: { id: string; name: string; contributions: number }; // Total points given to the unity bar over the race.
- requestChain?: number; treasure?: TreasureView; treasurePending?: number; hintAvailable?: boolean; treasureFinds?: TreasureFind[]; myGiven?: number; streak?: number; owes?: boolean;
+ requestChain?: number; treasure?: TreasureView; treasurePending?: number; hintAvailable?: boolean; treasureFinds?: TreasureFind[]; streak?: number; owes?: boolean;
  choices?: Record<ChoiceKind, ChoiceAvailability>; choice?: ChoiceKind; candidates?: TargetCandidate[];
  quiz?: { phase: QuizPhase; until: number; reward: number; number: number; bonus?: boolean; pendingChallenge?: boolean };
  notices?: ExperienceNotice[];

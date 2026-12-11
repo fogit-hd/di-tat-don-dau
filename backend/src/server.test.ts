@@ -4,6 +4,8 @@ const auth = vi.hoisted(() => ({ signInGoogle: vi.fn(), requireHostUser: vi.fn()
 vi.mock('./shared/auth', () => auth)
 import { createBackend } from './server'
 import { HttpError } from './shared/http-error'
+import type { QuizStore } from './games/duck-race/quiz/store'
+import { TEST_QUIZ_SET } from './games/duck-race/experience/test-quiz-set'
 
 describe('one Render service for both games', () => {
   const user = { id: 'host', name: 'Host', email: 'qa@example.invalid', picture: null }
@@ -18,7 +20,7 @@ describe('one Render service for both games', () => {
       return user
     })
     auth.revokeHostSession.mockImplementation(async () => { sessionActive = false })
-    backend = createBackend({ factory: true })
+    backend = createBackend({ factory: true, quizStore: { getSet: async () => structuredClone(TEST_QUIZ_SET) } as unknown as QuizStore })
     // Only DB bootstrap is excluded; actual Express handlers and both Socket.IO servers run.
     vi.spyOn(backend.factory!, 'start').mockResolvedValue()
     await backend.start(0, '127.0.0.1')
@@ -67,7 +69,7 @@ describe('one Render service for both games', () => {
 
   it('keeps factory and Duck namespaces connected simultaneously over WebSocket', async () => {
     await fetch(base + '/api/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential: 'test-google-credential-not-a-real-token' }) })
-    const room = await (await fetch(base + '/api/duck-race/rooms', { method: 'POST', headers: { 'x-host-session': 'same-session' } })).json() as { code: string }
+    const room = await (await fetch(base + '/api/duck-race/rooms', { method: 'POST', headers: { 'x-host-session': 'same-session', 'content-type': 'application/json' }, body: JSON.stringify({ quizSetId: TEST_QUIZ_SET.id }) })).json() as { code: string }
     const player = await (await fetch(base + '/api/duck-race/rooms/' + room.code + '/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'QA', color: 'yellow', model: 'duckee' }) })).json() as { token: string }
     const factory = socketMessages(base.replace('http:', 'ws:') + '/socket.io/?EIO=4&transport=websocket')
     const duck = socketMessages(base.replace('http:', 'ws:') + '/duck-socket/?EIO=4&transport=websocket')

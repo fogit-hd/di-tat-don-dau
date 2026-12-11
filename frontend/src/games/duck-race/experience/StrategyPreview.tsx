@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ExperienceSnapshot, QuizRacerView } from '../contracts'
-import { EXPERIENCE_RULES, unityTarget } from '../experience-contracts'
+import { EXPERIENCE_RULES } from '../experience-contracts'
 import { PhaserView } from './PhaserView'
 import { RacePanel } from './RacePanel'
 import { HostRaceScreen } from './HostRaceScreen'
@@ -17,7 +17,7 @@ const initial:QuizRacerView[]=[
  {id:'c',name:'Nhóm Lá',color:'yellow',points:340,rank:3,y:5,shield:0,connected:true,correct:0,answered:0,cosmetics:{glasses:'',scarf:''},scoreEvents:[]},
 ]
 const CHEST='/assets/duck-race/eras-v2/chests/safe/'
-const OPTIONS=['Tiếp nhận công nghệ, chọn lĩnh vực phù hợp','Tự nghiên cứu mọi công nghệ từ đầu','Chỉ nhập khẩu sản phẩm hoàn chỉnh','Đóng cửa để tự sản xuất']
+const OPTIONS=['Sao Mộc','Sao Hỏa','Sao Kim','Sao Thủy']
 
 /** Owner-review prototype only. No network, live room, server points or real rewards. */
 export function StrategyPreview(){
@@ -73,12 +73,12 @@ export function StrategyPreview(){
   setSwapDone(true);setSwapScore({before:own.points,after:target.points});setResult(`Đã hoán đổi điểm và vị trí với ${target.name}`)
  }
  const me=players.find(p=>p.id==='a')!
- const snapshot={code:'BẢN XEM',mode:'quiz-v4',phase:'racing',duration:EXPERIENCE_RULES.durationMs,serverTime:clock,startedAt:0,endsAt:EXPERIENCE_RULES.durationMs,players,me,hazards:[],logs:[],storage:'memory',questionCount:40,answer:{selected:'a',correct:'a',explanation:'',reward:18,stake:0,nextAt:0},experience:{elapsed:clock,paused:false,era:0,capacity:50,myGiven:3,requestChain:0,unity:{stage:1,bar:6,target:unityTarget(3,1),outcomes:[]},quiz:{phase:'choice',until:0,reward:18,number:4},choices:{self:{available:true,reason:''},help:{available:true,reason:''},request:{available:true,reason:''}}}} as ExperienceSnapshot
+ const snapshot={code:'BẢN XEM',mode:'quiz-v4',phase:'racing',duration:EXPERIENCE_RULES.durationMs,serverTime:clock,startedAt:0,endsAt:EXPERIENCE_RULES.durationMs,players,me,hazards:[],logs:[],storage:'memory',questionCount:40,answer:{selected:{optionId:'a'},correct:'a',explanation:'',reward:18,stake:0,nextAt:0},experience:{elapsed:clock,paused:false,era:0,capacity:50,requestChain:0,quiz:{phase:'choice',until:0,reward:18,number:4},choices:{self:{available:true,reason:''},help:{available:true,reason:''},request:{available:true,reason:''}}}} as ExperienceSnapshot
  return <main className="q4-shell q4-room-shell q4-strategy-preview">
   <header className="strategy-toolbar"><strong>Bản thiết kế — dữ liệu minh họa</strong><nav aria-label="Các trạng thái xem trước">
    <button onClick={()=>reset('choices')}>Ba lựa chọn</button><button onClick={()=>reset('treasure')}>Rương báu 2,5%</button><button onClick={()=>reset('challenge')}>Một câu thử thách</button><button onClick={()=>reset('challenge-win')}>Thưởng Gợi ý</button><button onClick={()=>reset('host')}>Host: chúc mừng</button>
   </nav></header>
-  {screen==='host'?<section className="strategy-host-surface"><HostRaceScreen snapshot={{...snapshot,me:undefined}} now={clock} reduced={reduced}/><button className="q4-action q4-amber strategy-drop-treasure" onClick={dropTreasure}>Thả kho báu</button><div className="strategy-host-fixtures">{lastDrop&&<span role="status">Đã thả kho báu cho {lastDrop}</span>}<button onClick={()=>announce('Nhóm của bạn')}>Nhóm của bạn nhận kho báu</button><button onClick={()=>announce('Nhóm Lá')}>Nhóm Lá nhận kho báu</button><button onClick={()=>announce('Nhóm tên dài cùng nhau học tốt và giữ vững đoàn kết')}>Thử tên dài</button></div>{hostNotice&&<TreasureAnnouncementPreview key={hostNotice.id} name={hostNotice.name} reduced={reduced} onDone={dismissHost}/>}</section>:<section className="q4-play strategy-layout"><div className="q4-race-column">
+  {screen==='host'?<section className="strategy-host-surface"><HostRaceScreen snapshot={{...snapshot,me:undefined}} now={clock} reduced={reduced}/><button className="q4-action q4-amber strategy-drop-treasure" onClick={dropTreasure}>Thả kho báu</button><div className="strategy-host-fixtures">{lastDrop&&<span role="status">Đã thả kho báu cho {lastDrop}</span>}<button onClick={()=>announce('Nhóm của bạn')}>Nhóm của bạn nhận kho báu</button><button onClick={()=>announce('Nhóm Lá')}>Nhóm Lá nhận kho báu</button><button onClick={()=>announce('Nhóm tên dài cùng nhau học tốt và cùng nhau về đích')}>Thử tên dài</button></div>{hostNotice&&<TreasureAnnouncementPreview key={hostNotice.id} name={hostNotice.name} reduced={reduced} onDone={dismissHost}/>}</section>:<section className="q4-play strategy-layout"><div className="q4-race-column">
    <header className="q4-hud strategy-hud"><strong>{me.name}</strong><span>{me.points} điểm</span><small>Chặng 1 — Bản xem bố cục và chuyển động</small></header>
    <div className="q4-arena"><PhaserView input={{snapshot,now:clock,host:false,reduced}}/>{result&&<p className="strategy-receipt" role="status">{result}</p>}</div>
    <div className="q4-hud strategy-standings">{players.map(p=><span key={p.id}>{p.rank}. {p.name} <b>{p.points}</b></span>)}</div>
@@ -95,11 +95,11 @@ export function StrategyPreview(){
      {result&&(won!=='swap'||swapDone)&&<button className="q4-action q4-forest q4-wide" onClick={()=>reset('choices')}>Tiếp tục chọn cách</button>}
      <details className="strategy-fixture"><summary>Thử kịch bản trong bản xem</summary><label>Kết quả mẫu <select value={prize} disabled={opened>=0} onChange={e=>setPrize(e.target.value as Prize)}><option value="random">Ngẫu nhiên</option><option value="swap">Hoán đổi</option><option value="double">Nhân đôi</option><option value="gift">Cộng 200</option></select></label><button onClick={()=>reset('treasure')}>Xem lại</button></details>
     </>}
-    {(screen==='challenge'||screen==='hint')&&<><span className="q4-eyebrow">{screen==='hint'?'Câu thường kế tiếp — đã dùng Gợi ý':'Thử thách kiến thức — một câu khó'}</span><h1>{screen==='hint'?'Hai đáp án đã được loại':'Đúng nhận 40 điểm và một thẻ Gợi ý'}</h1><p>{screen==='hint'?'Thẻ được dùng một lần, không cộng dồn.':'Sai hoặc hết giờ: không nhận thưởng thử thách. Không quay rương báu.'}</p><h2>Để “đi tắt, đón đầu” có hiệu quả, một nước đi sau nên làm gì?</h2>
+    {(screen==='challenge'||screen==='hint')&&<><span className="q4-eyebrow">{screen==='hint'?'Câu thường kế tiếp — đã dùng Gợi ý':'Câu thử thách — một câu khó'}</span><h1>{screen==='hint'?'Hai đáp án đã được loại':'Đúng nhận 40 điểm và một thẻ Gợi ý'}</h1><p>{screen==='hint'?'Thẻ được dùng một lần, không cộng dồn.':'Sai hoặc hết giờ: không nhận thưởng thử thách. Không quay rương báu.'}</p><h2>Hành tinh nào lớn nhất trong Hệ Mặt Trời?</h2>
      <div className="q4-answers">{OPTIONS.map((answer,i)=><button key={answer} disabled={selected>=0||(screen==='hint'&&(i===1||i===3))} onClick={()=>{setSelected(i);if(i===0){if(screen==='challenge'){setPlayers(previous=>previous.map(p=>p.id!=='a'?p:{...p,points:p.points+40,scoreEvents:[{seq:2,at:clock,before:p.points,after:p.points+40,delta:40,reason:'Thử thách (xem mẫu)'}]}));setScreen('challenge-win')}else setResult('Câu thường đúng: nhận 18 điểm')}}}><b>{'ABCD'[i]}</b><span>{answer}</span></button>)}</div>
      {selected>0&&<p role="status">Chưa chính xác. Không nhận thưởng thử thách.</p>}{screen==='hint'&&result&&<p role="status">{result}</p>}
     </>}
-    {screen==='challenge-win'&&<><span className="q4-eyebrow">Hoàn thành thử thách</span><svg className="strategy-hint" viewBox="0 0 180 150" aria-label="Thẻ Gợi ý"><path d="M25 20h130v110H25z" fill="#204e3b" stroke="#bc8a39" strokeWidth="5"/><path d="M51 40h78v70H51z" fill="none" stroke="#f2d18b" strokeWidth="2"/><path d="M90 48c-25 0-28 27-13 38v10h26V86c15-11 12-38-13-38z" fill="#f2d18b"/><path d="M80 103h20m-16 7h12" stroke="#f2d18b" strokeWidth="4"/></svg><h1>40 điểm và thẻ Gợi ý</h1><p>Câu thường tiếp theo tự loại hai đáp án sai. Thẻ không cộng dồn và không dùng trong Thử thách.</p><button className="q4-action q4-forest q4-wide" onClick={()=>{setSelected(-1);setScreen('hint')}}>Xem câu có Gợi ý</button></>}
+    {screen==='challenge-win'&&<><span className="q4-eyebrow">Hoàn thành thử thách</span><svg className="strategy-hint" viewBox="0 0 180 150" aria-label="Thẻ Gợi ý"><path d="M25 20h130v110H25z" fill="#204e3b" stroke="#bc8a39" strokeWidth="5"/><path d="M51 40h78v70H51z" fill="none" stroke="#f2d18b" strokeWidth="2"/><path d="M90 48c-25 0-28 27-13 38v10h26V86c15-11 12-38-13-38z" fill="#f2d18b"/><path d="M80 103h20m-16 7h12" stroke="#f2d18b" strokeWidth="4"/></svg><h1>40 điểm và thẻ Gợi ý</h1><p>Câu thường phù hợp kế tiếp nhận Gợi ý theo dạng câu. Thẻ không cộng dồn; giữ lại qua câu Đúng/Sai và trắc nghiệm hai lựa chọn.</p><button className="q4-action q4-forest q4-wide" onClick={()=>{setSelected(-1);setScreen('hint')}}>Xem câu có Gợi ý</button></>}
    </div></aside>}
   </section>}
  </main>

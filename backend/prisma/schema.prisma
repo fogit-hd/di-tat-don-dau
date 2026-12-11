@@ -362,6 +362,43 @@ model HostUser {
   createdAt DateTime @default(now())
   rooms     Room[]
   sessions  HostSession[]
+  quizSets  QuizSet[]
+}
+
+enum QuizQuestionType {
+  SINGLE
+  TRUE_FALSE
+  MULTI
+  TEXT
+}
+
+model QuizSet {
+  id          String         @id @default(cuid())
+  ownerId     String
+  owner       HostUser       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  questions   QuizQuestion[]
+
+  @@index([ownerId])
+}
+
+model QuizQuestion {
+  id          String           @id @default(cuid())
+  setId       String
+  set         QuizSet          @relation(fields: [setId], references: [id], onDelete: Cascade)
+  position    Int
+  type        QuizQuestionType
+  prompt      String
+  options     Json
+  answer      Json
+  explanation String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([setId, position])
 }
 
 model HostSession {

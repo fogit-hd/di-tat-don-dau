@@ -11,7 +11,7 @@ const NAMES = ['An', 'Bình', 'Chi', 'Dũng', 'Giang', 'Hà', 'Khánh', 'Linh', 
 function makePlayers() {
   return Array.from({ length: 50 }, (_, i) => ({
     id: String(i), name: `${NAMES[i % NAMES.length]} ${i + 1}`, color: DUCK_COLORS[i % DUCK_COLORS.length], points: 1400 - i * 22,
-    rank: i + 1, y: i % 6, shield: i % 4 === 0 ? 1 : 0, connected: true, correct: 0, answered: 0, cosmetics: {}, contributions: 0, scoreEvents: [],
+    rank: i + 1, y: i % 6, shield: i % 4 === 0 ? 1 : 0, connected: true, correct: 0, answered: 0, cosmetics: {}, scoreEvents: [],
   }))
 }
 
@@ -36,7 +36,7 @@ export function HostPreview() {
   const snapshot = {
     code: 'PREVIEW', mode: 'quiz-v4', phase: 'racing', duration: EXPERIENCE_RULES.durationMs, serverTime, startedAt: serverTime - elapsed,
     endsAt: serverTime + EXPERIENCE_RULES.durationMs - elapsed, players, hazards: [], logs: [], questionCount: 30, storage: 'memory',
-    experience: { elapsed, paused, era: Math.floor(elapsed / EXPERIENCE_RULES.eraMs), capacity: 50, unity: { stage: 1, bar: 176, target: 225, outcomes: [] } },
+    experience: { elapsed, paused, era: Math.floor(elapsed / EXPERIENCE_RULES.eraMs), capacity: 50 },
   } as unknown as ExperienceSnapshot
   const nextStage = () => setElapsed(e => Math.min(EXPERIENCE_RULES.durationMs - 1, (Math.floor(e / EXPERIENCE_RULES.eraMs) + 1) * EXPERIENCE_RULES.eraMs + 500))
   return <main className="q4-shell q4-room-shell">

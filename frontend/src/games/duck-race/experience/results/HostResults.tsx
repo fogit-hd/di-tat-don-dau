@@ -6,7 +6,6 @@ import { awardPad, resultPlayers } from './motion'
 import type { AwardsFrame, AwardsInput } from './createAwardsGame'
 import './results.css'
 import { GroupName } from '../GroupName'
-import { UnityResults } from '../UnityResults'
 import { useResultsMusic } from './useResultsMusic'
 
 const points = (value: number) => value.toLocaleString('vi-VN') + ' điểm'
@@ -150,7 +149,6 @@ export function HostResults({ snapshot, reduced }: { snapshot: RaceSnapshot; red
           )
         })}
       </div>
-      <div className="q4-awards-class"><UnityResults snapshot={snapshot}/></div>
       <div className="q4-awards-actions">
         <button className="q4-back-link" aria-pressed={!music.muted&&!music.blocked} onClick={music.toggle}>{music.muted||music.blocked?'Bật nhạc':'Tắt nhạc'}</button>
         <button className="q4-action q4-forest" disabled={!ready} onClick={() => {

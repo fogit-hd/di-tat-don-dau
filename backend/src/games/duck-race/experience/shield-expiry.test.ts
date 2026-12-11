@@ -47,11 +47,10 @@ describe('silent 30-second protection expiry',()=>{
   tickExperience(saved,63999);expect(saved.players[0].shield).toBe(1)
   tickExperience(saved,64000);expect(saved.players[0].shield).toBe(0)
  })
- it.each([30000,31000])('orders expiry and stage storm correctly even after a late tick (grant at %i)',elapsed=>{
+ it.each([30000,31000])('expires across a stage boundary on a late tick without changing points (grant at %i)',elapsed=>{
   const r=setup(),p=grant(r,4000+elapsed),before=p.points
   tickExperience(r,69000)
   expect(p.shield).toBe(0)
-  if(elapsed===30000)expect(p.points).toBeLessThan(before)
-  else expect(p.points).toBe(before)
+  expect(p.points).toBe(before)
  })
 })

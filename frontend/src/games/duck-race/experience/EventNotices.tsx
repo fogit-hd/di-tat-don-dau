@@ -27,7 +27,7 @@ function NoticeLine({notice,index,reduced}:{notice:VisibleNotice;index:number;re
   },Math.max(0,notice.appearedAt+NOTICE_MS-200-performance.now()))
   return()=>clearTimeout(timer)
  },[notice.appearedAt,reduced])
- const kind=notice.title==='Gợi ý'?'hint':notice.eventId==='knowledge-challenge'?'challenge':notice.fx|| (notice.delta<0?'loss':notice.delta>0||notice.title==='Chuỗi đúng'||notice.title==='Đáp nghĩa'||notice.title==='Tương trợ'?'gain':'shield')
+ const kind=notice.title==='Gợi ý'?'hint':notice.eventId==='knowledge-challenge'?'challenge':notice.fx|| (notice.delta<0?'loss':notice.delta>0||notice.title==='Chuỗi đúng'||notice.title==='Trả ơn'||notice.title==='Kéo bạn'?'gain':'shield')
  return <div ref={element} className={`q6-notice-line ${notice.delta<0?'is-loss':'is-gain'}`} role="status">
   <img src={`/assets/duck-race/experience-v6/icons/${kind}.svg`} alt=""/>
   <div><p>{notice.text.replace(/\s*·\s*/g, ", ").split(/(\d[\d.,]* điểm)/g).map((part,i)=>i%2===1?<strong key={i}>{part}</strong>:part)}</p></div>

@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { lazy, Suspense, useEffect } from 'react'
 import { GameHub } from './shared/GameHub.tsx'
 const DuckRace = lazy(() => import('./games/duck-race/experience/DuckExperience.tsx').then(m => ({ default: m.DuckExperience })))
+const QuizSetList = lazy(() => import('./games/duck-race/quiz-sets/SetListPage.tsx'))
+const QuizSetEditor = lazy(() => import('./games/duck-race/quiz-sets/EditorPage.tsx'))
 const HostPreview = lazy(() => import('./games/duck-race/experience/HostPreview.tsx').then(m => ({ default: m.HostPreview })))
 const StrategyPreview = lazy(() => import('./games/duck-race/experience/StrategyPreview.tsx').then(m => ({ default: m.StrategyPreview })))
 const PhaserPreview = lazy(() => import('./games/duck-race/phaser/PhaserPreview.tsx').then(m => ({ default: m.PhaserPreview })))
@@ -10,7 +12,7 @@ function RoutePresentation() {
   const { pathname } = useLocation()
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = pathname.startsWith('/duck-race') ? 'Quiz Duck Race — Đua Vịt Chiến Thuật' : 'Chọn trò chơi'
+    document.title = pathname.startsWith('/duck-race') ? 'Quiz Duck Race' : 'Chọn trò chơi'
   }, [pathname])
   return null
 }
@@ -24,6 +26,8 @@ export default function App() {
         <Route path="/games" element={<Suspense fallback={<p>Đang tải danh sách game…</p>}><GameHub /></Suspense>} />
         <Route path="/duck-race" element={<Suspense fallback={<p>Đang tải đường đua…</p>}><DuckRace /></Suspense>} />
         <Route path="/duck-race/join/:code" element={<DuckRace />} />
+        <Route path="/duck-race/bo-cau-hoi" element={<QuizSetList />} />
+        <Route path="/duck-race/bo-cau-hoi/:id" element={<QuizSetEditor />} />
         <Route path="/duck-race/preview/phaser" element={<PhaserPreview />} />
         {import.meta.env.DEV && <Route path="/duck-race/preview/host" element={<HostPreview />} />}
         {import.meta.env.DEV && <Route path="/duck-race/preview/strategy" element={<StrategyPreview />} />}
