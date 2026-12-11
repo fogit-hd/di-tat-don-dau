@@ -46,8 +46,29 @@ server {
     proxy_read_timeout 3600s;
   }
 
+  location ~ ^/(dao-dung-sai|that-hay-bia|chiem-dat|phien-cho|mat-thu|trong-dong)-socket/ {
+    proxy_pass ${API_UPSTREAM};
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 3600s;
+  }
+
   # index.html and the runtime config change on every deploy: always revalidate.
   location = /index.html {
+    add_header Cache-Control "no-cache" always;
+  }
+
+  # "/" gets the prerendered landing; every other route gets the plain app shell.
+  location = / {
+    add_header Cache-Control "no-cache" always;
+    try_files /index.html =404;
+  }
+
+  location = /app.html {
     add_header Cache-Control "no-cache" always;
   }
 
@@ -60,7 +81,15 @@ server {
     add_header Cache-Control "public, max-age=31536000, immutable" always;
   }
 
+  location ~ ^/duck-race/(host|play|join|preview)/ {
+    # App screens for one room: never index. rewrite...break keeps these headers,
+    # while try_files would jump to another location and drop them.
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header Cache-Control "no-cache" always;
+    rewrite ^ /app.html break;
+  }
+
   location / {
-    try_files $uri $uri/ /index.html;
+    try_files $uri $uri/ /app.html;
   }
 }

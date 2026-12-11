@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, lazy, memo, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import QRCode from 'qrcode'
 import type { ExperienceSnapshot as RaceSnapshot, QuizRacerView as RacerView } from '../contracts'
@@ -42,7 +42,10 @@ function Experience({code}:{code:string}){
  useEffect(()=>{if(isJoin&&session)nav(`/duck-race/${session.role==='host'?'host':'play'}/${code}`,{replace:true})},[isJoin,session,nav,code])
  const legacy=!!room.snapshot&&!room.snapshot.mode
  useEffect(()=>{if(legacy)return;document.body.classList.add('q4-body');return()=>document.body.classList.remove('q4-body')},[legacy])
- function create(){if(!auth.token){setLogin('create');return}setChooseSet(true)}
+ const create=useCallback(()=>{if(!auth.token){setLogin('create');return}setChooseSet(true)},[auth.token])
+ // The hub's shared create-room dialog sends hosts here with ?create=1; run the normal create flow once.
+ const createAsked=useRef(false),wantsCreate=!code&&new URLSearchParams(location.search).get('create')==='1'
+ useEffect(()=>{if(!wantsCreate||createAsked.current)return;createAsked.current=true;nav('/duck-race',{replace:true});void create()},[wantsCreate,create,nav])
  const webbar=<GameWebBar theme="forest" logo={BRAND} home="/duck-race" title="Quiz Duck Race" links={[{label:'Cách chơi',onClick:()=>setHelp(true)},...(auth.token?[{label:'Bộ câu hỏi',to:'/duck-race/bo-cau-hoi'}]:[]),{label:'Đổi game',to:'/'}]} accountLinks={[{label:'Bộ câu hỏi',to:'/duck-race/bo-cau-hoi'}]} signedIn={!!auth.token} busy={chooseSet} onCreate={create} onAccount={()=>{if(auth.token)void auth.logout().catch(e=>setError(e.message));else setLogin('login')}}/>
  if(room.snapshot&&!room.snapshot.mode)return <Suspense fallback={<p>Đang mở phòng…</p>}><Legacy/></Suspense>
  const inputStage=!code||isJoin||!session

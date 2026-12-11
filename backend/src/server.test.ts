@@ -7,7 +7,7 @@ import { HttpError } from './shared/http-error'
 import type { QuizStore } from './games/duck-race/quiz/store'
 import { TEST_QUIZ_SET } from './games/duck-race/experience/test-quiz-set'
 
-describe('one Render service for both games', () => {
+describe('one HTTP service for all games', () => {
   const user = { id: 'host', name: 'Host', email: 'qa@example.invalid', picture: null }
   let backend: ReturnType<typeof createBackend>, base: string
   let sessionActive = false
@@ -55,7 +55,7 @@ describe('one Render service for both games', () => {
     expect((await fetch(base + '/api/rooms', { method: 'POST', headers: { 'content-type': 'application/json' }, body })).status).toBe(400)
     expect((await fetch(base + '/api/duck-race/rooms', { method: 'POST', headers: { 'content-type': 'application/json' }, body })).status).toBe(413)
     const sessions = []
-    for (const path of ['/socket.io/', '/duck-socket/']) {
+    for (const path of ['/socket.io/', '/duck-socket/', '/dao-dung-sai-socket/']) {
       const response = await fetch(base + path + '?EIO=4&transport=polling')
       expect(response.status).toBe(200)
       const open = await response.text()
@@ -64,19 +64,35 @@ describe('one Render service for both games', () => {
       expect(session.upgrades).toContain('websocket')
       await fetch(base + path + '?EIO=4&transport=polling&sid=' + session.sid, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: '1' })
     }
-    expect(sessions[0]).not.toBe(sessions[1])
+    expect(new Set(sessions).size).toBe(3)
   })
 
-  it('keeps factory and Duck namespaces connected simultaneously over WebSocket', async () => {
+  it('routes the party game through its own app and reuses the shared Google session', async () => {
+    await fetch(base + '/api/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential: 'test-google-credential-not-a-real-token' }) })
+    const created = await fetch(base + '/api/dao-dung-sai/rooms', { method: 'POST', headers: { 'x-host-session': 'same-session' } })
+    expect(created.status).toBe(200)
+    const { code, hostToken } = await created.json()
+    expect(code).toMatch(/^S[0-9A-F]{6}$/)
+    const response = await fetch(base + '/api/dao-dung-sai/rooms/' + code, { headers: { 'x-party-token': hostToken } })
+    expect(await response.json()).toMatchObject({ roster: { players: [] }, game: { phase: 'lobby' } })
+    const big = await fetch(base + '/api/dao-dung-sai/rooms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ padding: 'x'.repeat(20000) }) })
+    expect(big.status).toBe(413)
+  })
+
+  it('keeps all three namespaces connected simultaneously over WebSocket', async () => {
     await fetch(base + '/api/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential: 'test-google-credential-not-a-real-token' }) })
     const room = await (await fetch(base + '/api/duck-race/rooms', { method: 'POST', headers: { 'x-host-session': 'same-session', 'content-type': 'application/json' }, body: JSON.stringify({ quizSetId: TEST_QUIZ_SET.id }) })).json() as { code: string }
     const player = await (await fetch(base + '/api/duck-race/rooms/' + room.code + '/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'QA', color: 'yellow', model: 'duckee' }) })).json() as { token: string }
     const factory = socketMessages(base.replace('http:', 'ws:') + '/socket.io/?EIO=4&transport=websocket')
     const duck = socketMessages(base.replace('http:', 'ws:') + '/duck-socket/?EIO=4&transport=websocket')
+    const partyRoom = await (await fetch(base + '/api/dao-dung-sai/rooms', { method: 'POST', headers: { 'x-host-session': 'same-session' } })).json()
+    const party = socketMessages(base.replace('http:', 'ws:') + '/dao-dung-sai-socket/?EIO=4&transport=websocket')
     try {
-      await Promise.all([factory.next(text => text.startsWith('0')), duck.next(text => text.startsWith('0'))])
+      await Promise.all([factory.next(text => text.startsWith('0')), duck.next(text => text.startsWith('0')), party.next(text => text.startsWith('0'))])
       factory.ws.send('40')
       duck.ws.send('40/duck-race,' + JSON.stringify({ code: room.code, token: player.token }))
+      party.ws.send('40/dao-dung-sai,' + JSON.stringify({ code: partyRoom.code, token: partyRoom.hostToken }))
+      expect(await party.next(text => text.startsWith('42/dao-dung-sai,'))).toContain('party:host')
       await factory.next(text => text.startsWith('40'))
       await duck.next(text => text.startsWith('40/duck-race,'))
       expect(await duck.next(text => text.startsWith('42/duck-race,'))).toContain('race:shared')
@@ -84,7 +100,8 @@ describe('one Render service for both games', () => {
       expect(await factory.next(text => text.startsWith('42'))).toContain('problem')
       expect(factory.ws.readyState).toBe(WebSocket.OPEN)
       expect(duck.ws.readyState).toBe(WebSocket.OPEN)
-    } finally { factory.ws.close(); duck.ws.close() }
+      expect(party.ws.readyState).toBe(WebSocket.OPEN)
+    } finally { factory.ws.close(); duck.ws.close(); party.ws.close() }
   })
 })
 
@@ -120,6 +137,9 @@ describe('Render health check with the factory paused', () => {
       const res = await fetch(base + '/health')
       expect(res.status).toBe(200)
       expect(await res.json()).toMatchObject({ ok: true })
+      auth.requireHostUser.mockRejectedValueOnce(new HttpError(401, 'Hãy đăng nhập Google để tạo phòng'))
+      const party = await fetch(base + '/api/dao-dung-sai/rooms', { method: 'POST' })
+      expect(party.status).toBe(401)
     } finally { await backend.close(); vi.unstubAllEnvs() }
   })
 })

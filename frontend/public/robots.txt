@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /duck-race/host/
+Disallow: /duck-race/play/
+Disallow: /duck-race/join/
+Disallow: /duck-race/preview/
+
+Sitemap: https://sys.neoforcelab.com/sitemap.xml

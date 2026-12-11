@@ -106,6 +106,12 @@ export default defineConfig(({ mode }) => {
     proxy: {
       '/api/duck-race': { target: process.env.DUCK_API_PROXY || (mode === 'duck' ? 'http://127.0.0.1:4608' : target), changeOrigin: true },
       '/duck-socket': { target: process.env.DUCK_API_PROXY || (mode === 'duck' ? 'http://127.0.0.1:4608' : target), ws: true, changeOrigin: true },
+      '/dao-dung-sai-socket': { target, ws: true, changeOrigin: true },
+      '/that-hay-bia-socket': { target, ws: true, changeOrigin: true },
+      '/chiem-dat-socket': { target, ws: true, changeOrigin: true },
+      '/phien-cho-socket': { target, ws: true, changeOrigin: true },
+      '/mat-thu-socket': { target, ws: true, changeOrigin: true },
+      '/trong-dong-socket': { target, ws: true, changeOrigin: true },
       '/api': { target, changeOrigin: true },
       '/health': { target, changeOrigin: true },
       '/socket.io': { target, ws: true, changeOrigin: true },

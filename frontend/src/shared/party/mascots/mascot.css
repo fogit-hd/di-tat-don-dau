@@ -1,0 +1,18 @@
+.mascot { display: block; flex: none; overflow: visible; }
+.mascot .m-body, .mascot .m-eyes, .mascot .m-acc, .mascot .m-back { transform-box: fill-box; }
+.mascot .m-body { transform-origin: 50% 100%; }
+.mascot .m-eyes { transform-origin: 50% 50%; }
+.mascot .m-acc, .mascot .m-back { transform-origin: 50% 100%; }
+/* Motion lives only on the picker (`animated`); in-game mascots are still images. */
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-live.mascot-idle .m-body { animation: m-bob 2.8s ease-in-out infinite; }
+  .mascot-live.mascot-idle .m-eyes { animation: m-blink 4.6s infinite; }
+  .mascot-live.mascot-idle .m-back { animation: m-sway 3.6s ease-in-out infinite; }
+  .mascot-live.mascot-happy .m-body { animation: m-hop .5s cubic-bezier(.3,.7,.4,1) 2; }
+  .mascot-live.mascot-happy .m-acc { animation: m-wiggle .25s ease-in-out 4; }
+}
+@keyframes m-bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+@keyframes m-sway { 0%, 100% { transform: rotate(0) } 50% { transform: rotate(-2.5deg) } }
+@keyframes m-blink { 0%, 93%, 100% { transform: scaleY(1) } 96% { transform: scaleY(.1) } }
+@keyframes m-hop { 0% { transform: translateY(0) scale(1, 1) } 35% { transform: translateY(-12px) scale(.96, 1.05) } 70% { transform: translateY(0) scale(1.05, .95) } 100% { transform: none } }
+@keyframes m-wiggle { 0%, 100% { transform: rotate(0) } 25% { transform: rotate(6deg) } 75% { transform: rotate(-6deg) } }
