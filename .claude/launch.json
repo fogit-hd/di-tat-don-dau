@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "duck-web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "-w", "frontend", "--", "--port", "4525", "--mode", "duck"], "port": 4525 }
+    { "name": "duck-web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "-w", "frontend", "--", "--port", "4525", "--mode", "duck"], "port": 4525 },
+    { "name": "party-web", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "../chip-game-party/frontend", "run", "dev"], "port": 4517 }
   ]
 }
